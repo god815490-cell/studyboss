@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl w-full mx-auto px-6 sm:px-8 py-8 space-y-6">
+    <!-- Header Bento Bar -->
+    <div class="rpg-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1">
+            <p class="text-xs text-zinc-400 flex items-center gap-2 flex-wrap">
+                <span class="inline-block w-2 h-2 rounded-full bg-correct shadow-[0_0_8px_#10b981]"></span>
+                <span>Chào buổi tối, <strong class="text-zinc-100">{{ data.user.rpg_class }}</strong></span>
+                <span class="text-zinc-600">·</span>
+                <span>Mục tiêu: <strong class="text-gold">{{ data.user.daily_minutes }} phút/ngày</strong></span>
+                <span class="text-zinc-600">·</span>
+                <span>Nhắc học: <strong class="text-gold">{{ data.user.reminder_time }}</strong></span>
+            </p>
+            <h1 class="font-serif text-3xl font-bold tracking-tight bg-gradient-to-r from-amber-200 via-gold to-amber-400 bg-clip-text text-transparent">
+                Hiệp sĩ {{ data.user.name }}
+            </h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <button onclick="openSettingsModal('general')" class="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-zinc-200 hover:border-gold/50 hover:text-gold transition-all">
+                ⏱️ {{ data.user.daily_minutes }}' · {{ data.user.reminder_time }}
+            </button>
+            <span class="px-3.5 py-1.5 rounded-full bg-xp/15 border border-xp/30 text-purple-200">Cấp <span id="hdr-level" class="global-level-val font-bold text-white">{{ data.user.level }}</span></span>
+            <span class="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-zinc-200">🔥 {{ data.user.streak }} ngày</span>
+            <span class="px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-gold/35 text-gold font-bold">🪙 <span id="hdr-gold" class="global-gold-val">{{ data.user.gold }}</span></span>
+        </div>
+    </div>
+
+    <!-- Hướng dẫn nhanh 3 bước cho người lần đầu vào web -->
+    <div id="quickstart-banner" class="rpg-card rounded-2xl px-5 py-3.5 border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div class="flex flex-wrap items-center gap-3">
+            <span class="px-2.5 py-1 rounded-full bg-gold/15 border border-gold/25 text-gold font-bold">👋 Bắt đầu nhanh</span>
+            <span class="text-zinc-300"><strong class="text-gold">1.</strong> Tải giáo trình PDF/DOCX/TXT</span>
+            <span class="text-zinc-600">→</span>
+            <span class="text-zinc-300"><strong class="text-gold">2.</strong> Ôn Flashcard &amp; Quiz AI</span>
+            <span class="text-zinc-600">→</span>
+            <span class="text-zinc-300"><strong class="text-gold">3.</strong> Hạ Boss &amp; hỏi Gia sư Gauss</span>
+        </div>
+        <div class="flex items-center gap-2">
+            {% if data.user.is_guest %}
+            <a href="/login" class="px-3 py-1 rounded-lg bg-xp/20 border border-xp/40 text-purple-200 font-semibold hover:border-gold/60 transition-colors">🔐 Đăng nhập tài khoản riêng</a>
+            {% endif %}
+            <button onclick="dismissQuickstart()" class="text-zinc-500 hover:text-zinc-200 px-2 transition-colors">Ẩn ✕</button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 space-y-6">
+            <div class="rpg-card rounded-2xl p-6 border-dashed border border-gold/35 bg-gradient-to-br from-amber-500/[0.04] to-transparent flex flex-col sm:flex-row items-start sm:items-center gap-5">
+                <div class="w-14 h-14 rounded-2xl bg-gold/15 border border-gold/30 flex items-center justify-center text-2xl text-gold shrink-0 shadow-[0_0_24px_rgba(245,184,61,0.15)]">⬆️</div>
+                <div class="space-y-2 flex-1 w-full">
+                    <h2 class="font-bold text-lg text-white tracking-tight">Mở vùng đất mới (AI Đọc Giáo Trình)</h2>
+                    <p id="upload-status" class="text-xs text-zinc-400 leading-relaxed">Tải PDF, DOCX, TXT/MD (tối đa 15MB) — AI tự động kiểm tra định dạng, trích xuất nội dung, tạo chương, Quiz KaTeX, Flashcard và Boss riêng (+120 XP · +80 🪙)</p>
+                    <div id="upload-progress-wrap" class="hidden space-y-1">
+                        <div class="h-1.5 bg-black/50 rounded-full overflow-hidden">
+                            <div id="upload-progress-bar" class="h-full bg-gold w-1/4 rounded-full transition-all duration-500"></div>
+                        </div>
+                        <p id="upload-step-text" class="text-[11px] text-gold font-semibold">Bước 1/3: Đang tải file lên Server...</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                        <input type="file" id="pdf-input" accept=".pdf,.txt,.docx,.md" class="hidden" onchange="uploadSyllabus(this)">
+                        <button id="btn-upload-pdf" onclick="document.getElementById('pdf-input').click()" class="rpg-btn-gold px-5 py-2.5 rounded-xl text-xs cursor-pointer">
+                            📄 Tải giáo trình lên (PDF/DOCX/TXT)
+                        </button>
+                        <a href="/realm" class="rpg-btn-outline px-4 py-2.5 rounded-xl text-xs">Vào Giải tích 1</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rpg-card rounded-2xl p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">VÙNG ĐẤT CỦA RIÊNG {{ data.user.name|upper }} ({{ data.realms|length }})</h2>
+                    <a href="/map" class="text-xs font-medium text-gold hover:underline">Xem bản đồ →</a>
+                </div>
+                <div id="realms-container" class="space-y-3">
+                    {% if data.realms|length == 0 %}
+                    <div class="p-6 rounded-xl bg-black/30 border border-dashed border-white/10 text-center space-y-2">
+                        <p class="text-sm font-bold text-white">Chưa có giáo trình nào</p>
+                        <p class="text-xs text-zinc-400">Hãy bấm nút "Tải giáo trình lên" ngay phía trên để AI tạo bài học đầu tiên của bạn!</p>
+                    </div>
+                    {% endif %}
+                    {% for r in data.realms %}
+                    <a href="/realm?id={{ r.id }}" class="group block p-4 rounded-xl bg-white/[0.03] border border-white/[0.07] hover:bg-white/[0.06] hover:border-gold/45 transition-all">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3.5">
+                                <span class="w-11 h-11 rounded-xl bg-xp/15 border border-xp/25 text-purple-300 font-serif text-lg flex items-center justify-center group-hover:scale-105 transition-transform">{{ r.symbol }}</span>
+                                <div>
+                                    <p class="font-semibold text-white text-sm">
+                                        {{ r.name }} <span class="text-[11px] font-normal text-zinc-400">({{ r.pages }} trang)</span>
+                                        {% if r.was_truncated %}<span class="ml-1 px-1.5 py-0.5 rounded bg-gold/15 text-gold text-[10px]">Phân tích {{ r.analyzed_pages }} trang đầu</span>{% endif %}
+                                    </p>
+                                    <p class="text-xs text-zinc-400">Chương {{ r.chapters_done }}/{{ r.chapters_total }} · Boss kế tiếp: {{ r.next_boss }}</p>
+                                </div>
+                            </div>
+                            <span class="font-mono font-bold text-gold text-sm">{{ r.progress }}%</span>
+                        </div>
+                        <div class="h-1.5 bg-black/40 rounded-full overflow-hidden mt-3">
+                            <div class="h-full bg-gradient-to-r from-amber-500 to-gold rounded-full transition-all" style="width: {{ r.progress }}%"></div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-6">
+            <div class="rounded-2xl p-6 bg-gradient-to-br from-rose-950/60 via-[#181822]/90 to-[#181822] backdrop-blur-xl border border-hp/35 shadow-[0_12px_36px_-10px_rgba(244,63,94,0.35)] space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="px-2.5 py-0.5 rounded-full bg-hp/15 border border-hp/30 text-[10px] font-bold uppercase tracking-wider text-hp">BOSS TUẦN · X2 XP</span>
+                    <span class="text-xs font-mono text-rose-300">HP {{ data.boss.hp }}/{{ data.boss.max_hp }}</span>
+                </div>
+                <h2 class="font-serif text-2xl font-bold text-white">{{ data.boss.name }}</h2>
+                <p class="text-xs text-zinc-300 leading-relaxed">Điểm yếu: {{ data.boss.weakness }}</p>
+                <div class="flex gap-3 pt-2">
+                    <a href="/boss" class="inline-block rpg-btn-gold px-5 py-2.5 rounded-xl text-xs">Vào trận (Pha 1)</a>
+                    <a href="/boss-phase2" class="inline-block rpg-btn-outline px-4 py-2.5 rounded-xl text-xs">Pha 2: Nổi giận</a>
+                </div>
+            </div>
+
+            <div class="rpg-card rounded-2xl p-6 space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">NHIỆM VỤ HÔM NAY</h2>
+                    <a href="/quests" class="text-xs font-semibold text-gold hover:underline">Mở Bảng nhiệm vụ →</a>
+                </div>
+                <div id="dash-quests-box" class="space-y-2.5 text-xs"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let DASH_QUESTS = {{ data.quests | tojson }};
+
+function renderDashQuests() {
+    const box = document.getElementById('dash-quests-box');
+    box.textContent = '';
+    DASH_QUESTS.forEach(q => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between py-2 border-b border-white/5 last:border-none gap-2';
+
+        const titleSpan = document.createElement('span');
+        titleSpan.className = q.done ? 'text-correct font-semibold' : 'text-slate-300';
+        titleSpan.textContent = `${q.done ? '✓' : '○'} ${q.title} (${q.progress}/${q.target})`;
+        row.appendChild(titleSpan);
+
+        if (q.claimed) {
+            const sp = document.createElement('span');
+            sp.className = 'text-slate-500 font-semibold shrink-0';
+            sp.textContent = 'Đã nhận';
+            row.appendChild(sp);
+        } else if (q.done) {
+            const btn = document.createElement('button');
+            btn.className = 'px-2.5 py-1 rounded-lg bg-gold text-night font-bold text-[11px] shrink-0';
+            btn.textContent = `Nhận +${q.reward} ${q.reward_type === 'gold' ? '🪙' : 'XP'}`;
+            btn.onclick = () => claimQuest(q.id);
+            row.appendChild(btn);
+        } else {
+            const sp = document.createElement('span');
+            sp.className = 'text-slate-400 text-[11px] shrink-0';
+            sp.textContent = 'Đang làm';
+            row.appendChild(sp);
+        }
+        box.appendChild(row);
+    });
+}
+
+async function uploadSyllabus(input) {
+    if (!input.files || !input.files[0]) return;
+    const file = input.files[0];
+    const status = document.getElementById('upload-status');
+    const progWrap = document.getElementById('upload-progress-wrap');
+    const progBar = document.getElementById('upload-progress-bar');
+    const stepTxt = document.getElementById('upload-step-text');
+    const uploadBtn = document.getElementById('btn-upload-pdf');
+
+    uploadBtn.disabled = true;
+    progWrap.classList.remove('hidden');
+    progBar.style.width = '30%';
+    stepTxt.textContent = `Bước 1/3: Đang kiểm tra định dạng & trích xuất văn bản từ "${file.name}"...`;
+    status.textContent = 'Hệ thống đang xử lý tài liệu (tối đa 15MB, tự phát hiện PDF scan)...';
+    status.className = 'text-xs text-gold font-semibold';
+
+    const t1 = setTimeout(() => {
+        progBar.style.width = '72%';
+        stepTxt.textContent = 'Bước 2/3: AI đang tóm tắt, tạo Quiz KaTeX, Flashcard và kiểm duyệt Pydantic...';
+    }, 900);
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+        const res = await fetch('/api/upload-pdf', { method: 'POST', body: formData });
+        clearTimeout(t1);
+        const json = await res.json();
+        if (json.ok) {
+            progBar.style.width = '100%';
+            stepTxt.textContent = 'Bước 3/3: Hoàn tất! Đang mở Vùng đất mới...';
+            showToast(json.message);
+            setTimeout(() => { window.location.href = '/realm?id=' + json.realm.id; }, 850);
+        } else {
+            progWrap.classList.add('hidden');
+            status.textContent = json.message || '⚠️ Không thể phân tích tài liệu này!';
+            status.className = 'text-xs text-hp font-bold';
+            showToast(json.message || 'Lỗi tải tài liệu!');
+            input.value = '';
+            uploadBtn.disabled = false;
+        }
+    } catch (e) {
+        clearTimeout(t1);
+        progWrap.classList.add('hidden');
+        status.textContent = '⚠️ Lỗi kết nối khi tải file lên!';
+        status.className = 'text-xs text-hp font-bold';
+        showToast('Lỗi khi tải file lên!');
+        uploadBtn.disabled = false;
+    }
+}
+
+async function claimQuest(id) {
+    const res = await fetch('/api/quests/claim', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({id})
+    });
+    const json = await res.json();
+    showToast(json.message);
+    if (json.ok) {
+        if (json.quests) DASH_QUESTS = json.quests;
+        if (localStorage.getItem('studyboss_hide_guide') === '1') {
+    const gb = document.getElementById('quickstart-banner');
+    if (gb) gb.classList.add('hidden');
+}
+function dismissQuickstart() {
+    localStorage.setItem('studyboss_hide_guide', '1');
+    const gb = document.getElementById('quickstart-banner');
+    if (gb) gb.classList.add('hidden');
+}
+renderDashQuests();
+        updateGlobalUserStats(json.user);
+    }
+}
+
+if (localStorage.getItem('studyboss_hide_guide') === '1') {
+    const gb = document.getElementById('quickstart-banner');
+    if (gb) gb.classList.add('hidden');
+}
+function dismissQuickstart() {
+    localStorage.setItem('studyboss_hide_guide', '1');
+    const gb = document.getElementById('quickstart-banner');
+    if (gb) gb.classList.add('hidden');
+}
+renderDashQuests();
+</script>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-screen">
+    <div class="lg:col-span-6 p-10 flex flex-col justify-between border-r border-white/10 relative overflow-hidden">
+        <a href="/landing" class="flex items-center gap-2">
+            <span class="text-2xl">⚔️</span>
+            <span class="font-serif text-2xl font-bold text-gold">StudyBoss</span>
+        </a>
+        <div class="my-auto mx-auto flex flex-col items-center">
+            <div class="w-64 h-80 rounded-t-full bg-gradient-to-b from-[#2a1f4a] to-[#120c24] border-2 border-gold/60 shadow-gold-glow flex items-center justify-center">
+                <span class="text-6xl">⚔️</span>
+            </div>
+        </div>
+        <div>
+            <h2 class="font-serif text-3xl font-bold text-white">Cổng thành đang chờ, <span class="text-gold">hiệp sĩ.</span></h2>
+            <p class="text-sm text-slate-400 mt-1">Phiên đăng nhập được bảo vệ bằng mật khẩu băm PBKDF2-SHA256 và Cookie ký số HMAC.</p>
+        </div>
+    </div>
+
+    <div class="lg:col-span-6 p-10 flex items-center justify-center bg-[#0c0819]">
+        <div class="w-full max-w-md space-y-5">
+            <div>
+                <h1 class="font-serif text-4xl font-bold text-white">Đăng nhập</h1>
+                <p class="text-sm text-slate-400 mt-1">Tài khoản mẫu dùng mật khẩu mặc định: <code class="text-gold font-mono">studyboss123</code></p>
+            </div>
+            <form onsubmit="submitLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs text-slate-300 mb-1.5">Email (peter@studyboss.vn, linh@studyboss.vn, minh@studyboss.vn, an@studyboss.vn)</label>
+                    <input id="login-email" type="email" value="{{ data.user.email }}" required
+                           class="w-full px-4 py-3 rounded-xl bg-dungeon border border-gold/60 text-white text-sm focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-300 mb-1.5">Mật khẩu</label>
+                    <input id="login-password" type="password" value="studyboss123" required
+                           class="w-full px-4 py-3 rounded-xl bg-dungeon border border-white/10 text-white text-sm focus:border-gold focus:outline-none">
+                </div>
+                <p id="login-error-msg" class="hidden text-xs font-bold text-hp"></p>
+                <div class="flex items-center justify-between text-xs">
+                    <label class="flex items-center gap-2 text-slate-300"><input type="checkbox" checked class="accent-gold"> Ghi nhớ phiên ký số</label>
+                    <a href="/onboarding" class="text-gold hover:underline">Chỉnh lối chơi &amp; giờ học</a>
+                </div>
+                <button type="submit" class="rpg-btn-gold w-full py-3.5 rounded-xl text-sm flex items-center justify-center">
+                    Vào cổng thành
+                </button>
+            </form>
+
+            {% if data.dev_mode %}
+            <div class="relative flex py-1 items-center">
+                <div class="flex-grow border-t border-white/10"></div>
+                <span class="flex-shrink mx-4 text-xs text-slate-500">chế độ DEV: chọn nhanh nhân vật</span>
+                <div class="flex-grow border-t border-white/10"></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                {% for acc in data.accounts[:4] %}
+                <button type="button" data-quick-login="{{ acc.id }}" class="p-2.5 rounded-xl bg-dungeon border border-white/10 hover:border-gold flex items-center gap-2.5 text-left">
+                    <span class="w-7 h-7 rounded-full bg-card text-gold font-bold flex items-center justify-center">{{ acc.avatar_icon }}</span>
+                    <div class="truncate">
+                        <p class="font-bold text-white truncate">{{ acc.name }}</p>
+                        <p class="text-[10px] text-slate-400">Cấp {{ acc.level }} · {{ acc.total_xp }} XP</p>
+                    </div>
+                </button>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <p class="text-center text-xs text-slate-400 pt-2">
+                Chưa có tài khoản? <button type="button" onclick="openAccountModal()" class="text-gold font-semibold hover:underline">Tạo nhân vật mới</button>
+            </p>
+        </div>
+    </div>
+</div>
+<script>
+async function submitLogin(e) {
+    e.preventDefault();
+    const email = document.getElementById('login-email').value;
+    const password = document.getElementById('login-password').value;
+    const errEl = document.getElementById('login-error-msg');
+    errEl.classList.add('hidden');
+
+    const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({email, password})
+    });
+    const json = await res.json();
+    showToast(json.message);
+    if (json.ok) {
+        setTimeout(() => { window.location.href = json.redirect || '/dashboard'; }, 450);
+    } else {
+        errEl.textContent = json.message;
+        errEl.classList.remove('hidden');
+    }
+}
+
+document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-quick-login]');
+    if (!btn) return;
+    const res = await fetch('/api/account/switch', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({account_id: btn.dataset.quickLogin})
+    });
+    const json = await res.json();
+    if (json.ok) {
+        window.location.href = '/dashboard';
+    } else {
+        showToast(json.message);
+    }
+});
+</script>
+{% endblock %}

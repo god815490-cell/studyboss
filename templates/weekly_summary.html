@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-5xl w-full mx-auto px-8 py-10 my-auto text-center space-y-8">
+    <div class="space-y-2">
+        <span class="px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-gold/20 text-gold border border-gold/40">TỔNG KẾT TUẦN {{ data.calendar_meta.week_number }} · {{ data.calendar_meta.month_label|upper }}</span>
+        <h1 class="font-serif text-5xl font-bold text-white">Một tuần <span class="text-gold">đáng tự hào</span>, {{ data.user.name }}</h1>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rpg-card rounded-2xl p-6"><p class="font-serif text-4xl font-bold text-white">{{ data.stats_summary.total_answered }}</p><p class="text-xs text-slate-400 mt-1">lượt trả lời tuần này</p></div>
+        <div class="rpg-card rounded-2xl p-6"><p class="font-serif text-4xl font-bold text-correct">{{ data.stats_summary.accuracy_pct }}%</p><p class="text-xs text-slate-400 mt-1">độ chính xác thực tế</p></div>
+        <div class="rpg-card rounded-2xl p-6"><p class="font-serif text-4xl font-bold text-gold">{{ data.stats_summary.bosses_defeated }}</p><p class="text-xs text-slate-400 mt-1">Boss đã hạ</p></div>
+        <div class="rpg-card rounded-2xl p-6"><p class="font-serif text-4xl font-bold text-gold">🔥{{ data.user.streak }}</p><p class="text-xs text-slate-400 mt-1">ngày liên tiếp</p></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-left text-xs">
+        <div class="rpg-card rounded-2xl p-5 space-y-1"><p class="font-bold uppercase text-slate-400">XP KIẾM ĐƯỢC TUẦN NÀY</p><p class="text-base font-bold text-correct">+{{ data.stats_summary.weekly_xp_total }} XP</p><p class="text-slate-400">Hiện đang ở Cấp {{ data.user.level }} (Hạng #{{ data.user.rank }})</p></div>
+        <div class="rpg-card rounded-2xl p-5 space-y-1"><p class="font-bold uppercase text-slate-400">SỐ VÙNG ĐẤT ĐANG HỌC</p><p class="text-base font-bold text-white">{{ data.realms|length }} giáo trình</p><p class="text-slate-400">Tất cả đều tách biệt riêng cho {{ data.user.name }}</p></div>
+        <div class="rpg-card rounded-2xl p-5 space-y-1"><p class="font-bold uppercase text-slate-400">MỤC TIÊU TUẦN SAU</p><p class="text-base font-bold text-white">Hạ {{ data.boss.name }}</p><p class="text-slate-400">AI gợi ý: {{ data.user.daily_minutes }} phút/ngày lúc {{ data.user.reminder_time }}</p></div>
+    </div>
+
+    <div class="flex justify-center gap-4 pt-2">
+        <button id="btn-claim-weekly" onclick="claimWeekly()" class="rpg-btn-gold px-7 py-3.5 rounded-xl text-sm">
+            {% if data.user.weekly_chest_claimed %}✓ Đã nhận Rương tuần (+300 🪙){% else %}🎁 Mở rương tuần · +300 vàng{% endif %}
+        </button>
+        <a href="/arena" class="rpg-btn-outline px-7 py-3.5 rounded-xl text-sm font-semibold">Chia sẻ với nhóm</a>
+    </div>
+</div>
+<script>
+async function claimWeekly() {
+    const res = await fetch('/api/weekly/claim', {method: 'POST'});
+    const json = await res.json();
+    showToast(json.message);
+    if (json.ok) {
+        document.getElementById('btn-claim-weekly').textContent = '✓ Đã nhận Rương tuần (+300 🪙)';
+        updateGlobalUserStats(json.user);
+    }
+}
+</script>
+{% endblock %}

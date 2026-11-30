@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl w-full mx-auto px-8 py-6 flex-1 flex flex-col justify-between">
+    <nav class="flex items-center justify-between py-3">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl">⚔️</span>
+            <span class="font-serif text-2xl font-bold text-gold">StudyBoss</span>
+        </div>
+        <div class="flex items-center gap-8 text-sm text-slate-300">
+            <a href="/design-system" class="hover:text-white">Tính năng</a>
+            <a href="/map" class="hover:text-white">Bản đồ</a>
+            <a href="/arena" class="hover:text-white">Bảng xếp hạng</a>
+            <a href="/login" class="text-gold font-semibold hover:underline">Đăng nhập</a>
+        </div>
+    </nav>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center my-auto py-10 relative">
+        <div class="lg:col-span-6 space-y-6">
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase bg-gold/15 text-gold border border-gold/30">
+                ✦ AI BIẾN GIÁO TRÌNH THÀNH CUỘC PHIÊU LƯU
+            </span>
+            <h1 class="font-serif text-5xl lg:text-6xl font-bold leading-[1.12] text-white">
+                Tải PDF lên.<br>
+                <span class="text-gold">Hạ Boss</span> từng<br>
+                chương.
+            </h1>
+            <p class="text-slate-300 text-base leading-relaxed max-w-lg">
+                AI tóm tắt giáo trình, tạo quiz và Boss cho mỗi chương. Lên cấp, nhận vàng, giữ chuỗi và học cùng bạn bè.
+            </p>
+            <div class="flex flex-wrap gap-4 pt-2">
+                <a href="/onboarding" class="rpg-btn-gold px-7 py-3.5 rounded-xl text-sm">Bắt đầu hành trình</a>
+                <a href="/map" class="rpg-btn-outline px-7 py-3.5 rounded-xl text-sm font-medium">Xem bản đồ mẫu</a>
+            </div>
+            <div class="grid grid-cols-3 gap-6 pt-6 max-w-md">
+                <div><p class="text-2xl font-bold text-gold">12.000+</p><p class="text-xs text-slate-400">Boss đã bị hạ</p></div>
+                <div><p class="text-2xl font-bold text-gold">87%</p><p class="text-xs text-slate-400">giữ chuỗi 7 ngày</p></div>
+                <div><p class="text-2xl font-bold text-gold">3 phút</p><p class="text-xs text-slate-400">tạo quiz từ PDF</p></div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-6 relative min-h-[380px] flex flex-col justify-center gap-5">
+            <div class="w-32 h-32 rounded-full bg-gradient-to-br from-amber-200 via-gold to-amber-500 shadow-[0_0_80px_rgba(245,197,66,0.6)] absolute -top-4 right-4"></div>
+
+            <div class="rpg-card rounded-2xl p-5 max-w-xs ml-6 shadow-xl">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">PDF ĐÃ TẢI</p>
+                <p class="font-bold text-white text-base">Giải tích 1.pdf</p>
+                <p class="text-xs text-slate-400 mt-0.5">8 chương · 214 trang · AI đã tóm tắt</p>
+            </div>
+
+            <div class="rpg-card rounded-2xl p-4 max-w-xs ml-28 border-hp/40 flex items-center gap-4 shadow-hp-glow">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-hp to-rose-700 flex items-center justify-center text-2xl font-serif italic text-white shrink-0">$\partial$</div>
+                <div class="flex-1">
+                    <p class="font-serif font-bold text-lg text-white leading-tight">Rồng Đạo Hàm</p>
+                    <p class="text-xs text-slate-400 mb-2">Boss Chương 2</p>
+                    <div class="h-2 bg-night rounded-full overflow-hidden"><div class="h-full bg-hp w-2/5 rounded-full"></div></div>
+                </div>
+            </div>
+
+            <div class="rpg-card rounded-2xl p-4 max-w-xs ml-12 border-gold/40">
+                <p class="font-bold text-gold text-sm">+250 XP · +80 vàng</p>
+                <p class="text-xs text-slate-300 mt-0.5">Mở khóa Chương 3: Tích phân $\int f(x)\,dx$</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

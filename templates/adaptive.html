@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl w-full mx-auto px-8 py-7 space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <p class="text-xs text-slate-400">Quiz Ch.3 · Tích phân · Thuật toán AI tự động điều chỉnh</p>
+            <h1 class="font-serif text-4xl font-bold text-white">Độ khó thích ứng</h1>
+        </div>
+        <span id="diff-badge" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-hp/20 text-rose-300 border border-hp/40">
+            ĐỘ KHÓ {{ data.adaptive.difficulty }}/5 · ĐANG TỐI ƯU
+        </span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 rpg-card rounded-2xl p-6 space-y-5" id="adaptive-quiz-box">
+            <div class="flex justify-between text-xs">
+                <span id="ad-q-counter" class="font-bold text-slate-400">CÂU 9 / 15</span>
+                <span id="ad-streak" class="font-bold text-gold">🔥 Đúng {{ data.adaptive.streak_correct }} câu liền</span>
+            </div>
+
+            <div id="ad-banner" class="p-3.5 rounded-xl bg-gold/10 border border-gold/40 text-xs text-slate-200">
+                ⬆️ <strong class="text-gold">Bạn đang rất tốt!</strong> Câu này ở mức Độ khó <span id="ad-lvl-txt">{{ data.adaptive.difficulty }}</span>/5, thưởng <strong>+30 XP &amp; +35 🪙</strong>.
+            </div>
+
+            <h2 id="ad-q-title" class="text-2xl font-bold text-white"></h2>
+
+            <div id="ad-q-opts" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm font-bold"></div>
+
+            <div id="ad-hint-box" class="p-4 rounded-xl bg-card border border-dashed border-xp/40 text-xs space-y-1 transition-all">
+                <p id="ad-hint-title" class="font-bold text-white">Nếu sai nhiều câu liền</p>
+                <p id="ad-hint-desc" class="text-slate-300">AI giảm độ khó, hiện gợi ý từng bước và không trừ tim ở câu tiếp theo.</p>
+            </div>
+        </div>
+
+        <div class="lg:col-span-5 rpg-card rounded-2xl p-6 space-y-5 text-xs">
+            <h2 class="font-bold uppercase tracking-wider text-slate-400">VÙNG KHÓ VỪA ĐỦ (FLOW ZONE)</h2>
+            <div>
+                <div class="h-14 rounded-xl bg-gradient-to-r from-ice/30 via-correct/30 to-hp/30 relative flex items-center border border-white/10 px-4">
+                    <div class="w-1/3 h-16 border-2 border-correct rounded-xl mx-auto pointer-events-none"></div>
+                    <span id="flow-dot"
+                          class="w-6 h-6 rounded-full bg-gold border-2 border-night shadow-gold-glow absolute top-1/2 -translate-y-1/2 transition-all duration-500"
+                          style="left: {{ (data.adaptive.difficulty - 1) * 20 + 10 }}%"></span>
+                </div>
+                <div class="flex justify-between text-[11px] text-slate-400 mt-2">
+                    <span>Quá dễ, dễ chán (1-2)</span>
+                    <span class="text-correct font-bold">Vùng lý tưởng (3-4)</span>
+                    <span>Quá khó, dễ nản (5)</span>
+                </div>
+            </div>
+
+            <div>
+                <p class="font-bold uppercase text-slate-400 mb-2">10 CÂU GẦN NHẤT</p>
+                <div id="ad-history-bar" class="grid grid-cols-10 gap-1.5">
+                    {% for h in data.adaptive.history %}
+                    <span class="h-6 rounded {% if h %}bg-correct{% else %}bg-hp{% endif %}"></span>
+                    {% endfor %}
+                    <span class="h-6 rounded bg-gold animate-pulse"></span>
+                </div>
+            </div>
+
+            <div class="space-y-3 pt-2">
+                <div class="flex items-center gap-3"><span class="px-2 py-1 rounded bg-correct/20 text-correct font-bold">5✓</span><span>Đúng 5 câu liền: tăng 1 bậc độ khó, thưởng XP &amp; Vàng cao hơn</span></div>
+                <div class="flex items-center gap-3"><span class="px-2 py-1 rounded bg-hp/20 text-hp font-bold">2✕</span><span>Sai 2 câu liền: giảm 1 bậc, bật gợi ý từng bước</span></div>
+                <div class="flex items-center gap-3"><span class="px-2 py-1 rounded bg-xp/20 text-purple-300 font-bold">✦</span><span>Dựa trên dữ liệu ở màn Cá nhân hóa ({{ data.user.rpg_class }} · {{ data.user.daily_minutes }}') và lịch sử trả lời</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const AD_QUESTIONS = {{ data.quiz_bank | tojson }};
+let adIdx = 3;
+
+function renderAdaptiveQuestion() {
+    if (!AD_QUESTIONS || AD_QUESTIONS.length === 0) {
+        document.getElementById('ad-q-title').textContent = 'Chưa có câu hỏi nào! Hãy tải giáo trình ở Sảnh chính.';
+        return;
+    }
+    const q = AD_QUESTIONS[adIdx % AD_QUESTIONS.length];
+    document.getElementById('ad-q-counter').textContent = `CÂU ${(adIdx % 15) + 1} / 15`;
+    document.getElementById('ad-q-title').textContent = q.question;
+    const optsBox = document.getElementById('ad-q-opts');
+    optsBox.textContent = '';
+    const labels = ['A', 'B', 'C', 'D'];
+    q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'p-4 rounded-xl bg-night/70 border border-white/10 hover:border-gold text-left transition-all';
+        btn.textContent = `${labels[i]}. ${opt}`;
+        btn.onclick = () => submitAdaptiveAnswer(q.id, i);
+        optsBox.appendChild(btn);
+    });
+    renderMathInPage(document.getElementById('adaptive-quiz-box'));
+}
+
+async function submitAdaptiveAnswer(questionId, selectedIndex) {
+    const res = await fetch('/api/quiz/answer', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({question_id: questionId, selected_index: selectedIndex})
+    });
+    const json = await res.json();
+    if (!json.ok) {
+        showToast(json.message);
+        return;
+    }
+    const isCorrect = json.correct;
+    const ad = json.adaptive;
+
+    document.getElementById('diff-badge').textContent = `ĐỘ KHÓ ${ad.difficulty}/5 · ${isCorrect ? 'ĐÃ TĂNG / GIỮ VỮNG' : 'ĐÃ ĐIỀU CHỈNH'}`;
+    document.getElementById('ad-lvl-txt').textContent = ad.difficulty;
+    document.getElementById('ad-streak').textContent = `🔥 Đúng ${ad.streak_correct} câu liền`;
+    document.getElementById('flow-dot').style.left = `${(ad.difficulty - 1) * 20 + 10}%`;
+
+    const histBar = document.getElementById('ad-history-bar');
+    histBar.textContent = '';
+    ad.history.slice(-9).forEach(h => {
+        const sp = document.createElement('span');
+        sp.className = `h-6 rounded ${h ? 'bg-correct' : 'bg-hp'}`;
+        histBar.appendChild(sp);
+    });
+    const curSp = document.createElement('span');
+    curSp.className = 'h-6 rounded bg-gold animate-pulse';
+    histBar.appendChild(curSp);
+
+    const hintTitle = document.getElementById('ad-hint-title');
+    const hintDesc = document.getElementById('ad-hint-desc');
+    if (isCorrect) {
+        hintTitle.textContent = `✓ Chính xác! +${json.xp_gain} XP · +${json.gold_gain} 🪙`;
+        hintTitle.className = 'font-bold text-correct';
+        hintDesc.textContent = json.explanation;
+        updateGlobalUserStats(json.user);
+        showToast(`+${json.xp_gain} XP · +${json.gold_gain} 🪙 (Độ khó ${ad.difficulty}/5)`);
+    } else {
+        hintTitle.textContent = '💡 AI Bật Gợi Ý Từng Bước (Không trừ tim câu kế tiếp):';
+        hintTitle.className = 'font-bold text-gold';
+        hintDesc.textContent = json.explanation;
+        showToast('AI đã bật gợi ý giải chi tiết và điều chỉnh độ khó!');
+    }
+    renderMathInPage(document.getElementById('ad-hint-box'));
+
+    adIdx++;
+    setTimeout(renderAdaptiveQuestion, 1100);
+}
+
+renderAdaptiveQuestion();
+</script>
+{% endblock %}

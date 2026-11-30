@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-4xl w-full mx-auto px-6 py-7 space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-white/10">
+        <div class="flex items-center gap-3">
+            <a href="/realm?id={{ active_realm.id }}" class="px-3.5 py-1.5 rounded-xl bg-dungeon border border-white/10 text-xs text-slate-300 hover:text-white">✕ Thoát</a>
+            <span class="text-xs text-slate-400">Đang làm Quiz học phần: <strong class="text-gold">{{ active_realm.name }}</strong></span>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-xs">
+            {% for r in data.realms %}
+            <a href="/quiz?realm_id={{ r.id }}"
+               class="px-3 py-1 rounded-lg transition-all {% if r.id == active_realm.id %}bg-gold text-night font-bold{% else %}bg-card text-slate-300 hover:text-white{% endif %}">
+                {{ r.name }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="flex items-center justify-between gap-6">
+        <div class="flex-1 h-2.5 bg-dungeon rounded-full overflow-hidden">
+            <div id="quiz-progress-bar" class="h-full bg-gold w-[20%] rounded-full transition-all duration-300"></div>
+        </div>
+        <div class="flex items-center gap-3 text-xs font-bold">
+            <span class="px-3 py-1 rounded-full bg-card border border-gold/40 text-gold">🪙 <span class="global-gold-val">{{ data.user.gold }}</span></span>
+            <span id="quiz-counter" class="text-sm text-gold">1 / {{ active_quiz_bank|length }}</span>
+        </div>
+    </div>
+
+    <div class="rpg-card rounded-2xl p-8 space-y-6" id="quiz-card">
+        <div class="flex items-center justify-between">
+            <span id="quiz-chapter" class="px-3 py-1 rounded-full text-[11px] font-bold bg-xp/20 text-purple-300"></span>
+            <span id="quiz-combo" class="text-xs font-bold text-gold">🔥 Combo ×{{ data.adaptive.streak_correct }}</span>
+        </div>
+
+        <h1 id="quiz-question" class="text-2xl font-bold text-white"></h1>
+
+        <div id="quiz-options" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </div>
+
+    <div id="quiz-feedback" class="rounded-2xl p-5 bg-[#162736] border border-correct/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <p id="feedback-title" class="font-bold text-correct text-sm">Chọn một đáp án phía trên để kiểm tra và nhận Vàng (🪙)!</p>
+            <p id="feedback-desc" class="text-xs text-slate-300 mt-0.5">Bộ câu hỏi được chấm điểm an toàn 100% trên Server cho học phần <strong>{{ active_realm.name }}</strong>.</p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+            <a id="ask-gauss-current" href="/gauss?realm_id={{ active_realm.id }}" class="px-4 py-2.5 rounded-xl bg-night/60 border border-white/15 text-xs font-semibold hover:border-gold">✦ Hỏi AI Gauss giải thích</a>
+            <button id="next-question-btn" onclick="nextQuestion()" disabled class="rpg-btn-gold px-5 py-2.5 rounded-xl text-xs opacity-50 cursor-not-allowed">Câu tiếp →</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const QUIZ_BANK = {{ active_quiz_bank | tojson }};
+const ACTIVE_REALM_ID = "{{ active_realm.id }}";
+let currentIdx = 0;
+let combo = {{ data.adaptive.streak_correct }};
+let answered = false;
+let answerPending = false;
+let renderVersion = 0;
+
+function renderQuestion() {
+    if (!QUIZ_BANK || QUIZ_BANK.length === 0) {
+        document.getElementById('quiz-question').textContent = 'Chưa có câu hỏi Quiz nào! Hãy tải giáo trình lên ở Sảnh chính.';
+        return;
+    }
+    answered = false;
+    answerPending = false;
+    renderVersion += 1;
+    const nextBtn = document.getElementById('next-question-btn');
+    nextBtn.disabled = true;
+    nextBtn.classList.add('opacity-50', 'cursor-not-allowed');
+    document.getElementById('feedback-title').textContent = 'Chọn một đáp án phía trên để kiểm tra và nhận Vàng (🪙)!';
+    document.getElementById('feedback-title').className = 'font-bold text-correct text-sm';
+    document.getElementById('feedback-desc').textContent = 'Bộ câu hỏi được chấm điểm an toàn 100% trên Server cho học phần {{ active_realm.name }}.';
+    const q = QUIZ_BANK[currentIdx];
+    document.getElementById('ask-gauss-current').href =
+        `/gauss?realm_id=${encodeURIComponent(ACTIVE_REALM_ID)}&question_id=${encodeURIComponent(q.id)}`;
+    document.getElementById('quiz-counter').textContent = `${currentIdx + 1} / ${QUIZ_BANK.length}`;
+    document.getElementById('quiz-progress-bar').style.width = `${((currentIdx + 1) / QUIZ_BANK.length) * 100}%`;
+    document.getElementById('quiz-chapter').textContent = q.chapter;
+    document.getElementById('quiz-question').textContent = q.question;
+
+    const labels = ['A', 'B', 'C', 'D'];
+    const container = document.getElementById('quiz-options');
+    container.textContent = '';
+
+    q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.id = `opt-${idx}`;
+        btn.className = 'p-4 rounded-xl bg-dungeon border border-white/10 flex items-center gap-3 text-left hover:border-gold/50 transition-all';
+        btn.onclick = () => selectAnswer(idx);
+
+        const badgeSpan = document.createElement('span');
+        badgeSpan.id = `badge-${idx}`;
+        badgeSpan.className = 'w-7 h-7 rounded-lg bg-white/10 text-slate-200 font-bold text-xs flex items-center justify-center shrink-0';
+        badgeSpan.textContent = labels[idx];
+
+        const optSpan = document.createElement('span');
+        optSpan.className = 'font-semibold text-base';
+        optSpan.textContent = opt;
+
+        btn.appendChild(badgeSpan);
+        btn.appendChild(optSpan);
+        container.appendChild(btn);
+    });
+    renderMathInPage(document.getElementById('quiz-card'));
+}
+
+async function selectAnswer(idx) {
+    if (answered || answerPending) return;
+    answered = true;
+    answerPending = true;
+    const q = QUIZ_BANK[currentIdx];
+    const requestVersion = renderVersion;
+
+    try {
+        const res = await fetch('/api/quiz/answer', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                question_id: q.id,
+                selected_index: idx,
+                realm_id: ACTIVE_REALM_ID
+            })
+        });
+        const data = await res.json();
+        if (requestVersion !== renderVersion) return;
+        if (data.ok && data.question_id !== undefined && data.question_id !== q.id) {
+            answered = false;
+            answerPending = false;
+            showToast('Câu hỏi đã thay đổi, vui lòng chọn lại.');
+            return;
+        }
+        if (!data.ok) {
+            showToast(data.message);
+            answered = false;
+            answerPending = false;
+            return;
+        }
+
+        answerPending = false;
+        const nextBtn = document.getElementById('next-question-btn');
+        nextBtn.disabled = false;
+        nextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+        const isCorrect = data.correct;
+        const chosenBtn = document.getElementById(`opt-${idx}`);
+        const correctBtn = document.getElementById(`opt-${data.correct_index}`);
+        const chosenBadge = document.getElementById(`badge-${idx}`);
+        const correctBadge = document.getElementById(`badge-${data.correct_index}`);
+
+        if (correctBtn && correctBadge) {
+            correctBtn.className = 'p-4 rounded-xl bg-correct/15 border border-correct flex items-center gap-3 text-left';
+            correctBadge.className = 'w-7 h-7 rounded-lg bg-correct text-night font-bold text-xs flex items-center justify-center shrink-0';
+        }
+
+        if (!isCorrect) {
+            chosenBtn.className = 'p-4 rounded-xl bg-hp/15 border border-hp/70 flex items-center gap-3 text-left';
+            chosenBadge.className = 'w-7 h-7 rounded-lg bg-hp text-white font-bold text-xs flex items-center justify-center shrink-0';
+            combo = 0;
+        } else {
+            combo += 1;
+        }
+
+        document.getElementById('quiz-combo').textContent = `🔥 Combo ×${combo}`;
+
+        const fbTitle = document.getElementById('feedback-title');
+        const fbDesc = document.getElementById('feedback-desc');
+        if (isCorrect) {
+            if (data.rescued_from_dungeon) {
+                fbTitle.textContent = `⛓️ Giải cứu Hầm ngục thành công! (+${data.xp_gain} XP · +${data.gold_gain} 🪙 · +1 tiến độ nhiệm vụ Hầm ngục)`;
+                showToast('⛓️ Đã giải cứu 1 câu khỏi Hầm ngục (+1 tiến độ q3)!');
+            } else if (data.already_rewarded) {
+                fbTitle.textContent = '✓ Chính xác! (Câu này bạn đã nhận thưởng trước đó — chế độ ôn tập)';
+                showToast('✓ Chính xác! (Ôn lại câu đã giải)');
+            } else {
+                fbTitle.textContent = `Chính xác! +${data.xp_gain} XP · +${data.gold_gain} 🪙 Vàng!`;
+                showToast(`+${data.xp_gain} XP · +${data.gold_gain} 🪙!`);
+            }
+            fbTitle.className = 'font-bold text-correct text-sm';
+            updateGlobalUserStats(data.user);
+        } else {
+            fbTitle.textContent = 'Chưa chính xác! Đã lưu vào Hầm ngục để ôn lại.';
+            fbTitle.className = 'font-bold text-hp text-sm';
+        }
+        fbDesc.textContent = data.explanation;
+        renderMathInPage(document.getElementById('quiz-feedback'));
+    } catch (error) {
+        if (requestVersion !== renderVersion) return;
+        answered = false;
+        answerPending = false;
+        showToast('Không thể chấm câu hỏi lúc này. Vui lòng thử lại.');
+    }
+}
+
+function nextQuestion() {
+    if (!answered || answerPending) return;
+    if (currentIdx < QUIZ_BANK.length - 1) {
+        currentIdx += 1;
+        renderQuestion();
+    } else {
+        window.location.href = '/boss?realm_id=' + ACTIVE_REALM_ID;
+    }
+}
+
+renderQuestion();
+</script>
+{% endblock %}

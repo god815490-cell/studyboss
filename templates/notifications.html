@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl w-full mx-auto px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center my-auto">
+    <div class="lg:col-span-5">
+        <div class="rounded-[36px] p-6 bg-[#0b0717] border-4 border-white/15 shadow-2xl space-y-4 max-w-sm mx-auto">
+            <div class="text-center py-4">
+                <p id="phone-clock" class="text-6xl font-bold tracking-tight text-white transition-all">{{ data.user.reminder_time }}</p>
+                <p class="text-xs text-slate-400 mt-1">{{ data.calendar_meta.today_full }}</p>
+            </div>
+
+            <div id="phone-active-notif" class="p-4 rounded-2xl bg-card border-2 border-gold/60 shadow-gold-glow space-y-2.5 text-xs transition-all">
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                    <span class="flex items-center gap-1.5"><i class="w-4 h-4 rounded bg-gold text-night flex items-center justify-center font-bold not-italic">⚔</i> STUDYBOSS · bây giờ</span>
+                    <span id="notif-time-tag" class="text-gold font-mono">{{ data.user.reminder_time }}</span>
+                </div>
+                <p id="notif-title" class="font-bold text-sm text-white">🔥 Chuỗi {{ data.user.streak }} ngày đang chờ bạn</p>
+                <p id="notif-body" class="text-slate-300">Mục tiêu {{ data.user.daily_minutes }} phút/ngày! Lật nhanh 3 thẻ flashcard là đủ để giữ lửa.</p>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <a href="/flashcard" class="rpg-btn-gold py-2 rounded-lg text-center">Học {{ data.user.daily_minutes }} phút</a>
+                    <button onclick="activateFreeze()" class="py-2 rounded-lg bg-ice/20 hover:bg-ice/35 text-sky-200 font-bold border border-ice/40 transition-all">
+                        ❄️ Đóng băng (<span id="freeze-left">{{ data.user.freeze_count }}</span>)
+                    </button>
+                </div>
+            </div>
+
+            <a href="/arena" class="block p-4 rounded-2xl bg-dungeon border border-white/10 hover:border-gold/50 space-y-1 text-xs transition-all">
+                <div class="flex items-center gap-2 text-[11px] text-slate-400"><span class="w-4 h-4 rounded bg-gold text-night flex items-center justify-center font-bold">⚔</span> STUDYBOSS · 2 giờ trước</div>
+                <p class="font-bold text-white">Linh vừa vượt bạn trên bảng xếp hạng</p>
+                <p class="text-slate-400">Cách nhau 40 XP. Một trận Boss là lấy lại ngôi đầu.</p>
+            </a>
+
+            <a href="/quests" class="block p-4 rounded-2xl bg-dungeon border border-white/10 hover:border-gold/50 space-y-1 text-xs transition-all">
+                <div class="flex items-center gap-2 text-[11px] text-slate-400"><span class="w-4 h-4 rounded bg-gold text-night flex items-center justify-center font-bold">⚔</span> STUDYBOSS · hôm qua</div>
+                <p class="font-bold text-white">🎁 Nhiệm vụ mới đã sẵn sàng</p>
+                <p class="text-slate-400">Hoàn thành 4 nhiệm vụ để mở rương vàng.</p>
+            </a>
+        </div>
+    </div>
+
+    <div class="lg:col-span-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h1 class="font-serif text-4xl font-bold text-white">Nhắc nhẹ, <span class="text-gold">không gây áp lực</span></h1>
+                <p class="text-sm text-slate-300 mt-1">Ưu tiên phần thưởng, chỉ nhắc mất chuỗi khi thật cần.</p>
+            </div>
+            <button onclick="openSettingsModal('general')" class="rpg-btn-gold px-4 py-2 rounded-xl text-xs">
+                ⏰ Đổi giờ nhắc ({{ data.user.reminder_time }})
+            </button>
+        </div>
+
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400 pt-2">KỊCH BẢN THÔNG BÁO TRONG NGÀY (BẤM ĐỂ XEM THỬ)</p>
+
+        <div class="space-y-3 text-xs">
+            <div data-preview-clock="{{ data.user.reminder_time }}" data-preview-title="🐉 Hydra Tích Phân đang chờ bạn!" data-preview-body="Hạ nó ngay tối nay để nhận thưởng +160 vàng và mở khóa Chương 4."
+                 class="rpg-card rounded-2xl p-4 flex gap-5 items-center cursor-pointer hover:border-gold transition-all">
+                <span class="font-bold text-gold text-sm shrink-0 font-mono">{{ data.user.reminder_time }}</span>
+                <div class="flex-1"><p class="font-bold text-sm text-white">Giờ học đã chọn ({{ data.user.daily_minutes }} phút/ngày)</p><p class="text-slate-400 mt-0.5">"Hydra Tích Phân đang chờ. Hạ nó để nhận +80 vàng."</p></div>
+                <span class="text-[11px] text-gold font-semibold">Thử ngay →</span>
+            </div>
+
+            <div data-preview-clock="22:00" data-preview-title="🔥 Chuỗi {{ data.user.streak }} ngày sắp mất rồi!" data-preview-body="Chỉ cần 5 phút thôi! Lật nhanh 3 thẻ flashcard là đủ giữ lửa."
+                 class="rpg-card rounded-2xl p-4 flex gap-5 items-center cursor-pointer hover:border-gold transition-all">
+                <span class="font-bold text-gold text-sm shrink-0 font-mono">22:00</span>
+                <div class="flex-1"><p class="font-bold text-sm text-white">Chưa học hôm nay</p><p class="text-slate-400 mt-0.5">"Chuỗi 12 ngày sắp mất rồi, chỉ cần 5 phút thôi!"</p></div>
+                <span class="text-[11px] text-gold font-semibold">Thử ngay →</span>
+            </div>
+
+            <div data-preview-clock="23:30" data-preview-title="❄️ Đã tự động kích hoạt Đóng băng chuỗi" data-preview-body="Hôm nay bạn bận nên hệ thống đã dùng 1 Đóng băng để bảo vệ chuỗi {{ data.user.streak }} ngày."
+                 class="rpg-card rounded-2xl p-4 flex gap-5 items-center cursor-pointer hover:border-ice transition-all">
+                <span class="font-bold text-sky-300 text-sm shrink-0 font-mono">23:30</span>
+                <div class="flex-1"><p class="font-bold text-sm text-white">Tự động đóng băng</p><p class="text-slate-400 mt-0.5">Nếu còn vật phẩm, chuỗi được giữ và báo nhẹ vào sáng hôm sau.</p></div>
+                <span class="text-[11px] text-sky-300 font-semibold">Thử ngay →</span>
+            </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-correct/10 border border-correct/30 text-xs text-slate-200 flex items-center justify-between">
+            <span><strong class="text-correct">Tối đa 2 thông báo mỗi ngày.</strong> Người dùng tự chọn giờ và có thể tắt bất cứ lúc nào.</span>
+            <label class="flex items-center gap-2 cursor-pointer font-bold text-correct">
+                <input type="checkbox" checked onchange="showToast(this.checked ? '🔔 Đã bật thông báo nhắc học nhẹ nhàng!' : '🔕 Đã tạm tắt thông báo nhắc học.')" class="accent-emerald-400">
+                Đang bật
+            </label>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-preview-clock]');
+    if (card) {
+        previewScenario(card.dataset.previewClock, card.dataset.previewTitle, card.dataset.previewBody);
+    }
+});
+function previewScenario(clock, title, body) {
+    document.getElementById('phone-clock').textContent = clock;
+    document.getElementById('notif-time-tag').textContent = clock;
+    document.getElementById('notif-title').textContent = title;
+    document.getElementById('notif-body').textContent = body;
+    const card = document.getElementById('phone-active-notif');
+    card.classList.add('scale-95');
+    setTimeout(() => card.classList.remove('scale-95'), 180);
+    showToast(`📱 Đang hiển thị kịch bản thông báo mốc ${clock}`);
+}
+
+async function activateFreeze() {
+    const res = await fetch('/api/freeze/use', {method: 'POST'});
+    const json = await res.json();
+    showToast(json.message);
+    if (json.ok) {
+        document.getElementById('freeze-left').textContent = json.user.freeze_count;
+        previewScenario('23:30', '❄️ Đã đóng băng chuỗi thành công!', json.message);
+    }
+}
+</script>
+{% endblock %}

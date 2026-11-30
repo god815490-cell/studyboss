@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl w-full mx-auto px-8 py-7 space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <p class="text-xs text-slate-400">{{ data.calendar_meta.month_label }} · Tuần {{ data.calendar_meta.week_number }} · Mục tiêu: <strong class="text-gold">{{ data.user.daily_minutes }} phút/ngày</strong> · Nhắc học lúc <strong class="text-gold">{{ data.user.reminder_time }}</strong></p>
+            <h1 class="font-serif text-4xl font-bold text-white">Lịch hành trình</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button onclick="openSettingsModal('general')" class="rpg-btn-outline px-3.5 py-1.5 rounded-full font-bold text-gold">
+                ⏱️ Đổi thời lượng ({{ data.user.daily_minutes }}') &amp; Giờ nhắc ({{ data.user.reminder_time }})
+            </button>
+            <button onclick="filterCalView('day')" id="cal-btn-day" class="px-3.5 py-1.5 rounded-full text-slate-400 hover:text-white">Ngày</button>
+            <button onclick="filterCalView('week')" id="cal-btn-week" class="px-3.5 py-1.5 rounded-full bg-gold/20 text-gold font-bold border border-gold/40">Tuần</button>
+            <button onclick="filterCalView('month')" id="cal-btn-month" class="px-3.5 py-1.5 rounded-full text-slate-400 hover:text-white">Tháng</button>
+        </div>
+    </div>
+
+    <form onsubmit="addScheduleEvent(event)" class="rpg-card rounded-2xl p-4 flex flex-wrap items-center gap-3 text-xs">
+        <span class="font-bold text-gold shrink-0">➕ Thêm lịch học:</span>
+        <select id="cal-day-idx" class="px-3 py-2 rounded-xl bg-dungeon border border-white/15 text-white font-semibold focus:outline-none">
+            {% for d in data.schedule %}
+            <option value="{{ loop.index0 }}" {% if d.is_today %}selected{% endif %}>{{ d.day }} (Ngày {{ d.date }})</option>
+            {% endfor %}
+        </select>
+        <input id="cal-time" type="time" value="{{ data.user.reminder_time }}" required
+               class="px-3 py-2 rounded-xl bg-dungeon border border-white/15 text-gold font-bold focus:outline-none">
+        <input id="cal-title" type="text" placeholder="Tên hoạt động (VD: Ôn Tích phân Ch.3)" required
+               class="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl bg-dungeon border border-white/15 text-white focus:border-gold focus:outline-none">
+        <select id="cal-sub" class="px-3 py-2 rounded-xl bg-dungeon border border-white/15 text-slate-200 focus:outline-none">
+            <option value="15 phút">15 phút</option>
+            <option value="30 phút">30 phút</option>
+            <option value="45 phút">45 phút</option>
+            <option value="60 phút">60 phút</option>
+        </select>
+        <select id="cal-type" class="px-3 py-2 rounded-xl bg-dungeon border border-white/15 text-slate-200 focus:outline-none">
+            <option value="quiz">📝 Làm Quiz</option>
+            <option value="boss">🐉 Đánh Boss</option>
+            <option value="flashcard">⚡ Flashcard</option>
+            <option value="dungeon">⛓️ Hầm ngục</option>
+            <option value="ai">✦ Gợi ý AI</option>
+        </select>
+        <button type="submit" class="rpg-btn-gold px-5 py-2 rounded-xl text-xs shrink-0">+ Thêm vào lịch</button>
+    </form>
+
+    <div id="calendar-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 min-h-[420px]"></div>
+</div>
+
+<script>
+let SCHEDULE_DATA = {{ data.schedule | tojson }};
+let currentCalMode = localStorage.getItem('studyboss_cal_mode') || 'week';
+
+function filterCalView(mode) {
+    currentCalMode = mode;
+    localStorage.setItem('studyboss_cal_mode', mode);
+    ['day', 'week', 'month'].forEach(m => {
+        const b = document.getElementById('cal-btn-' + m);
+        if (!b) return;
+        b.className = (m === mode)
+            ? 'px-3.5 py-1.5 rounded-full bg-gold/20 text-gold font-bold border border-gold/40'
+            : 'px-3.5 py-1.5 rounded-full text-slate-400 hover:text-white';
+    });
+    renderCalendarDOM();
+}
+
+function renderCalendarDOM() {
+    const grid = document.getElementById('calendar-grid');
+    grid.textContent = '';
+
+    const visibleDays = (currentCalMode === 'day')
+        ? SCHEDULE_DATA.filter(d => d.is_today)
+        : SCHEDULE_DATA;
+
+    grid.className = (currentCalMode === 'day')
+        ? 'grid grid-cols-1 max-w-md mx-auto gap-4 min-h-[360px]'
+        : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 min-h-[420px]';
+
+    visibleDays.forEach(day => {
+        const col = document.createElement('div');
+        col.className = day.is_today
+            ? 'rounded-2xl p-3.5 bg-dungeon border-2 border-gold shadow-gold-glow space-y-3 flex flex-col justify-between'
+            : 'rpg-card rounded-2xl p-3.5 space-y-3 flex flex-col justify-between';
+
+        const innerBox = document.createElement('div');
+        innerBox.className = 'space-y-2.5';
+
+        const headerDiv = document.createElement('div');
+        headerDiv.className = `flex justify-between items-center text-xs ${day.is_today ? 'text-gold font-bold' : 'text-slate-400'}`;
+
+        const daySpan = document.createElement('span');
+        daySpan.textContent = day.day;
+        const dateSpan = document.createElement('span');
+        dateSpan.className = `text-lg font-bold ${day.is_today ? 'text-gold' : 'text-white'}`;
+        dateSpan.textContent = day.date;
+
+        headerDiv.appendChild(daySpan);
+        headerDiv.appendChild(dateSpan);
+        innerBox.appendChild(headerDiv);
+
+        (day.events || []).forEach(ev => {
+            const evCard = document.createElement('div');
+            let colorCls = 'bg-card border border-white/10 text-white hover:border-gold';
+            if (ev.done) colorCls = 'bg-correct/15 border border-correct/40 text-correct';
+            else if (ev.type === 'boss') colorCls = 'bg-hp/15 border border-hp/30 text-rose-200 hover:border-hp';
+            else if (ev.type === 'freeze') colorCls = 'bg-ice/15 border border-ice/30 text-sky-200';
+            else if (ev.type === 'ai') colorCls = 'bg-gold/10 border border-dashed border-gold text-gold';
+            else if (ev.type === 'quiz') colorCls = 'bg-xp/20 border border-xp/40 text-white hover:border-gold';
+
+            evCard.className = `group relative p-2.5 rounded-xl cursor-pointer transition-all text-xs ${colorCls}`;
+            evCard.onclick = () => toggleCalEvent(ev.id);
+
+            const delBtn = document.createElement('button');
+            delBtn.title = 'Xóa lịch này';
+            delBtn.className = 'hidden group-hover:flex absolute top-1.5 right-1.5 w-4 h-4 rounded bg-black/50 text-[10px] text-slate-300 hover:text-hp items-center justify-center';
+            delBtn.textContent = '✕';
+            delBtn.onclick = (e) => { e.stopPropagation(); deleteCalEvent(ev.id); };
+
+            const pTitle = document.createElement('p');
+            pTitle.className = 'font-bold pr-4';
+            pTitle.textContent = (ev.time && ev.time !== 'Gợi ý AI' && ev.time !== 'Cả ngày') ? `${ev.time} ${ev.title}` : ev.title;
+
+            const pSub = document.createElement('p');
+            pSub.className = `text-[11px] mt-0.5 ${ev.done ? 'text-correct font-semibold' : 'text-slate-300'}`;
+            pSub.textContent = ev.done ? '✓ Đã xong (+25 XP)' : ev.sub;
+
+            evCard.appendChild(delBtn);
+            evCard.appendChild(pTitle);
+            evCard.appendChild(pSub);
+            innerBox.appendChild(evCard);
+        });
+
+        col.appendChild(innerBox);
+
+        const footerP = document.createElement('p');
+        footerP.className = 'text-[10px] text-slate-500 pt-2 border-t border-white/5';
+        footerP.textContent = 'Chạm vào thẻ để đánh dấu xong';
+        col.appendChild(footerP);
+
+        grid.appendChild(col);
+    });
+}
+
+async function addScheduleEvent(e) {
+    e.preventDefault();
+    const day_index = parseInt(document.getElementById('cal-day-idx').value, 10);
+    const time = document.getElementById('cal-time').value;
+    const title = document.getElementById('cal-title').value;
+    const sub = document.getElementById('cal-sub').value;
+    const type = document.getElementById('cal-type').value;
+
+    const res = await fetch('/api/calendar/add', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({day_index, time, title, sub, type})
+    });
+    const json = await res.json();
+    if (json.ok) {
+        SCHEDULE_DATA = json.schedule;
+        renderCalendarDOM();
+        showToast(json.message);
+        document.getElementById('cal-title').value = '';
+    }
+}
+
+async function toggleCalEvent(evId) {
+    const res = await fetch('/api/calendar/toggle', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({event_id: evId})
+    });
+    const json = await res.json();
+    if (json.ok) {
+        SCHEDULE_DATA = json.schedule;
+        renderCalendarDOM();
+        updateGlobalUserStats(json.user);
+        showToast(json.message);
+    }
+}
+
+async function deleteCalEvent(evId) {
+    const res = await fetch('/api/calendar/delete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({event_id: evId})
+    });
+    const json = await res.json();
+    if (json.ok) {
+        SCHEDULE_DATA = json.schedule;
+        renderCalendarDOM();
+        showToast(json.message);
+    }
+}
+
+filterCalView(currentCalMode);
+</script>
+{% endblock %}

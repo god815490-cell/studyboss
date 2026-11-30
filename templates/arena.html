@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl w-full mx-auto px-8 py-7 space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <p class="text-xs text-slate-400">Nhóm: K67 Giải tích · {{ data.leaderboard|length }} thành viên trong SQLite Database</p>
+            <h1 class="font-serif text-4xl font-bold text-white">Đấu trường bạn bè</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button onclick="switchLbPeriod('week')" id="lb-tab-week" class="px-3.5 py-1.5 rounded-full bg-gold/20 text-gold font-bold border border-gold/40">Tuần này</button>
+            <button onclick="switchLbPeriod('month')" id="lb-tab-month" class="px-3.5 py-1.5 rounded-full text-slate-400 hover:text-white">Tháng</button>
+            <button onclick="switchLbPeriod('all')" id="lb-tab-all" class="px-3.5 py-1.5 rounded-full text-slate-400 hover:text-white">Mọi lúc</button>
+            <button onclick="openAccountModal()" class="ml-2 rpg-btn-outline px-3.5 py-1.5 rounded-full font-bold text-gold">
+                👥 Đổi tài khoản ({{ data.user.name }})
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 rpg-card rounded-2xl p-6 space-y-6">
+            {% set top1 = data.leaderboard[0] if data.leaderboard|length > 0 else data.user %}
+            {% set top2 = data.leaderboard[1] if data.leaderboard|length > 1 else data.user %}
+            {% set top3 = data.leaderboard[2] if data.leaderboard|length > 2 else data.user %}
+
+            <div class="grid grid-cols-3 gap-4 items-end text-center pt-4">
+                <div data-switch-acc="{{ top2.id }}" class="flex flex-col items-center cursor-pointer group" title="Bấm để chuyển tài khoản">
+                    <div class="w-14 h-14 rounded-full bg-slate-300 text-night font-bold text-xl flex items-center justify-center mb-2 group-hover:scale-110 transition-transform {{ top2.frame_id }}">{{ top2.avatar_icon }}</div>
+                    <p class="text-xs font-bold text-white">{{ top2.name }} {% if top2.id == data.user.id %}<span class="text-gold">(bạn)</span>{% endif %}</p>
+                    <p class="text-[11px] text-slate-400"><span class="xp-val" data-base="{{ top2.total_xp }}">{{ top2.total_xp }}</span> XP</p>
+                    <div class="w-full h-20 rounded-t-xl bg-card flex items-center justify-center font-serif text-2xl text-slate-300 mt-2">2</div>
+                </div>
+
+                <div data-switch-acc="{{ top1.id }}" class="flex flex-col items-center cursor-pointer group" title="Bấm để chuyển tài khoản">
+                    <div class="w-16 h-16 rounded-full bg-gold text-night font-bold text-2xl flex items-center justify-center shadow-gold-glow mb-2 group-hover:scale-110 transition-transform {{ top1.frame_id }}">{{ top1.avatar_icon }}</div>
+                    <p class="text-xs font-bold text-gold">{{ top1.name }} {% if top1.id == data.user.id %}(bạn){% endif %}</p>
+                    <p class="text-[11px] text-amber-200 font-bold"><span class="xp-val" data-base="{{ top1.total_xp }}">{{ top1.total_xp }}</span> XP</p>
+                    <div class="w-full h-28 rounded-t-xl bg-gold/20 border-t-2 border-gold flex items-center justify-center font-serif text-3xl text-gold mt-2">1</div>
+                </div>
+
+                <div data-switch-acc="{{ top3.id }}" class="flex flex-col items-center cursor-pointer group" title="Bấm để chuyển tài khoản">
+                    <div class="w-14 h-14 rounded-full bg-amber-600 text-white font-bold text-xl flex items-center justify-center mb-2 group-hover:scale-110 transition-transform {{ top3.frame_id }}">{{ top3.avatar_icon }}</div>
+                    <p class="text-xs font-bold text-white">{{ top3.name }} {% if top3.id == data.user.id %}<span class="text-gold">(bạn)</span>{% endif %}</p>
+                    <p class="text-[11px] text-slate-400"><span class="xp-val" data-base="{{ top3.total_xp }}">{{ top3.total_xp }}</span> XP</p>
+                    <div class="w-full h-16 rounded-t-xl bg-card flex items-center justify-center font-serif text-2xl text-amber-400 mt-2">3</div>
+                </div>
+            </div>
+
+            <div id="lb-rows" class="space-y-2 text-xs"></div>
+        </div>
+
+        <div class="lg:col-span-5 rpg-card rounded-2xl p-6 space-y-5 flex flex-col justify-between">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">THÁCH ĐẤU 1V1 · 5 PHÚT · CÙNG MỘT BOSS</h2>
+                    <span id="duel-timer" class="px-2.5 py-0.5 rounded-full bg-hp/20 text-rose-300 font-mono text-xs font-bold">⏱ 05:00</span>
+                </div>
+
+                {% set default_opp = data.leaderboard[1] if (data.leaderboard|length > 1 and data.leaderboard[0].id == data.user.id) else data.leaderboard[0] %}
+                <div class="grid grid-cols-3 items-center text-center py-2">
+                    <div class="space-y-1.5">
+                        <div class="w-16 h-16 rounded-full bg-gold text-night font-bold text-2xl flex items-center justify-center mx-auto shadow-gold-glow {{ data.user.frame_id }}">{{ data.user.avatar }}</div>
+                        <p class="font-bold text-sm text-white">{{ data.user.name }}</p>
+                        <div class="w-24 h-2 bg-night rounded-full mx-auto overflow-hidden border border-white/10">
+                            <div id="my-dmg-bar" class="h-full bg-correct w-full transition-all duration-300"></div>
+                        </div>
+                        <p id="duel-my-dmg" class="text-[11px] font-mono text-correct font-bold">0 sát thương</p>
+                    </div>
+
+                    <div class="flex flex-col items-center">
+                        <span class="font-serif text-3xl font-bold text-gold drop-shadow-[0_0_12px_rgba(245,197,66,0.6)]">VS</span>
+                        <span id="duel-round-badge" class="text-[10px] text-slate-400 mt-1">Đua sát thương</span>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div id="opp-avatar" class="w-16 h-16 rounded-full bg-xp text-white font-bold text-2xl flex items-center justify-center mx-auto shadow-xp-glow">{{ default_opp.avatar_icon }}</div>
+                        <p id="opp-name" class="font-bold text-sm text-white">{{ default_opp.name }}</p>
+                        <div class="w-24 h-2 bg-night rounded-full mx-auto overflow-hidden border border-white/10">
+                            <div id="opp-dmg-bar" class="h-full bg-correct w-full transition-all duration-300"></div>
+                        </div>
+                        <p id="duel-opp-dmg" class="text-[11px] font-mono text-rose-300 font-bold">0 sát thương</p>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-night/80 border border-white/10 space-y-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-white">Boss: <span id="duel-boss-label" class="text-gold">Rồng Đạo Hàm</span></span>
+                        <select id="duel-boss-select" onchange="document.getElementById('duel-boss-label').textContent = this.value"
+                                class="bg-card border border-white/15 rounded-lg px-2 py-1 text-[11px] text-gold focus:outline-none">
+                            <option value="Rồng Đạo Hàm">🐉 Rồng Đạo Hàm</option>
+                            <option value="Hydra Tích Phân">🐍 Hydra Tích Phân</option>
+                            <option value="Golem Phân Phối">🗿 Golem Phân Phối</option>
+                        </select>
+                    </div>
+                    <p id="duel-status" class="text-slate-300 leading-relaxed">
+                        Ai gây nhiều sát thương hơn trong 3 hiệp sẽ thắng (+120 vàng &amp; +180 XP).
+                    </p>
+
+                    <div id="duel-question-area" class="hidden pt-3 border-t border-white/10 space-y-3">
+                        <p id="duel-q-text" class="text-sm font-bold text-white"></p>
+                        <div id="duel-q-opts" class="grid grid-cols-2 gap-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <button id="btn-start-duel" onclick="startPvPDuel()" class="rpg-btn-gold w-full py-3 rounded-xl text-sm">
+                    Gửi lời thách đấu (Đấu 1v1 trực tiếp)
+                </button>
+                <button onclick="openAccountModal()" class="rpg-btn-outline w-full py-3 rounded-xl text-sm font-semibold">
+                    + Mời bạn vào nhóm
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const MY_USER_ID = {{ data.user.id | tojson }};
+let LEADERBOARD_DATA = {{ data.leaderboard | tojson }};
+let currentOppId = {{ default_opp.id | tojson }};
+let currentOppName = {{ default_opp.name | tojson }};
+const DUEL_QUESTIONS = {{ data.quiz_bank | tojson }};
+let duelRound = 0;
+let duelAnswers = [];
+let duelSeconds = 300;
+let duelInterval = null;
+let currentPeriodMult = 1;
+let currentMatchId = '';
+
+function renderLeaderboardDOM() {
+    const box = document.getElementById('lb-rows');
+    box.textContent = '';
+    LEADERBOARD_DATA.forEach(acc => {
+        const isMe = acc.id === MY_USER_ID;
+        const row = document.createElement('div');
+        row.className = `p-3.5 rounded-xl ${isMe ? 'bg-card border-2 border-gold shadow-gold-glow' : 'bg-night/60 border border-white/5 hover:border-white/20'} flex items-center justify-between transition-all`;
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-3';
+
+        const rankSpan = document.createElement('span');
+        rankSpan.className = `w-5 font-mono font-bold ${acc.rank === 1 ? 'text-gold' : 'text-slate-400'}`;
+        rankSpan.textContent = String(acc.rank);
+
+        const avSpan = document.createElement('span');
+        avSpan.className = `w-8 h-8 rounded-full bg-dungeon text-white font-bold flex items-center justify-center ${acc.frame_id || ''}`;
+        avSpan.textContent = acc.avatar_icon;
+
+        const infoDiv = document.createElement('div');
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'font-bold text-white';
+        nameSpan.textContent = acc.full_name;
+        const metaSpan = document.createElement('span');
+        metaSpan.className = 'text-slate-400 ml-1';
+        metaSpan.textContent = `· Cấp ${acc.level} · 🔥${acc.streak} · 🪙 ${acc.gold}`;
+        infoDiv.appendChild(nameSpan);
+        infoDiv.appendChild(metaSpan);
+
+        if (isMe) {
+            const meBadge = document.createElement('span');
+            meBadge.className = 'ml-1.5 px-2 py-0.5 rounded-full bg-gold/20 text-gold text-[10px] font-bold';
+            meBadge.textContent = 'Bạn';
+            infoDiv.appendChild(meBadge);
+        }
+
+        left.appendChild(rankSpan);
+        left.appendChild(avSpan);
+        left.appendChild(infoDiv);
+
+        const right = document.createElement('div');
+        right.className = 'flex items-center gap-2.5';
+
+        const xpSpan = document.createElement('span');
+        xpSpan.className = 'font-bold text-sm text-white';
+        xpSpan.textContent = `${Math.round((acc.total_xp || 0) * currentPeriodMult).toLocaleString('vi-VN')} XP`;
+        right.appendChild(xpSpan);
+
+        if (!isMe) {
+            const duelBtn = document.createElement('button');
+            duelBtn.className = 'px-2.5 py-1 rounded-lg bg-hp/20 border border-hp/40 text-rose-200 hover:bg-hp hover:text-white font-bold text-[11px]';
+            duelBtn.textContent = '⚔️ Thách đấu';
+            duelBtn.onclick = () => selectOpponent(acc.id, acc.name, acc.avatar_icon);
+            right.appendChild(duelBtn);
+
+            const swBtn = document.createElement('button');
+            swBtn.className = 'px-2.5 py-1 rounded-lg bg-white/10 hover:bg-gold hover:text-night font-bold text-[11px]';
+            swBtn.textContent = 'Đổi acc';
+            swBtn.onclick = () => switchAccount(acc.id);
+            right.appendChild(swBtn);
+        }
+
+        row.appendChild(left);
+        row.appendChild(right);
+        box.appendChild(row);
+    });
+}
+
+function switchLbPeriod(period) {
+    ['week', 'month', 'all'].forEach(p => {
+        const btn = document.getElementById('lb-tab-' + p);
+        btn.className = (p === period)
+            ? 'px-3.5 py-1.5 rounded-full bg-gold/20 text-gold font-bold border border-gold/40'
+            : 'px-3.5 py-1.5 rounded-full text-slate-400 hover:text-white';
+    });
+    currentPeriodMult = period === 'week' ? 1 : (period === 'month' ? 2.2 : 4.0);
+    document.querySelectorAll('.xp-val').forEach(el => {
+        const base = parseInt(el.dataset.base || '2000', 10);
+        el.textContent = Math.round(base * currentPeriodMult).toLocaleString('vi-VN');
+    });
+    renderLeaderboardDOM();
+}
+
+function selectOpponent(id, name, icon) {
+    currentOppId = id;
+    currentOppName = name;
+    document.getElementById('opp-name').textContent = name;
+    document.getElementById('opp-avatar').textContent = icon;
+    showToast(`Đã chọn đối thủ 1v1: ${name}! Bấm 'Gửi lời thách đấu' để bắt đầu.`);
+}
+
+function updateDuelBars(myDmg, oppDmg) {
+    document.getElementById('duel-my-dmg').textContent = `${myDmg} sát thương`;
+    document.getElementById('duel-opp-dmg').textContent = `${oppDmg} sát thương`;
+    document.getElementById('my-dmg-bar').style.width = `${Math.min(100, Math.max(15, (myDmg / 480) * 100))}%`;
+    document.getElementById('opp-dmg-bar').style.width = `${Math.min(100, Math.max(15, (oppDmg / 480) * 100))}%`;
+}
+
+function startPvPDuel() {
+    duelRound = 0;
+    duelAnswers = [];
+    currentMatchId = (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    duelSeconds = 300;
+    updateDuelBars(0, 0);
+    document.getElementById('duel-question-area').classList.remove('hidden');
+    document.getElementById('btn-start-duel').textContent = '⚡ Đang trong trận Thách đấu 1v1...';
+
+    if (duelInterval) clearInterval(duelInterval);
+    duelInterval = setInterval(() => {
+        if (duelSeconds > 0) {
+            duelSeconds--;
+            const m = String(Math.floor(duelSeconds / 60)).padStart(2, '0');
+            const s = String(duelSeconds % 60).padStart(2, '0');
+            document.getElementById('duel-timer').textContent = `⏱ ${m}:${s}`;
+        }
+    }, 1000);
+    renderDuelRound();
+}
+
+function renderDuelRound() {
+    if (!DUEL_QUESTIONS || DUEL_QUESTIONS.length === 0) {
+        document.getElementById('duel-q-text').textContent = 'Chưa có câu hỏi để đấu! Hãy tải giáo trình lên trước.';
+        return;
+    }
+    const q = DUEL_QUESTIONS[duelRound % DUEL_QUESTIONS.length];
+    document.getElementById('duel-round-badge').textContent = `Hiệp ${duelRound + 1} / 3`;
+    document.getElementById('duel-status').textContent = `⚡ Hiệp ${duelRound + 1}/3: Chọn đáp án nhanh — Server sẽ tự chấm sát thương!`;
+    document.getElementById('duel-q-text').textContent = q.question;
+    const optsBox = document.getElementById('duel-q-opts');
+    optsBox.textContent = '';
+    q.options.forEach((opt, idx) => {
+        const b = document.createElement('button');
+        b.className = 'p-2.5 rounded-xl bg-dungeon border border-white/10 hover:border-gold font-bold text-white text-left transition-all';
+        b.textContent = opt;
+        b.onclick = () => answerDuelRound(q.id, idx);
+        optsBox.appendChild(b);
+    });
+    renderMathInPage(document.getElementById('duel-question-area'));
+}
+
+async function answerDuelRound(questionId, selectedIndex) {
+    duelAnswers.push({question_id: questionId, selected_index: selectedIndex});
+    duelRound++;
+    const maxRounds = Math.min(3, DUEL_QUESTIONS.length);
+    if (duelRound < maxRounds) {
+        showToast(`Đã chốt đáp án Hiệp ${duelRound}/3!`);
+        renderDuelRound();
+    } else {
+        if (duelInterval) clearInterval(duelInterval);
+        document.getElementById('duel-question-area').classList.add('hidden');
+        document.getElementById('btn-start-duel').textContent = 'Chơi lại Thách đấu 1v1';
+
+        const res = await fetch('/api/arena/duel', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({opponent_id: currentOppId, match_id: currentMatchId, answers: duelAnswers})
+        });
+        const json = await res.json();
+        showToast(json.message);
+        if (json.ok) {
+            updateDuelBars(json.player_score, json.opp_score);
+            document.getElementById('duel-status').textContent = json.message;
+            updateGlobalUserStats(json.user);
+            if (json.leaderboard) {
+                LEADERBOARD_DATA = json.leaderboard;
+                renderLeaderboardDOM();
+            }
+        }
+    }
+}
+
+renderLeaderboardDOM();
+</script>
+{% endblock %}

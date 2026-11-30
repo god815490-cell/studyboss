@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl w-full mx-auto px-8 py-7 space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs text-slate-400">Vùng đất · Tài liệu {{ realm.pages }} trang</span>
+                <span id="realm-ai-source" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gold/15 text-gold border border-gold/30">
+                    ✦ {{ realm.ai_source or 'AI Đã Tóm Tắt & Tạo Quiz' }}
+                </span>
+                {% if realm.was_truncated %}
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-hp/20 text-rose-200 border border-hp/40">
+                    ⚠️ Tài liệu dài: Đã phân tích {{ realm.analyzed_pages }}/{{ realm.pages }} trang đầu
+                </span>
+                {% endif %}
+            </div>
+            <h1 class="font-serif text-4xl font-bold text-white">{{ realm.name }}</h1>
+            {% if realm.ai_warning %}
+            <p class="text-xs text-gold mt-1">ℹ️ {{ realm.ai_warning }}</p>
+            {% endif %}
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <a href="/quiz?realm_id={{ realm.id }}" class="rpg-btn-gold px-4 py-2 rounded-xl">📝 Làm Quiz ({{ (realm.quiz_bank or data.quiz_bank)|length }} câu)</a>
+            <a href="/flashcard?realm_id={{ realm.id }}" class="rpg-btn-outline px-4 py-2 rounded-xl font-bold">⚡ Ôn Flashcard ({{ (realm.flashcards or data.flashcards)|length }} thẻ)</a>
+            <a href="/map?realm_id={{ realm.id }}" class="rpg-btn-outline px-4 py-2 rounded-xl">🗺️ Bản đồ ải</a>
+            {% if realm.id %}
+            <button onclick="deleteThisRealm()" class="px-3.5 py-2 rounded-xl bg-hp/15 border border-hp/40 text-rose-200 hover:bg-hp hover:text-white font-bold transition-all">🗑️ Xóa giáo trình</button>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 space-y-3.5">
+            {% for ch in realm.chapters %}
+            <div data-chapter-idx="{{ loop.index0 }}"
+                 class="cursor-pointer transition-all {% if ch.status == 'current' %}rounded-2xl p-4 bg-card border-2 border-gold shadow-gold-glow{% elif ch.status == 'done' %}rpg-card rounded-2xl p-4 hover:border-correct{% else %}rpg-card rounded-2xl p-4 opacity-75 hover:opacity-100{% endif %} flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start sm:items-center gap-4 flex-1">
+                    {% if ch.status == 'done' %}
+                    <span class="w-11 h-11 rounded-xl bg-correct/20 text-correct flex items-center justify-center font-bold shrink-0">✓</span>
+                    {% elif ch.status == 'current' %}
+                    <span class="w-11 h-11 rounded-xl bg-gold text-night font-bold flex items-center justify-center shrink-0">{{ ch.num }}</span>
+                    {% else %}
+                    <span class="w-11 h-11 rounded-xl bg-white/5 flex items-center justify-center shrink-0">🔒</span>
+                    {% endif %}
+
+                    <div class="flex-1">
+                        <p class="font-bold text-sm text-white">{{ ch.title }}</p>
+                        <p class="text-xs text-slate-300 mt-0.5">{{ ch.summary }}</p>
+                        <p class="text-[11px] text-gold mt-1">🐉 Boss: {{ ch.boss }} · {{ ch.quiz_count }} câu quiz · {{ ch.fc_count }} flashcard</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    {% if ch.status == 'done' %}
+                    <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-correct/20 text-correct">HOÀN THÀNH</span>
+                    {% endif %}
+                    <a href="/quiz?realm_id={{ realm.id }}" onclick="event.stopPropagation()" class="rpg-btn-gold px-4 py-2 rounded-xl text-xs">Làm Quiz</a>
+                    <a href="/boss?boss_id={{ ch.boss_id }}&realm_id={{ realm.id }}" onclick="event.stopPropagation()" class="rpg-btn-outline px-3.5 py-2 rounded-xl text-xs font-bold">⚔️ Boss</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="lg:col-span-4 rpg-card rounded-2xl p-6 space-y-6">
+            <div>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">TIẾN ĐỘ VÙNG ĐẤT</h2>
+                <div class="w-32 h-32 mx-auto rounded-full border-[9px] border-white/10 border-t-gold border-r-gold flex flex-col items-center justify-center">
+                    <span class="text-3xl font-bold text-gold">{{ realm.progress }}%</span>
+                    <span class="text-xs text-slate-400">{{ realm.chapters_done }}/{{ realm.chapters_total }} chương</span>
+                </div>
+            </div>
+
+            <div class="space-y-3 pt-3 border-t border-white/10">
+                <div class="flex items-center justify-between">
+                    <h3 id="summary-heading" class="text-xs font-bold uppercase tracking-wider text-gold">✦ AI TÓM TẮT TRỌNG TÂM</h3>
+                    <span class="text-[10px] text-slate-400">Bấm từng chương để xem</span>
+                </div>
+                <p id="summary-body" class="text-xs text-slate-200 leading-relaxed bg-night/70 p-3.5 rounded-xl border border-white/5">
+                    {{ realm.summary or (realm.chapters[0].summary if realm.chapters|length > 0 else 'Chưa có tóm tắt.') }}
+                </p>
+                <div class="flex flex-wrap gap-2 pt-1">
+                    <a href="/flashcard?realm_id={{ realm.id }}" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-xp/20 text-purple-300 border border-xp/40 hover:border-gold">
+                        ⚡ {{ (realm.flashcards or data.flashcards)|length }} Flashcard của tài liệu
+                    </a>
+                    <a href="/gauss?realm_id={{ realm.id }}" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-correct/20 text-emerald-300 border border-correct/40 hover:border-gold">
+                        🧙‍♂️ Hỏi Gia sư Gauss về bài này
+                    </a>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-white/10 space-y-2.5 text-xs">
+                <p class="font-bold text-white">🤖 Yêu cầu AI tạo bộ Quiz &amp; Tóm tắt mới</p>
+                <input id="custom-ai-topic" type="text" placeholder="Nhập trọng tâm muốn AI xoáy sâu (tuỳ chọn)..."
+                       class="w-full px-3.5 py-2.5 rounded-xl bg-dungeon border border-white/15 text-white focus:border-gold focus:outline-none">
+                <button onclick="regenerateRealmAI()" id="btn-regen-ai" class="rpg-btn-gold w-full py-2.5 rounded-xl text-xs">
+                    ✨ AI Sinh lại Tóm tắt, Quiz &amp; Flashcard
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const CHAPTERS = {{ realm.chapters | tojson }};
+const REALM_ID = "{{ realm.id }}";
+
+document.addEventListener('click', (e) => { const el = e.target.closest('[data-chapter-idx]'); if (el && !e.target.closest('a')) selectChapterSummary(parseInt(el.dataset.chapterIdx, 10)); });
+function selectChapterSummary(idx) {
+    const ch = CHAPTERS[idx];
+    if (!ch) return;
+    document.getElementById('summary-heading').textContent = `✦ AI TÓM TẮT: ${ch.title.toUpperCase()}`;
+    document.getElementById('summary-body').textContent = ch.summary;
+    renderMathInPage(document.getElementById('summary-body'));
+}
+
+async function deleteThisRealm() {
+    if (!REALM_ID) return;
+    if (!confirm('Bạn có chắc muốn xóa giáo trình này cùng toàn bộ Quiz & Flashcard liên quan không?')) return;
+    const res = await fetch('/api/realm/delete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({realm_id: REALM_ID})
+    });
+    const json = await res.json();
+    showToast(json.message);
+    if (json.ok) {
+        setTimeout(() => { window.location.href = '/dashboard'; }, 550);
+    }
+}
+
+async function regenerateRealmAI() {
+    const btn = document.getElementById('btn-regen-ai');
+    const topic = document.getElementById('custom-ai-topic').value;
+    btn.textContent = '⏳ AI đang phân tích và tạo bộ câu hỏi mới...';
+    btn.disabled = true;
+
+    const res = await fetch('/api/ai/regenerate-realm', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({realm_id: REALM_ID, topic})
+    });
+    const json = await res.json();
+    showToast(json.message);
+    btn.textContent = '✨ AI Sinh lại Tóm tắt, Quiz & Flashcard';
+    btn.disabled = false;
+    if (json.ok && json.realm) {
+        document.getElementById('summary-body').textContent = json.realm.summary || '';
+        document.getElementById('realm-ai-source').textContent = '✦ ' + (json.realm.ai_source || 'AI Engine');
+        renderMathInPage(document.getElementById('summary-body'));
+    }
+}
+</script>
+{% endblock %}

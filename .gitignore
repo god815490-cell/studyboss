@@ -1,0 +1,30 @@
+# Secrets & Environment
+.env
+.env.*
+*.env
+
+# Database (chua PII!)
+*.db
+*.db-wal
+*.db-shm
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# IDE & OS
+.idea/
+.vscode/
+*.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Upload temp
+uploads/

@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl w-full mx-auto px-8 py-8 flex-1 flex flex-col justify-between">
+    <div class="flex items-center justify-between">
+        <a href="/dashboard" class="flex items-center gap-2"><span class="text-2xl">⚔️</span><span class="font-serif text-2xl font-bold text-gold">StudyBoss</span></a>
+        <div class="flex items-center gap-2 text-xs text-slate-400">
+            <span class="w-10 h-1.5 rounded-full bg-gold"></span>
+            <span class="w-10 h-1.5 rounded-full bg-gold"></span>
+            <span class="w-10 h-1.5 rounded-full bg-gold/40"></span>
+            <span class="ml-2">Bước 2/3 · Cá nhân hóa</span>
+        </div>
+    </div>
+
+    <div class="my-auto py-6 space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <h1 class="font-serif text-4xl font-bold text-white">Chọn lối chơi <span class="text-gold">của bạn</span></h1>
+                <p class="text-xs text-slate-400 mt-1">Bấm chọn trực tiếp Mục tiêu, Thời gian học mỗi ngày, Giờ nhắc học và Phong cách chiến đấu</p>
+            </div>
+            <span id="onboard-summary-badge" class="px-3.5 py-1.5 rounded-full bg-card border border-gold/40 text-xs font-bold text-gold">
+                Đang chọn: {{ data.user.daily_minutes }} phút/ngày · Nhắc lúc {{ data.user.reminder_time }} · {{ data.user.rpg_class }}
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Cột 1: MỤC TIÊU (Bấm chọn thực tế) -->
+            <div class="rpg-card rounded-2xl p-6 space-y-3">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">MỤC TIÊU</h2>
+
+                <div onclick="pickGoal('high_score')" id="goal-high_score"
+                     class="p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 {% if data.user.goal == 'high_score' %}bg-card border-2 border-gold shadow-gold-glow{% else %}bg-dungeon border border-white/10 hover:border-white/30{% endif %}">
+                    <span class="w-10 h-10 rounded-lg bg-gold/15 flex items-center justify-center text-xl">🏆</span>
+                    <div><p class="font-bold text-sm text-white">Thi đạt điểm cao</p><p class="text-xs text-slate-400">Ưu tiên Boss và đề thi thử</p></div>
+                </div>
+
+                <div onclick="pickGoal('deep_understand')" id="goal-deep_understand"
+                     class="p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 {% if data.user.goal == 'deep_understand' %}bg-card border-2 border-gold shadow-gold-glow{% else %}bg-dungeon border border-white/10 hover:border-white/30{% endif %}">
+                    <span class="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center text-xl">📖</span>
+                    <div><p class="font-bold text-sm text-white">Hiểu sâu kiến thức</p><p class="text-xs text-slate-400">Nhiều giải thích của AI hơn</p></div>
+                </div>
+
+                <div onclick="pickGoal('quick_review')" id="goal-quick_review"
+                     class="p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 {% if data.user.goal == 'quick_review' %}bg-card border-2 border-gold shadow-gold-glow{% else %}bg-dungeon border border-white/10 hover:border-white/30{% endif %}">
+                    <span class="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center text-xl">⚡</span>
+                    <div><p class="font-bold text-sm text-white">Ôn nhanh trước thi</p><p class="text-xs text-slate-400">Flashcard và câu đố sét đánh</p></div>
+                </div>
+            </div>
+
+            <!-- Cột 2: THỜI GIAN MỖI NGÀY & GIỜ NHẮC HỌC (Bấm chọn & đổi giờ thực tế) -->
+            <div class="rpg-card rounded-2xl p-6 space-y-4">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">THỜI GIAN MỖI NGÀY</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    {% set time_opts = [(5, 'Nhẹ nhàng'), (15, 'Đều đặn'), (30, 'Chăm chỉ'), (60, 'Chiến binh')] %}
+                    {% for mins, label in time_opts %}
+                    <div data-pick-min="{{ mins }}" id="min-card-{{ mins }}"
+                         class="p-4 rounded-xl text-center cursor-pointer transition-all {% if data.user.daily_minutes == mins %}bg-card border-2 border-gold shadow-gold-glow{% else %}bg-dungeon border border-white/10 hover:border-white/30{% endif %}">
+                        <p id="min-txt-{{ mins }}" class="text-xl font-bold {% if data.user.daily_minutes == mins %}text-gold{% else %}text-white{% endif %}">{{ mins }}'</p>
+                        <p class="text-xs text-slate-300">{{ label }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="pt-2">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">GIỜ NHẮC HỌC</p>
+                    <label class="px-4 py-3 rounded-xl bg-card border-2 border-gold/60 hover:border-gold flex items-center justify-between cursor-pointer">
+                        <div class="flex items-center gap-2">
+                            <span class="text-gold">⏰</span>
+                            <input type="time" id="onboard-time-input" value="{{ data.user.reminder_time }}"
+                                   onchange="updateSummaryBadge()"
+                                   class="bg-transparent font-bold text-sm text-white focus:outline-none cursor-pointer">
+                            <span class="text-xs text-slate-300">mỗi tối</span>
+                        </div>
+                        <span class="text-xs text-gold font-bold">Đổi giờ</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Cột 3: PHONG CÁCH HỌC (Bấm chọn thực tế) -->
+            <div class="rpg-card rounded-2xl p-6 space-y-3">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">PHONG CÁCH HỌC</h2>
+
+                <div onclick="pickClass('Chiến binh')" id="class-Chiến binh"
+                     class="p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 {% if data.user.rpg_class == 'Chiến binh' %}bg-card border-2 border-gold shadow-gold-glow{% else %}bg-dungeon border border-white/10 hover:border-white/30{% endif %}">
+                    <span class="w-10 h-10 rounded-lg bg-gold/15 flex items-center justify-center text-xl">⚔️</span>
+                    <div><p class="font-bold text-sm text-white">Chiến binh</p><p class="text-xs text-slate-400">Đánh Boss, áp lực thời gian</p></div>
+                </div>
+
+                <div onclick="pickClass('Pháp sư')" id="class-Pháp sư"
+                     class="p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 {% if data.user.rpg_class == 'Pháp sư' %}bg-card border-2 border-gold shadow-gold-glow{% else %}bg-dungeon border border-white/10 hover:border-white/30{% endif %}">
+                    <span class="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center text-xl">🔮</span>
+                    <div><p class="font-bold text-sm text-white">Pháp sư</p><p class="text-xs text-slate-400">Suy luận, ít đếm giờ</p></div>
+                </div>
+
+                <div onclick="pickClass('Hộ vệ')" id="class-Hộ vệ"
+                     class="p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 {% if data.user.rpg_class == 'Hộ vệ' %}bg-card border-2 border-gold shadow-gold-glow{% else %}bg-dungeon border border-white/10 hover:border-white/30{% endif %}">
+                    <span class="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center text-xl">🛡️</span>
+                    <div><p class="font-bold text-sm text-white">Hộ vệ</p><p class="text-xs text-slate-400">Ôn kỹ, lặp lại ngắt quãng</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex items-center justify-between pt-4 border-t border-white/10">
+        <p class="text-xs text-slate-400">AI sẽ điều chỉnh độ khó và lịch nhắc học dựa trên lựa chọn này</p>
+        <div class="flex items-center gap-6">
+            <a href="/dashboard" class="text-sm text-slate-300 hover:text-white">Quay lại</a>
+            <button onclick="saveOnboardingAndContinue()" class="rpg-btn-gold px-7 py-3 rounded-xl text-sm">
+                Lưu &amp; Tiếp tục →
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+let selectedGoal = "{{ data.user.goal }}";
+let selectedMinutes = {{ data.user.daily_minutes }};
+let selectedClass = "{{ data.user.rpg_class }}";
+
+function updateSummaryBadge() {
+    const t = document.getElementById('onboard-time-input').value || '20:30';
+    document.getElementById('onboard-summary-badge').textContent =
+        `Đang chọn: ${selectedMinutes} phút/ngày · Nhắc lúc ${t} · ${selectedClass}`;
+}
+
+function pickGoal(g) {
+    selectedGoal = g;
+    ['high_score', 'deep_understand', 'quick_review'].forEach(k => {
+        const el = document.getElementById('goal-' + k);
+        el.className = (k === g)
+            ? 'p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 bg-card border-2 border-gold shadow-gold-glow'
+            : 'p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 bg-dungeon border border-white/10 hover:border-white/30';
+    });
+    updateSummaryBadge();
+}
+
+document.addEventListener('click', (e) => { const el = e.target.closest('[data-pick-min]'); if (el) pickMinutes(parseInt(el.dataset.pickMin, 10)); });
+function pickMinutes(m) {
+    selectedMinutes = m;
+    [5, 15, 30, 60].forEach(k => {
+        const card = document.getElementById('min-card-' + k);
+        const txt = document.getElementById('min-txt-' + k);
+        card.className = (k === m)
+            ? 'p-4 rounded-xl text-center cursor-pointer transition-all bg-card border-2 border-gold shadow-gold-glow'
+            : 'p-4 rounded-xl text-center cursor-pointer transition-all bg-dungeon border border-white/10 hover:border-white/30';
+        txt.className = (k === m) ? 'text-xl font-bold text-gold' : 'text-xl font-bold text-white';
+    });
+    updateSummaryBadge();
+}
+
+function pickClass(c) {
+    selectedClass = c;
+    ['Chiến binh', 'Pháp sư', 'Hộ vệ'].forEach(k => {
+        const el = document.getElementById('class-' + k);
+        el.className = (k === c)
+            ? 'p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 bg-card border-2 border-gold shadow-gold-glow'
+            : 'p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 bg-dungeon border border-white/10 hover:border-white/30';
+    });
+    updateSummaryBadge();
+}
+
+async function saveOnboardingAndContinue() {
+    const reminder_time = document.getElementById('onboard-time-input').value || '20:30';
+    const res = await fetch('/api/onboarding', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            goal: selectedGoal,
+            daily_minutes: selectedMinutes,
+            reminder_time,
+            rpg_class: selectedClass
+        })
+    });
+    const json = await res.json();
+    if (json.ok) {
+        showToast(json.message);
+        setTimeout(() => { window.location.href = '/dashboard'; }, 700);
+    }
+}
+</script>
+{% endblock %}

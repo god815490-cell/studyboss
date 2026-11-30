@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl w-full mx-auto px-8 py-7 space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <p class="text-xs text-slate-400">Mua vật phẩm trợ chiến, đổi Avatar, Giao diện &amp; Khung huy hiệu (Cập nhật tức thì không nhảy Tab)</p>
+            <h1 class="font-serif text-3xl font-bold text-white">Cửa hàng phép thuật</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 text-xs font-bold">
+            <button onclick="openGoldMineModal()" class="rpg-btn-gold px-4 py-1.5 rounded-full flex items-center gap-1.5 cursor-pointer">
+                ⛏️ Đào Vàng Nhanh (+60 🪙)
+            </button>
+            <span class="px-3.5 py-1.5 rounded-full bg-card border border-white/10">Cấp <span id="shop-level">{{ data.user.level }}</span></span>
+            <span class="px-3.5 py-1.5 rounded-full bg-card border border-gold/40 text-gold">🪙 <span id="shop-gold" class="global-gold-val">{{ data.user.gold }}</span></span>
+            <span class="px-3.5 py-1.5 rounded-full bg-card border border-ice/40 text-sky-300">❄️ <span id="shop-freeze">{{ data.user.freeze_count }}</span></span>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 rpg-card rounded-2xl p-6 flex flex-col items-center text-center space-y-4">
+            <div class="relative">
+                <div id="profile-avatar-box" class="w-28 h-28 rounded-full bg-gradient-to-b from-purple-400 to-xp flex items-center justify-center text-4xl font-bold transition-all {{ data.user.frame_id }}">
+                    {{ data.user.avatar }}
+                </div>
+                <span class="px-3 py-0.5 rounded-full bg-gold text-night font-bold text-[11px] absolute -bottom-2 left-1/2 -translate-x-1/2">CẤP {{ data.user.level }}</span>
+            </div>
+            <div class="pt-2">
+                <h2 class="font-serif text-2xl font-bold text-white">{{ data.user.full_name }}</h2>
+                <p id="profile-title" class="text-xs font-bold text-gold">{{ data.user.title }}</p>
+            </div>
+            <div class="w-full space-y-1.5 text-xs">
+                <div class="flex justify-between text-slate-300">
+                    <span>Đến Cấp <span class="global-next-level-val">{{ data.user.level + 1 }}</span></span>
+                    <span class="font-bold text-purple-300">
+                        <span class="global-cur-xp-val">{{ data.user.current_level_xp }}</span> / <span class="global-next-xp-val">{{ data.user.xp_next }}</span> XP (<span class="global-xp-percent-val">{{ data.user.xp_percent }}</span>%)
+                    </span>
+                </div>
+                <div class="h-2 bg-night rounded-full overflow-hidden">
+                    <div class="global-xp-bar h-full bg-xp rounded-full transition-all duration-300" style="width: {{ data.user.xp_percent }}%"></div>
+                </div>
+                <p class="text-[11px] text-slate-400 text-right">Tổng tích lũy: <span class="global-total-xp-val">{{ data.user.total_xp }}</span> XP (Hạng #{{ data.user.rank }})</p>
+            </div>
+            <div class="w-full pt-2 text-left space-y-2">
+                <p class="text-[11px] font-bold uppercase text-slate-400">LÀM SAO ĐỂ KIẾM XU (🪙)?</p>
+                <div class="space-y-1.5 text-xs text-slate-300 bg-night/60 p-3.5 rounded-xl border border-white/5">
+                    <p>⛏️ <strong>Mỏ vàng Toán học:</strong> +60 🪙 / câu</p>
+                    <p>📝 <strong>Trả lời Quiz đúng:</strong> +30 🪙 / câu</p>
+                    <p>🐉 <strong>Đánh trúng Boss:</strong> +30 🪙 (Hạ Boss +160 🪙)</p>
+                    <p>⚔️ <strong>Thắng Thách đấu 1v1:</strong> +120 🪙 / trận</p>
+                </div>
+            </div>
+            <button onclick="openAccountModal()" class="w-full py-2.5 rounded-xl bg-card border border-gold/30 hover:border-gold text-xs font-bold text-gold">
+                👥 Đổi tài khoản khác ({{ data.accounts|length }} tài khoản)
+            </button>
+        </div>
+
+        <div class="lg:col-span-8 rpg-card rounded-2xl p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-2 text-xs">
+                    <button onclick="filterShop('all')" id="shop-tab-all" class="px-3.5 py-1.5 rounded-full bg-gold/20 text-gold font-bold border border-gold/40">Tất cả</button>
+                    <button onclick="filterShop('consumable')" id="shop-tab-consumable" class="px-3.5 py-1.5 rounded-full text-slate-400 hover:text-white">Vật phẩm</button>
+                    <button onclick="filterShop('avatar')" id="shop-tab-avatar" class="px-3.5 py-1.5 rounded-full text-slate-400 hover:text-white">Avatar</button>
+                    <button onclick="filterShop('theme')" id="shop-tab-theme" class="px-3.5 py-1.5 rounded-full text-slate-400 hover:text-white">Giao diện</button>
+                    <button onclick="filterShop('frame')" id="shop-tab-frame" class="px-3.5 py-1.5 rounded-full text-slate-400 hover:text-white">Khung huy hiệu</button>
+                </div>
+                <span class="text-xs text-slate-400">Giữ nguyên tab khi mua</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="shop-grid"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+let SHOP_ITEMS = {{ data.shop_items | tojson }};
+let currentShopTab = localStorage.getItem('studyboss_shop_tab') || 'all';
+
+function applyThemeBackground(themeId) {
+    if (themeId === 'sunset') {
+        document.body.style.backgroundColor = '#1a0b18';
+        document.body.style.backgroundImage = 'radial-gradient(circle at 18% 12%, rgba(190, 45, 85, 0.35) 0%, transparent 45%), radial-gradient(circle at 85% 20%, rgba(245, 197, 66, 0.16) 0%, transparent 40%), radial-gradient(circle at 50% 90%, rgba(55, 16, 40, 0.9) 0%, transparent 60%)';
+    } else if (themeId === 'emerald') {
+        document.body.style.backgroundColor = '#071918';
+        document.body.style.backgroundImage = 'radial-gradient(circle at 18% 12%, rgba(16, 125, 100, 0.32) 0%, transparent 45%), radial-gradient(circle at 85% 20%, rgba(52, 211, 153, 0.15) 0%, transparent 40%), radial-gradient(circle at 50% 90%, rgba(12, 42, 38, 0.9) 0%, transparent 60%)';
+    } else if (themeId === 'void') {
+        document.body.style.backgroundColor = '#090514';
+        document.body.style.backgroundImage = 'radial-gradient(circle at 20% 15%, rgba(139, 92, 246, 0.38) 0%, transparent 45%), radial-gradient(circle at 80% 25%, rgba(236, 72, 153, 0.18) 0%, transparent 42%), radial-gradient(circle at 50% 90%, rgba(25, 10, 55, 0.95) 0%, transparent 60%)';
+    } else {
+        document.body.style.backgroundColor = '#0f0a1f';
+        document.body.style.backgroundImage = 'radial-gradient(circle at 18% 12%, rgba(56, 36, 114, 0.42) 0%, transparent 45%), radial-gradient(circle at 85% 20%, rgba(139, 92, 246, 0.16) 0%, transparent 40%), radial-gradient(circle at 50% 90%, rgba(28, 20, 51, 0.85) 0%, transparent 60%)';
+    }
+}
+
+function renderShopGrid() {
+    ['all', 'consumable', 'avatar', 'theme', 'frame'].forEach(c => {
+        const btn = document.getElementById('shop-tab-' + c);
+        if (!btn) return;
+        btn.className = (c === currentShopTab)
+            ? 'px-3.5 py-1.5 rounded-full bg-gold/20 text-gold font-bold border border-gold/40'
+            : 'px-3.5 py-1.5 rounded-full text-slate-400 hover:text-white';
+    });
+
+    const grid = document.getElementById('shop-grid');
+    grid.textContent = '';
+
+    const catLabelMap = {consumable: 'Trợ chiến', avatar: 'Avatar', theme: 'Giao diện', frame: 'Khung viền'};
+
+    SHOP_ITEMS.forEach(item => {
+        if (currentShopTab !== 'all' && item.category !== currentShopTab) return;
+
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-2xl ${item.equipped ? 'bg-card border-2 border-gold shadow-gold-glow' : 'bg-night/70 border border-white/10 hover:border-gold/50'} flex flex-col justify-between space-y-4 transition-all`;
+
+        const topDiv = document.createElement('div');
+        const headRow = document.createElement('div');
+        headRow.className = 'flex items-center justify-between mb-3';
+
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center text-xl font-bold';
+        iconSpan.textContent = item.icon;
+
+        const catSpan = document.createElement('span');
+        catSpan.className = 'px-2 py-0.5 rounded-full text-[10px] uppercase font-bold bg-white/5 text-slate-400';
+        catSpan.textContent = catLabelMap[item.category] || '';
+
+        headRow.appendChild(iconSpan);
+        headRow.appendChild(catSpan);
+
+        const pName = document.createElement('p');
+        pName.className = 'font-bold text-sm text-white';
+        pName.textContent = item.name;
+
+        const pDesc = document.createElement('p');
+        pDesc.className = 'text-xs text-slate-400 mt-0.5';
+        pDesc.textContent = item.description;
+
+        topDiv.appendChild(headRow);
+        topDiv.appendChild(pName);
+        topDiv.appendChild(pDesc);
+
+        const bottomDiv = document.createElement('div');
+        bottomDiv.className = 'flex items-center justify-between pt-2 border-t border-white/5';
+
+        if (item.category === 'consumable') {
+            const priceSpan = document.createElement('span');
+            priceSpan.className = 'text-gold font-bold text-sm';
+            priceSpan.textContent = `🪙 ${item.price}`;
+            const subSpan = document.createElement('span');
+            subSpan.className = 'block text-[10px] text-slate-400 font-normal';
+            subSpan.textContent = item.max_stack < 99 ? `${item.owned_count} / ${item.max_stack}` : `Đang có ${item.owned_count}`;
+            priceSpan.appendChild(subSpan);
+
+            const buyBtn = document.createElement('button');
+            buyBtn.className = 'rpg-btn-gold px-4 py-1.5 rounded-lg text-xs';
+            buyBtn.textContent = 'Mua thêm';
+            buyBtn.onclick = () => buyOrEquip(item.id);
+
+            bottomDiv.appendChild(priceSpan);
+            bottomDiv.appendChild(buyBtn);
+        } else if (item.equipped) {
+            const st1 = document.createElement('span');
+            st1.className = 'text-correct font-bold text-xs';
+            st1.textContent = '✓ Đang trang bị';
+            const st2 = document.createElement('span');
+            st2.className = 'px-3 py-1.5 rounded-lg bg-correct/20 text-correct font-bold text-xs';
+            st2.textContent = 'Đang dùng';
+            bottomDiv.appendChild(st1);
+            bottomDiv.appendChild(st2);
+        } else if (item.owned_count > 0) {
+            const st1 = document.createElement('span');
+            st1.className = 'text-slate-300 font-bold text-xs';
+            st1.textContent = 'Đã sở hữu';
+            const eqBtn = document.createElement('button');
+            eqBtn.className = 'rpg-btn-outline px-4 py-1.5 rounded-lg text-xs font-bold';
+            eqBtn.textContent = 'Trang bị';
+            eqBtn.onclick = () => buyOrEquip(item.id);
+            bottomDiv.appendChild(st1);
+            bottomDiv.appendChild(eqBtn);
+        } else {
+            const priceSpan = document.createElement('span');
+            priceSpan.className = 'text-gold font-bold text-sm';
+            priceSpan.textContent = `🪙 ${item.price}`;
+            const subSpan = document.createElement('span');
+            subSpan.className = 'block text-[10px] text-slate-400 font-normal';
+            subSpan.textContent = 'Mở khóa vĩnh viễn';
+            priceSpan.appendChild(subSpan);
+
+            const buyBtn = document.createElement('button');
+            buyBtn.className = 'rpg-btn-gold px-4 py-1.5 rounded-lg text-xs';
+            buyBtn.textContent = 'Mua';
+            buyBtn.onclick = () => buyOrEquip(item.id);
+
+            bottomDiv.appendChild(priceSpan);
+            bottomDiv.appendChild(buyBtn);
+        }
+
+        card.appendChild(topDiv);
+        card.appendChild(bottomDiv);
+        grid.appendChild(card);
+    });
+}
+
+function filterShop(cat) {
+    currentShopTab = cat;
+    localStorage.setItem('studyboss_shop_tab', cat);
+    renderShopGrid();
+}
+
+async function buyOrEquip(itemId) {
+    const res = await fetch('/api/shop/buy', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({item: itemId})
+    });
+    const json = await res.json();
+    showToast(json.message);
+    if (json.ok && json.state) {
+        SHOP_ITEMS = json.state.shop_items;
+        const u = json.state.user;
+        updateGlobalUserStats(u);
+        document.getElementById('shop-freeze').textContent = u.freeze_count;
+        const avatarBox = document.getElementById('profile-avatar-box');
+        avatarBox.textContent = u.avatar;
+        avatarBox.className = `w-28 h-28 rounded-full bg-gradient-to-b from-purple-400 to-xp flex items-center justify-center text-4xl font-bold transition-all ${u.frame_id}`;
+        document.getElementById('profile-title').textContent = u.title;
+        applyThemeBackground(u.theme_id);
+        renderShopGrid();
+    }
+}
+
+renderShopGrid();
+</script>
+{% endblock %}

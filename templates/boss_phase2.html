@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl w-full mx-auto px-8 py-6 space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <a href="/dashboard" class="px-3.5 py-2 rounded-xl bg-dungeon hover:bg-hp/20 border border-white/15 hover:border-hp text-xs font-bold text-slate-200">
+                ✕ Thoát trận
+            </a>
+            <a href="/boss?boss_id={{ current_boss.id }}" class="px-3.5 py-2 rounded-xl bg-card border border-white/10 text-xs text-gold font-bold">
+                ← Quay lại Pha 1
+            </a>
+            <span class="font-serif text-2xl font-bold text-gold ml-2">⚔️ Trận Boss · Giai đoạn 2</span>
+        </div>
+
+        <div class="flex gap-2 text-xs font-bold">
+            <button onclick="useP2Item('heal')" class="px-3 py-1.5 rounded-lg bg-card border border-white/10 hover:border-gold">❤️ ×<span id="p2-heal">{{ data.user.inventory.heal }}</span></button>
+            <button onclick="useP2Item('fifty')" class="px-3 py-1.5 rounded-lg bg-card border border-white/10 hover:border-gold">½ ×<span id="p2-fifty">{{ data.user.inventory.fifty }}</span></button>
+            <button onclick="useP2Item('skip')" class="px-3 py-1.5 rounded-lg bg-card border border-white/10 hover:border-gold">» ×<span id="p2-skip">{{ data.user.inventory.skip }}</span></button>
+            <button onclick="useP2Item('reset')" class="px-3 py-1.5 rounded-lg bg-card border border-gold/40 text-gold hover:bg-gold hover:text-night">↻ Hồi Boss</button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 rounded-2xl p-6 bg-gradient-to-b from-[#2e1226] to-[#1c1433] border border-hp/40 flex flex-col items-center text-center space-y-4">
+            <span class="px-3.5 py-1 rounded-full bg-hp text-white font-bold text-[11px] uppercase tracking-wider shadow-hp-glow">GIAI ĐOẠN 2 · NỔI GIẬN</span>
+            <div class="w-36 h-36 rounded-3xl bg-gradient-to-br from-rose-400 via-hp to-rose-900 shadow-hp-glow flex items-center justify-center text-5xl font-serif italic text-white boss-float">
+                {% if current_boss.svg_type == 'hydra' %}$\iint${% elif current_boss.svg_type == 'golem' %}$\sum${% elif current_boss.svg_type == 'titan' %}$\infty${% elif current_boss.svg_type == 'slime' %}$\lim${% else %}$\partial${% endif %}
+            </div>
+            <h2 class="font-serif text-2xl font-bold text-white">{{ current_boss.name }}</h2>
+            <div class="w-full">
+                <div class="h-2.5 bg-night rounded-full overflow-hidden">
+                    <div id="p2-hp-bar" class="h-full bg-hp transition-all duration-500" style="width: {{ (current_boss.hp / current_boss.max_hp * 100)|int }}%"></div>
+                </div>
+                <p id="p2-hp-text" class="text-[11px] text-slate-400 mt-1">HP {{ current_boss.hp }} / {{ current_boss.max_hp }}</p>
+            </div>
+            <div class="w-full p-2.5 rounded-xl bg-gold/10 border border-gold/40 text-xs font-bold text-gold">
+                ⚡ Điểm yếu: {{ current_boss.weakness }}
+            </div>
+        </div>
+
+        <div class="lg:col-span-8 rpg-card rounded-2xl p-6 space-y-5">
+            <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-xp/20 text-purple-300">NỐI CẶP KHÁI NIỆM (CHẤM ĐIỂM TRÊN SERVER)</span>
+                <span id="match-progress" class="text-xs font-bold text-correct">Đã xác thực: {{ current_boss.phase2_matched|length }} / 4 cặp</span>
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold text-white">Nối mỗi hàm số với đạo hàm của nó</h1>
+                <p class="text-xs text-slate-400 mt-1">Chọn 1 hàm số bên trái rồi chọn đạo hàm tương ứng bên phải để ghép cặp, sau đó bấm <strong>Tung đòn</strong> để Server chấm điểm!</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-6 items-center">
+                <div class="space-y-3" id="left-col">
+                    <button onclick="pickLeft(0)" id="left-0" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
+                        <span>$\sin(x^2)$</span><span id="status-l-0" class="text-xs text-slate-400">Chọn</span>
+                    </button>
+                    <button onclick="pickLeft(1)" id="left-1" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
+                        <span>$e^{3x}$</span><span id="status-l-1" class="text-xs text-slate-400">Chọn</span>
+                    </button>
+                    <button onclick="pickLeft(2)" id="left-2" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
+                        <span>$\ln(x)$</span><span id="status-l-2" class="text-xs text-slate-400">Chọn</span>
+                    </button>
+                    <button onclick="pickLeft(3)" id="left-3" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
+                        <span>$x^3$</span><span id="status-l-3" class="text-xs text-slate-400">Chọn</span>
+                    </button>
+                </div>
+
+                <div class="space-y-3" id="right-col">
+                    <button onclick="pickRight(0)" id="right-0" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
+                        <span>$2x \cdot \cos(x^2)$</span><span id="status-r-0" class="text-xs text-slate-400">Nối</span>
+                    </button>
+                    <button onclick="pickRight(2)" id="right-2" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
+                        <span>$\frac{1}{x}$</span><span id="status-r-2" class="text-xs text-slate-400">Nối</span>
+                    </button>
+                    <button onclick="pickRight(1)" id="right-1" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
+                        <span>$3 \cdot e^{3x}$</span><span id="status-r-1" class="text-xs text-slate-400">Nối</span>
+                    </button>
+                    <button onclick="pickRight(3)" id="right-3" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
+                        <span>$3x^2$</span><span id="status-r-3" class="text-xs text-slate-400">Nối</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2">
+                <span id="p2-combo" class="text-xs font-bold text-gold">🔥 Chờ gửi cặp ghép lên Server xác thực</span>
+                <button onclick="unleashStrike()" class="rpg-btn-gold px-7 py-2.5 rounded-xl text-sm">⚡ Tung đòn chí mạng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const BOSS_ID = {{ current_boss.id | tojson }};
+let activeLeft = null;
+let verifiedSet = new Set({{ current_boss.phase2_matched | tojson }});
+let pendingPairs = {}; // left_id -> right_id
+
+function refreshPairStyles() {
+    [0, 1, 2, 3].forEach(i => {
+        const lBtn = document.getElementById('left-' + i);
+        const rBtn = document.getElementById('right-' + i);
+        const sl = document.getElementById('status-l-' + i);
+        const sr = document.getElementById('status-r-' + i);
+
+        if (verifiedSet.has(i)) {
+            lBtn.className = 'w-full p-3.5 rounded-xl bg-correct/15 border border-correct font-bold text-sm text-left flex justify-between items-center';
+            rBtn.className = 'w-full p-3.5 rounded-xl bg-correct/15 border border-correct font-bold text-sm text-left flex justify-between items-center';
+            sl.textContent = '✓ Đã xác thực'; sl.className = 'text-xs text-correct';
+            sr.textContent = '✓ Khớp'; sr.className = 'text-xs text-correct';
+        } else {
+            lBtn.className = (activeLeft === i)
+                ? 'w-full p-3.5 rounded-xl bg-card border-2 border-gold shadow-gold-glow font-bold text-sm text-left flex justify-between items-center'
+                : (i in pendingPairs
+                    ? 'w-full p-3.5 rounded-xl bg-xp/20 border border-xp font-bold text-sm text-left flex justify-between items-center'
+                    : 'w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center');
+            sl.textContent = (i in pendingPairs) ? 'Đã ghép' : 'Chọn';
+            sl.className = (i in pendingPairs) ? 'text-xs text-purple-300' : 'text-xs text-slate-400';
+
+            const isRightPending = Object.values(pendingPairs).includes(i);
+            rBtn.className = isRightPending
+                ? 'w-full p-3.5 rounded-xl bg-xp/20 border border-xp font-bold text-sm text-left flex justify-between items-center'
+                : 'w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center';
+            sr.textContent = isRightPending ? 'Đã ghép' : 'Nối';
+            sr.className = isRightPending ? 'text-xs text-purple-300' : 'text-xs text-slate-400';
+        }
+    });
+    document.getElementById('match-progress').textContent = `Đã xác thực: ${verifiedSet.size} / 4 cặp`;
+    const pendCount = Object.keys(pendingPairs).length;
+    document.getElementById('p2-combo').textContent = pendCount > 0
+        ? `⚡ Đã chọn ${pendCount} cặp mới — bấm Tung đòn để Server chấm điểm!`
+        : '🔥 Chọn 1 hàm bên trái rồi chọn đạo hàm bên phải để ghép cặp';
+}
+
+function pickLeft(id) {
+    if (verifiedSet.has(id)) return;
+    activeLeft = id;
+    refreshPairStyles();
+}
+
+function pickRight(id) {
+    if (activeLeft === null || verifiedSet.has(id)) return;
+    pendingPairs[activeLeft] = id;
+    activeLeft = null;
+    refreshPairStyles();
+}
+
+async function unleashStrike() {
+    const pairsArr = Object.entries(pendingPairs).map(([l, r]) => ({left_id: parseInt(l, 10), right_id: parseInt(r, 10)}));
+    if (pairsArr.length === 0) {
+        showToast('Hãy ghép ít nhất 1 cặp hàm số và đạo hàm trước khi tung đòn!');
+        return;
+    }
+    const res = await fetch('/api/boss/action', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action: 'attack', boss_id: BOSS_ID, pairs: pairsArr})
+    });
+    const data = await res.json();
+    showToast(data.message);
+    if (data.ok) {
+        pendingPairs = {};
+        verifiedSet = new Set(data.phase2_matched || []);
+        document.getElementById('p2-hp-bar').style.width = `${(data.boss.hp / data.boss.max_hp) * 100}%`;
+        document.getElementById('p2-hp-text').textContent = `HP ${data.boss.hp} / ${data.boss.max_hp}`;
+        updateGlobalUserStats(data.user);
+        refreshPairStyles();
+    }
+}
+
+async function useP2Item(item) {
+    const res = await fetch('/api/boss/action', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action: item, boss_id: BOSS_ID})
+    });
+    const data = await res.json();
+    showToast(data.message);
+    if (data.ok) {
+        document.getElementById('p2-heal').textContent = data.user.inventory.heal;
+        document.getElementById('p2-fifty').textContent = data.user.inventory.fifty;
+        document.getElementById('p2-skip').textContent = data.user.inventory.skip;
+        if (item === 'reset') {
+            verifiedSet = new Set([]);
+            pendingPairs = {};
+            document.getElementById('p2-hp-bar').style.width = '100%';
+            document.getElementById('p2-hp-text').textContent = `HP ${data.boss.hp} / ${data.boss.max_hp}`;
+            refreshPairStyles();
+        }
+    }
+}
+
+refreshPairStyles();
+</script>
+{% endblock %}

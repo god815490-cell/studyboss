@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title }} | StudyBoss 3.1</title>
+
+    {% if has_local_tailwind %}
+    <!-- Tailwind CSS bản build tĩnh cục bộ (100% Offline) -->
+    <link rel="stylesheet" href="/static/css/tailwind.min.css">
+    {% else %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@500;700&family=Philosopher:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        night: '#09090b',
+                        dungeon: '#121218',
+                        card: '#181822',
+                        gold: '#f5b83d',
+                        xp: '#8b5cf6',
+                        hp: '#f43f5e',
+                        correct: '#10b981',
+                        ice: '#38bdf8',
+                    },
+                    fontFamily: {
+                        serif: ['"Philosopher"', 'Georgia', 'serif'],
+                        sans: ['"Be Vietnam Pro"', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'Consolas', 'monospace'],
+                    },
+                    boxShadow: {
+                        'gold-glow': '0 0 25px -4px rgba(245, 197, 66, 0.5)',
+                        'hp-glow': '0 0 28px -4px rgba(255, 77, 109, 0.45)',
+                        'xp-glow': '0 0 25px -4px rgba(139, 92, 246, 0.45)',
+                    }
+                }
+            }
+        }
+    </script>
+    {% endif %}
+
+    {% if has_local_katex %}
+    <!-- KaTeX cục bộ (100% Offline) -->
+    <link rel="stylesheet" href="/static/katex/katex.min.css">
+    <script src="/static/katex/katex.min.js"></script>
+    <script src="/static/katex/auto-render.min.js"></script>
+    {% else %}
+    <!-- KaTeX đồng bộ (tự động chuyển sang bản cục bộ khi bạn đặt file vào static/katex/) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+    {% endif %}
+
+    <script>
+        function renderMathInPage(rootEl) {
+            const target = rootEl || document.body;
+            if (!target) return;
+            if (typeof renderMathInElement === 'function') {
+                try {
+                    renderMathInElement(target, {
+                        delimiters: [
+                            {left: '$$', right: '$$', display: true},
+                            {left: '$', right: '$', display: false},
+                            {left: '\\(', right: '\\)', display: false},
+                            {left: '\\[', right: '\\]', display: true}
+                        ],
+                        throwOnError: false,
+                        strict: false
+                    });
+                } catch (err) {
+                    console.warn('KaTeX render warning:', err);
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            {% if data.user.theme_id == 'sunset' %}
+            background-color: #1a0b18;
+            background-image:
+                radial-gradient(circle at 18% 12%, rgba(190, 45, 85, 0.35) 0%, transparent 45%),
+                radial-gradient(circle at 85% 20%, rgba(245, 197, 66, 0.16) 0%, transparent 40%),
+                radial-gradient(circle at 50% 90%, rgba(55, 16, 40, 0.9) 0%, transparent 60%);
+            {% elif data.user.theme_id == 'emerald' %}
+            background-color: #071918;
+            background-image:
+                radial-gradient(circle at 18% 12%, rgba(16, 125, 100, 0.32) 0%, transparent 45%),
+                radial-gradient(circle at 85% 20%, rgba(52, 211, 153, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 50% 90%, rgba(12, 42, 38, 0.9) 0%, transparent 60%);
+            {% elif data.user.theme_id == 'void' %}
+            background-color: #090514;
+            background-image:
+                radial-gradient(circle at 20% 15%, rgba(139, 92, 246, 0.38) 0%, transparent 45%),
+                radial-gradient(circle at 80% 25%, rgba(236, 72, 153, 0.18) 0%, transparent 42%),
+                radial-gradient(circle at 50% 90%, rgba(25, 10, 55, 0.95) 0%, transparent 60%);
+            {% else %}
+            background-color: #09090b;
+            background-image:
+                radial-gradient(ellipse 80% 50% at 20% -10%, rgba(139, 92, 246, 0.18) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 45% at 85% 10%, rgba(245, 184, 61, 0.09) 0%, transparent 55%),
+                radial-gradient(ellipse 70% 50% at 50% 100%, rgba(24, 24, 34, 0.9) 0%, transparent 65%);
+            {% endif %}
+            color: #f4f4f5;
+            font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            overflow-x: hidden;
+        }
+        .katex { font-size: 1.08em !important; color: inherit; }
+        .katex-display { margin: 0.45em 0 !important; overflow-x: auto; overflow-y: hidden; }
+        .rpg-btn-gold {
+            background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+            color: #09090b;
+            font-weight: 700;
+            transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+        .rpg-btn-gold:hover {
+            transform: translateY(-1.5px);
+            box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        }
+        .rpg-btn-outline {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #f4f4f5;
+            transition: all 0.2s ease;
+        }
+        .rpg-btn-outline:hover {
+            border-color: rgba(245, 184, 61, 0.55);
+            background: rgba(245, 184, 61, 0.1);
+            color: #fcd34d;
+        }
+        .rpg-card {
+            background: rgba(24, 24, 34, 0.68);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+        .sidebar-drawer {
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .frame_gold {
+            border: 4px solid #f5c542;
+            box-shadow: 0 0 28px rgba(245, 197, 66, 0.65), inset 0 0 12px rgba(245, 197, 66, 0.35);
+        }
+        .frame_fire {
+            border: 4px solid #ff4d6d;
+            box-shadow: 0 0 32px rgba(255, 77, 109, 0.8), 0 0 12px #f5c542;
+        }
+        .frame_ice {
+            border: 4px solid #60a5fa;
+            box-shadow: 0 0 32px rgba(96, 165, 250, 0.8), inset 0 0 14px rgba(186, 230, 253, 0.5);
+        }
+        .frame_raid {
+            border: 4px solid #c084fc;
+            box-shadow: 0 0 35px rgba(168, 85, 247, 0.9), 0 0 14px #34d399;
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .boss-float {
+            animation: floatSlow 3.2s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-gold selection:text-night relative">
+
+    <!-- Toast Thông báo nổi -->
+    <div id="global-toast" class="fixed bottom-6 right-6 z-[100] hidden px-5 py-3.5 rounded-2xl bg-card border-2 border-gold shadow-gold-glow text-xs font-bold text-white flex items-center gap-3 transition-all">
+        <span class="text-gold text-base">✨</span>
+        <span id="global-toast-text">Đã cập nhật!</span>
+    </div>
+
+    {% if show_sidebar %}
+    <div class="fixed top-5 left-5 z-40 flex items-center gap-2.5">
+        <button onclick="toggleSidebar()" id="sidebar-toggle-btn" title="Đóng / Mở thanh điều hướng"
+                class="w-10 h-10 rounded-xl bg-[#181130]/90 hover:bg-card border border-gold/40 shadow-lg flex items-center justify-center text-gold transition-all hover:scale-105">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h12M4 18h16"/>
+            </svg>
+        </button>
+    </div>
+    {% endif %}
+
+    <!-- Cụm Nút Góc Dưới Trái: Mỏ Vàng + Đổi Tài Khoản + Bánh Răng Setting -->
+    <div class="fixed bottom-5 left-5 z-40 flex flex-col gap-2.5">
+        <button onclick="openGoldMineModal()" title="Mỏ Vàng Toán Học: Giải 1 câu nhận +60 Xu!"
+                class="w-11 h-11 rounded-2xl bg-[#181130]/95 hover:bg-card border border-gold/40 hover:border-gold shadow-xl flex items-center justify-center text-gold transition-all hover:scale-105">
+            🪙
+        </button>
+        <button onclick="openAccountModal()" title="Chuyển nhanh Tài khoản (Phiên Cookie độc lập)"
+                class="w-11 h-11 rounded-2xl bg-[#181130]/95 hover:bg-card border border-xp/40 hover:border-gold shadow-xl flex items-center justify-center text-xs font-bold text-white transition-all hover:scale-105 {{ data.user.frame_id }}">
+            {{ data.user.avatar }}
+        </button>
+        <button onclick="openSettingsModal('general')" title="Cài đặt Thời gian học, AI & Design System"
+                class="w-11 h-11 rounded-2xl bg-[#181130]/95 hover:bg-card border border-white/15 hover:border-gold shadow-xl flex items-center justify-center text-slate-300 hover:text-gold transition-all group">
+            <svg class="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+        </button>
+    </div>
+
+    {% if show_sidebar %}
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)"
+         class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden opacity-0 transition-opacity duration-300"></div>
+
+    <aside id="app-sidebar"
+           class="sidebar-drawer fixed top-0 left-0 bottom-0 w-64 bg-[#0d0d12]/90 backdrop-blur-2xl border-r border-white/10 z-50 flex flex-col justify-between py-6 px-4 -translate-x-full shadow-2xl">
+        <div>
+            <div class="flex items-center justify-between px-2 mb-6">
+                <a href="/landing" class="flex items-center gap-2">
+                    <span class="text-xl">⚔️</span>
+                    <span class="font-serif text-2xl font-bold text-gold">StudyBoss</span>
+                </a>
+                <button onclick="toggleSidebar(false)" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center text-sm">
+                    ✕
+                </button>
+            </div>
+
+            <nav class="space-y-1 text-sm font-medium">
+                {% set nav_items = [
+                    ('dashboard', '🏰 Sảnh chính', '/dashboard'),
+                    ('map', '🗺️ Bản đồ hành trình', '/map'),
+                    ('boss', '🐉 Đánh Boss', '/boss'),
+                    ('flashcard', '⚡ Flashcard SRS', '/flashcard'),
+                    ('calendar', '📅 Lịch học', '/calendar'),
+                    ('stats', '📊 Sổ tay chiến tích', '/stats'),
+                    ('shop', '🔮 Cửa hàng phép thuật', '/shop'),
+                    ('arena', '🏆 Đấu trường & Xếp hạng', '/arena')
+                ] %}
+                {% for id, label, url in nav_items %}
+                <a href="{{ url }}"
+                   class="flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all {% if active_page == id %}bg-[#2b1f4e] text-gold font-semibold border border-gold/30 shadow-sm{% else %}text-slate-400 hover:text-white hover:bg-white/5{% endif %}">
+                    <span>{{ label }}</span>
+                    {% if active_page == id %}
+                    <span class="w-1.5 h-1.5 rounded-full bg-gold shadow-[0_0_8px_#f5c542]"></span>
+                    {% endif %}
+                </a>
+                {% endfor %}
+            </nav>
+
+            <div class="mt-4 pt-3 border-t border-white/10 space-y-1 text-xs">
+                <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Chế độ mở rộng</p>
+                <a href="/onboarding" class="block px-3.5 py-2 rounded-xl {% if active_page == 'onboarding' %}bg-card text-gold font-bold{% else %}text-slate-400 hover:text-gold hover:bg-white/5{% endif %}">⏱️ Chỉnh Thời gian &amp; Lối chơi</a>
+                <a href="/quests" class="block px-3.5 py-2 rounded-xl {% if active_page == 'quests' %}bg-card text-gold font-bold{% else %}text-slate-400 hover:text-gold hover:bg-white/5{% endif %}">🎯 Nhiệm vụ &amp; Cày Xu</a>
+                <a href="/raid" class="block px-3.5 py-2 rounded-xl {% if active_page == 'raid' %}bg-card text-gold font-bold{% else %}text-slate-400 hover:text-gold hover:bg-white/5{% endif %}">⚔️ Raid nhóm lớp (Titan)</a>
+                <a href="/adaptive" class="block px-3.5 py-2 rounded-xl {% if active_page == 'adaptive' %}bg-card text-gold font-bold{% else %}text-slate-400 hover:text-gold hover:bg-white/5{% endif %}">🧠 Độ khó thích ứng</a>
+                <a href="/gauss" class="block px-3.5 py-2 rounded-xl {% if active_page == 'gauss' %}bg-card text-gold font-bold{% else %}text-slate-400 hover:text-gold hover:bg-white/5{% endif %}">🧙‍♂️ Gia sư AI Gauss</a>
+            </div>
+        </div>
+
+        <!-- Chân Sidebar: Đồng bộ Cấp, XP & Đăng nhập/Đăng xuất -->
+        <div class="pt-4 border-t border-white/10 space-y-2">
+            <button onclick="openAccountModal()" class="w-full p-2.5 rounded-xl bg-card/80 hover:bg-card border border-gold/30 text-left space-y-2">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-8 h-8 rounded-full bg-night text-white font-bold text-xs flex items-center justify-center shrink-0 {{ data.user.frame_id }}">{{ data.user.avatar }}</span>
+                        <div class="truncate">
+                            <p class="text-xs font-bold text-white truncate">{{ data.user.full_name }}</p>
+                            <p class="text-[10px] text-gold">Cấp <span class="global-level-val">{{ data.user.level }}</span> · <span class="global-gold-val">{{ data.user.gold }}</span> 🪙</p>
+                        </div>
+                    </div>
+                    <span class="text-[10px] text-purple-300 font-bold shrink-0">Đổi ⇄</span>
+                </div>
+                <div class="space-y-1">
+                    <div class="flex justify-between text-[10px] text-slate-300">
+                        <span>Đến Cấp <span class="global-next-level-val">{{ data.user.level + 1 }}</span></span>
+                        <span class="font-mono"><span class="global-cur-xp-val">{{ data.user.current_level_xp }}</span> / <span class="global-next-xp-val">{{ data.user.xp_next }}</span> XP</span>
+                    </div>
+                    <div class="h-1.5 bg-night rounded-full overflow-hidden">
+                        <div class="global-xp-bar h-full bg-xp rounded-full transition-all duration-300" style="width: {{ data.user.xp_percent }}%"></div>
+                    </div>
+                </div>
+            </button>
+            {% if data.user.is_guest %}
+            <a href="/login" class="block w-full py-2 rounded-xl bg-gold/15 hover:bg-gold hover:text-night border border-gold/40 text-center text-xs font-bold text-gold transition-all">
+                🔐 Đăng nhập / Tạo tài khoản
+            </a>
+            {% else %}
+            <button onclick="logoutAccount()" class="w-full py-2 rounded-xl bg-white/5 hover:bg-hp/20 border border-white/10 hover:border-hp/50 text-xs font-bold text-slate-300 hover:text-rose-200 transition-all">
+                🚪 Đăng xuất ({{ data.user.name }})
+            </button>
+            {% endif %}
+        </div>
+    </aside>
+    {% endif %}
+
+    <main class="flex-1 flex flex-col min-w-0 {% if show_sidebar %}pl-14 lg:pl-16{% endif %}">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- MODAL 1: ĐỔI NHANH TÀI KHOẢN (COOKIE ĐỘC LẬP MỖI TRÌNH DUYỆT) -->
+    <div id="account-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="rpg-card rounded-3xl max-w-xl w-full p-6 border border-gold/50 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <div>
+                    <h2 class="font-serif text-2xl font-bold text-white">👥 Chuyển Tài Khoản (Phiên Cookie Độc Lập)</h2>
+                    <p class="text-xs text-slate-400">{% if data.dev_mode %}Chế độ DEV đang bật: bấm vào tài khoản để chuyển nhanh.{% else %}Để bảo mật, hãy đăng nhập bằng mật khẩu tại /login hoặc tạo tài khoản mới bên dưới.{% endif %}</p>
+                </div>
+                <button onclick="closeAccountModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300">✕</button>
+            </div>
+
+            <div class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                {% for acc in data.accounts %}
+                <div data-switch-acc="{{ acc.id }}"
+                     class="p-3.5 rounded-2xl cursor-pointer transition-all flex items-center justify-between {% if acc.id == data.user.id %}bg-card border-2 border-gold shadow-gold-glow{% else %}bg-night/70 border border-white/10 hover:border-gold/50{% endif %}">
+                    <div class="flex items-center gap-3">
+                        <span class="w-7 text-xs font-mono font-bold text-gold">#{{ acc.rank }}</span>
+                        <span class="w-10 h-10 rounded-full bg-dungeon text-white font-bold flex items-center justify-center {{ acc.frame_id }}">{{ acc.avatar_icon }}</span>
+                        <div>
+                            <p class="font-bold text-sm text-white">{{ acc.full_name }} {% if acc.id == data.user.id %}<span class="text-[10px] px-2 py-0.5 rounded-full bg-gold text-night ml-1">Đang dùng</span>{% endif %}</p>
+                            <p class="text-xs text-slate-400">Cấp {{ acc.level }} ({{ acc.current_level_xp }}/{{ acc.xp_next }} XP) · {{ acc.daily_minutes }}'/ngày</p>
+                        </div>
+                    </div>
+                    <div class="text-right text-xs">
+                        <p class="font-bold text-purple-300">{{ acc.total_xp }} XP</p>
+                        <p class="font-bold text-gold">🪙 {{ acc.gold }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <form onsubmit="createNewAccount(event)" class="p-4 rounded-2xl bg-night/70 border border-white/10 space-y-3">
+                <p class="text-xs font-bold uppercase tracking-wider text-gold">+ Tạo thêm tài khoản mới vào Database</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <input id="new-acc-name" type="text" placeholder="Tên nhân vật (VD: Khoa)" required
+                           class="px-3.5 py-2.5 rounded-xl bg-dungeon border border-white/15 text-white focus:border-gold focus:outline-none">
+                    <input id="new-acc-pass" type="password" minlength="6" placeholder="Mật khẩu (>=6 ký tự)" value="studyboss123" required
+                           class="px-3.5 py-2.5 rounded-xl bg-dungeon border border-white/15 text-white focus:border-gold focus:outline-none">
+                    <select id="new-acc-class" class="px-3 py-2.5 rounded-xl bg-dungeon border border-white/15 text-white focus:outline-none">
+                        <option value="Chiến binh">⚔️ Chiến binh</option>
+                        <option value="Pháp sư">🔮 Pháp sư</option>
+                        <option value="Hộ vệ">🛡️ Hộ vệ</option>
+                    </select>
+                </div>
+                <button type="submit" class="rpg-btn-gold w-full py-2.5 rounded-xl text-xs">Tạo &amp; Đăng nhập ngay (Cấp 10 · 1.500 🪙)</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: MỎ VÀNG TOÁN HỌC (SERVER-SIDE ANTI-CHEAT) -->
+    <div id="gold-mine-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="rpg-card rounded-3xl max-w-lg w-full p-6 border-2 border-gold shadow-gold-glow space-y-5">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">⛏️</span>
+                    <div>
+                        <h2 class="font-serif text-2xl font-bold text-gold">Mỏ Vàng Toán Học</h2>
+                        <p class="text-xs text-slate-300">Giải nhanh câu đố tốc độ để đào Vàng (🪙) và XP (Chấm điểm 100% trên Server)!</p>
+                    </div>
+                </div>
+                <button onclick="closeGoldMineModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300">✕</button>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-night/80 border border-white/10 space-y-4">
+                <div class="flex justify-between text-xs">
+                    <span class="text-purple-300 font-bold">THỬ THÁCH KHAI KHOÁNG</span>
+                    <span class="text-gold font-bold">Thưởng: +60 🪙 &amp; +35 XP</span>
+                </div>
+                <p id="mine-q-text" class="text-base font-bold text-white"></p>
+                <div id="mine-q-opts" class="grid grid-cols-2 gap-2.5 text-xs font-bold"></div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs text-slate-400">
+                <span>Số dư của <strong class="text-white">{{ data.user.name }}</strong>: <strong class="text-gold global-gold-val">{{ data.user.gold }}</strong> 🪙</span>
+                <button onclick="nextMineQuestion()" class="text-gold hover:underline font-semibold">↻ Đổi câu đố khác</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: CÀI ĐẶT THỜI GIAN HỌC, AI (KHÔNG LỘ KEY) & DESIGN SYSTEM -->
+    <div id="settings-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="rpg-card rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col border border-gold/40 shadow-2xl overflow-hidden">
+            <div class="px-7 py-5 bg-[#140d29] border-b border-white/10 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="w-9 h-9 rounded-xl bg-gold/15 border border-gold/40 flex items-center justify-center text-gold">⚙️</span>
+                    <div>
+                        <h2 class="font-serif text-2xl font-bold text-white">Cài đặt Thời gian học, AI &amp; Hệ thống Thiết kế</h2>
+                        <p class="text-xs text-slate-400">Điều chỉnh trực tiếp thời lượng học mỗi ngày, giờ nhắc học, giao diện và cấu hình AI</p>
+                    </div>
+                </div>
+                <button onclick="closeSettingsModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 flex items-center justify-center">✕</button>
+            </div>
+
+            <div class="px-7 pt-4 bg-[#140d29]/60 border-b border-white/10 flex gap-3 text-xs font-bold">
+                <button onclick="switchSettingsTab('general')" id="tab-btn-general" class="pb-3 px-2 border-b-2 border-gold text-gold">⏱️ Thời gian học &amp; Cài đặt</button>
+                <button onclick="switchSettingsTab('design')" id="tab-btn-design" class="pb-3 px-2 border-b-2 border-transparent text-slate-400 hover:text-white">🎨 Design System (Đêm &amp; Ánh vàng)</button>
+                <button onclick="switchSettingsTab('shortcuts')" id="tab-btn-shortcuts" class="pb-3 px-2 border-b-2 border-transparent text-slate-400 hover:text-white">🧭 Lối tắt 21 màn hình</button>
+            </div>
+
+            <div class="p-7 overflow-y-auto space-y-6 flex-1">
+                <div id="settings-tab-general" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="p-5 rounded-2xl bg-night/70 border border-gold/40 space-y-4">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-gold">⏱️ Điều chỉnh Thời gian học &amp; Lối chơi</h3>
+
+                            <div class="space-y-2 text-xs">
+                                <label class="block text-slate-300 font-semibold">Thời gian học mỗi ngày (phút):</label>
+                                <div class="grid grid-cols-4 gap-2">
+                                    {% for mins in [5, 15, 30, 60] %}
+                                    <button type="button" data-modal-min="{{ mins }}" id="modal-min-{{ mins }}"
+                                            class="py-2 rounded-xl font-bold border transition-all {% if data.user.daily_minutes == mins %}bg-gold text-night border-gold shadow-gold-glow{% else %}bg-dungeon text-slate-300 border-white/10 hover:border-gold/50{% endif %}">
+                                        {{ mins }}'
+                                    </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3 text-xs">
+                                <div>
+                                    <label class="block text-slate-300 font-semibold mb-1">Giờ nhắc học mỗi tối:</label>
+                                    <input type="time" id="modal-reminder-time" value="{{ data.user.reminder_time }}"
+                                           class="w-full px-3 py-2 rounded-xl bg-dungeon border border-gold/50 text-gold font-bold focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-slate-300 font-semibold mb-1">Hệ nhân vật RPG:</label>
+                                    <select id="modal-rpg-class" class="w-full px-3 py-2 rounded-xl bg-dungeon border border-white/15 text-white font-bold focus:outline-none">
+                                        <option value="Chiến binh" {% if data.user.rpg_class == 'Chiến binh' %}selected{% endif %}>⚔️ Chiến binh</option>
+                                        <option value="Pháp sư" {% if data.user.rpg_class == 'Pháp sư' %}selected{% endif %}>🔮 Pháp sư</option>
+                                        <option value="Hộ vệ" {% if data.user.rpg_class == 'Hộ vệ' %}selected{% endif %}>🛡️ Hộ vệ</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="text-xs">
+                                <label class="block text-slate-300 font-semibold mb-1">Mục tiêu học tập chính:</label>
+                                <select id="modal-goal" class="w-full px-3 py-2 rounded-xl bg-dungeon border border-white/15 text-white font-bold focus:outline-none">
+                                    <option value="high_score" {% if data.user.goal == 'high_score' %}selected{% endif %}>🏆 Thi đạt điểm cao (Ưu tiên Boss &amp; đề thi thử)</option>
+                                    <option value="deep_understand" {% if data.user.goal == 'deep_understand' %}selected{% endif %}>📖 Hiểu sâu kiến thức (Nhiều giải thích của AI hơn)</option>
+                                    <option value="quick_review" {% if data.user.goal == 'quick_review' %}selected{% endif %}>⚡ Ôn nhanh trước thi (Flashcard &amp; câu đố sét đánh)</option>
+                                </select>
+                            </div>
+
+                            <button onclick="saveModalStudyPreferences()" class="rpg-btn-gold w-full py-2.5 rounded-xl text-xs">
+                                💾 Lưu Thời gian học &amp; Lối chơi vào SQLite
+                            </button>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div class="p-5 rounded-2xl bg-night/60 border border-white/10 space-y-3">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-gold">🎨 Giao diện chủ đề (4 Themes)</h3>
+                                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                                    <button onclick="setAppTheme('night')" class="p-3 rounded-xl border {% if data.user.theme_id == 'night' %}border-gold bg-card{% else %}border-white/10 bg-dungeon{% endif %} text-left">
+                                        <p class="font-bold text-white">🌙 Đêm Phiêu Lưu</p>
+                                        <p class="text-[11px] text-slate-400">#0f0a1f mặc định</p>
+                                    </button>
+                                    <button onclick="setAppTheme('sunset')" class="p-3 rounded-xl border {% if data.user.theme_id == 'sunset' %}border-gold bg-card{% else %}border-white/10 bg-dungeon{% endif %} text-left">
+                                        <p class="font-bold text-white">🌅 Hoàng Hôn</p>
+                                        <p class="text-[11px] text-slate-400">Đỏ rực lửa</p>
+                                    </button>
+                                    <button onclick="setAppTheme('emerald')" class="p-3 rounded-xl border {% if data.user.theme_id == 'emerald' %}border-gold bg-card{% else %}border-white/10 bg-dungeon{% endif %} text-left">
+                                        <p class="font-bold text-white">🌲 Rừng Lục Bảo</p>
+                                        <p class="text-[11px] text-slate-400">Xanh ngọc dịu mắt</p>
+                                    </button>
+                                    <button onclick="setAppTheme('void')" class="p-3 rounded-xl border {% if data.user.theme_id == 'void' %}border-gold bg-card{% else %}border-white/10 bg-dungeon{% endif %} text-left">
+                                        <p class="font-bold text-white">🌌 Hư Không Tinh Tú</p>
+                                        <p class="text-[11px] text-slate-400">Tím thiên hà</p>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Bảo mật: Tuyệt đối không in chuỗi API Key ra mã nguồn HTML, chỉ hiển thị trạng thái boolean has_gemini_key -->
+                            <div class="p-5 rounded-2xl bg-night/60 border border-white/10 space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-gold">🤖 Cấu hình AI Đọc PDF &amp; Gia sư Gauss</h3>
+                                    <span id="api-key-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {% if data.has_gemini_key %}bg-correct/20 text-correct{% else %}bg-xp/20 text-purple-300{% endif %}">
+                                        {% if data.has_gemini_key %}✓ Đã cấu hình API Key{% else %}⚡ Chế độ AI Nội Bộ{% endif %}
+                                    </span>
+                                </div>
+                                <p class="text-[11px] text-slate-400">
+                                    Ưu tiên đọc từ biến môi trường <code class="text-gold">GEMINI_API_KEY</code> và gửi qua header <code class="text-gold">x-goog-api-key</code> (không bao giờ lộ trên HTML hay URL).
+                                </p>
+                                <div class="flex flex-wrap gap-2 pt-1">
+                                    <a href="/onboarding" class="rpg-btn-outline px-3.5 py-2 rounded-xl text-xs font-bold">Màn hình Chọn lối chơi</a>
+                                    <a href="/calendar" class="rpg-btn-outline px-3.5 py-2 rounded-xl text-xs font-bold">📅 Quản lý Lịch học</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if data.user.is_admin %}
+                    <div class="p-5 rounded-2xl bg-hp/10 border border-hp/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="text-xs">
+                            <p class="font-bold text-rose-200">🛡️ Quản trị viên: Khôi phục Database gốc (Reset SQLite)</p>
+                            <p class="text-slate-400 mt-0.5">Chỉ Admin mới thấy nút này. Đặt lại toàn bộ dữ liệu mẫu về mặc định ban đầu.</p>
+                        </div>
+                        <button onclick="resetAppData()" class="px-4 py-2.5 rounded-xl bg-hp text-white text-xs font-bold hover:opacity-90 shrink-0">Reset SQLite DB</button>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div id="settings-tab-design" class="hidden space-y-6">
+                    <div class="p-6 rounded-2xl bg-night/70 border border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div>
+                            <p class="text-[11px] font-semibold tracking-[0.2em] uppercase text-slate-400">STUDYBOSS DESIGN SYSTEM</p>
+                            <h3 class="font-serif text-3xl font-bold text-gold mt-1">Đêm phiêu lưu &amp; Ánh vàng</h3>
+                        </div>
+                        <p class="text-xs text-slate-300 max-w-md leading-relaxed">
+                            Nền đêm tạo cảm giác bước vào thế giới game. Vàng chỉ dành cho phần thưởng và hành động chính.
+                        </p>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                        <div class="p-5 rounded-2xl bg-night/70 border border-white/10 space-y-4">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">MÀU SẮC (Bấm để copy HEX)</h4>
+                            <div class="grid grid-cols-4 gap-2.5 text-[11px]">
+                                <div onclick="copyColor('#0f0a1f')" class="cursor-pointer"><div class="h-11 rounded-lg bg-[#0f0a1f] border border-white/15 mb-1"></div>Đêm<span class="block font-mono text-[10px] text-slate-400">#0f0a1f</span></div>
+                                <div onclick="copyColor('#1c1433')" class="cursor-pointer"><div class="h-11 rounded-lg bg-[#1c1433] border border-white/15 mb-1"></div>Hầm<span class="block font-mono text-[10px] text-slate-400">#1c1433</span></div>
+                                <div onclick="copyColor('#261b48')" class="cursor-pointer"><div class="h-11 rounded-lg bg-[#261b48] border border-white/15 mb-1"></div>Thẻ<span class="block font-mono text-[10px] text-slate-400">#261b48</span></div>
+                                <div onclick="copyColor('#f5c542')" class="cursor-pointer"><div class="h-11 rounded-lg bg-[#f5c542] mb-1"></div>Vàng<span class="block font-mono text-[10px] text-slate-400">#f5c542</span></div>
+                                <div onclick="copyColor('#8b5cf6')" class="cursor-pointer"><div class="h-11 rounded-lg bg-[#8b5cf6] mb-1"></div>XP<span class="block font-mono text-[10px] text-slate-400">#8b5cf6</span></div>
+                                <div onclick="copyColor('#ff4d6d')" class="cursor-pointer"><div class="h-11 rounded-lg bg-[#ff4d6d] mb-1"></div>Máu<span class="block font-mono text-[10px] text-slate-400">#ff4d6d</span></div>
+                                <div onclick="copyColor('#34d399')" class="cursor-pointer"><div class="h-11 rounded-lg bg-[#34d399] mb-1"></div>Đúng<span class="block font-mono text-[10px] text-slate-400">#34d399</span></div>
+                                <div onclick="copyColor('#60a5fa')" class="cursor-pointer"><div class="h-11 rounded-lg bg-[#60a5fa] mb-1"></div>Băng<span class="block font-mono text-[10px] text-slate-400">#60a5fa</span></div>
+                            </div>
+                        </div>
+                        <div class="p-5 rounded-2xl bg-night/70 border border-white/10 space-y-3">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">CHỮ &amp; TOÁN HỌC KATEX</h4>
+                            <div><p class="font-serif text-2xl font-bold text-gold">Philosopher</p><p class="text-xs text-slate-400">Tiêu đề, tên Boss, vùng đất</p></div>
+                            <div><p class="font-bold text-sm text-white">KaTeX LaTeX: $\int_0^\pi x\sin(x)\,dx = \pi$</p></div>
+                        </div>
+                        <div class="p-5 rounded-2xl bg-night/70 border border-white/10 space-y-3 text-xs">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">THÀNH PHẦN</h4>
+                            <div class="flex gap-2">
+                                <span class="rpg-btn-gold px-4 py-1.5 rounded-xl text-xs">Vào trận</span>
+                                <span class="rpg-btn-outline px-4 py-1.5 rounded-xl text-xs">Ôn lại</span>
+                            </div>
+                            <div><p class="mb-1 text-slate-400">HP Boss</p><div class="h-2 bg-dungeon rounded-full"><div class="h-full bg-hp w-3/5 rounded-full"></div></div></div>
+                            <div><p class="mb-1 text-slate-400">XP</p><div class="h-2 bg-dungeon rounded-full"><div class="h-full bg-xp w-3/4 rounded-full"></div></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="settings-tab-shortcuts" class="hidden space-y-4">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 text-xs font-semibold">
+                        <a href="/landing" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">🌙 Trang chủ (Landing)</a>
+                        <a href="/login" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">🔐 Cổng Đăng nhập</a>
+                        <a href="/onboarding" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">🎮 Chọn lối chơi &amp; Giờ học</a>
+                        <a href="/dashboard" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">🏰 Sảnh chính</a>
+                        <a href="/map" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">🗺️ Bản đồ hành trình</a>
+                        <a href="/realm" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">📘 Chi tiết Vùng đất</a>
+                        <a href="/quiz" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">📝 Làm Quiz Toán KaTeX</a>
+                        <a href="/boss" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">🐉 Đánh Boss Pha 1</a>
+                        <a href="/boss-phase2" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">🔥 Đánh Boss Pha 2</a>
+                        <a href="/flashcard" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">⚡ Flashcard SRS</a>
+                        <a href="/calendar" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">📅 Lịch hành trình</a>
+                        <a href="/stats" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">📊 Sổ tay chiến tích</a>
+                        <a href="/shop" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">🔮 Cửa hàng 4 Tab</a>
+                        <a href="/quests" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">🎯 Bảng nhiệm vụ</a>
+                        <a href="/arena" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">🏆 Đấu trường &amp; Xếp hạng</a>
+                        <a href="/raid" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">⚔️ Raid Titan Ôn Thi</a>
+                        <a href="/adaptive" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">🧠 Độ khó thích ứng</a>
+                        <a href="/gauss" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">🧙‍♂️ Gia sư AI Gauss</a>
+                        <a href="/weekly-summary" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">🎁 Tổng kết tuần 45</a>
+                        <a href="/notifications" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold">🔔 Thông báo 20:30</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => renderMathInPage());
+
+        let modalSelectedMinutes = {{ data.user.daily_minutes }};
+        function selectModalMinutes(mins) {
+            modalSelectedMinutes = mins;
+            [5, 15, 30, 60].forEach(m => {
+                const btn = document.getElementById('modal-min-' + m);
+                if (!btn) return;
+                btn.className = (m === mins)
+                    ? 'py-2 rounded-xl font-bold border transition-all bg-gold text-night border-gold shadow-gold-glow'
+                    : 'py-2 rounded-xl font-bold border transition-all bg-dungeon text-slate-300 border-white/10 hover:border-gold/50';
+            });
+        }
+
+        async function saveModalStudyPreferences() {
+            const reminder_time = document.getElementById('modal-reminder-time').value || '20:30';
+            const rpg_class = document.getElementById('modal-rpg-class').value;
+            const goal = document.getElementById('modal-goal').value;
+
+            const res = await fetch('/api/onboarding', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    daily_minutes: modalSelectedMinutes,
+                    reminder_time,
+                    rpg_class,
+                    goal
+                })
+            });
+            const json = await res.json();
+            if (json.ok) {
+                showToast(json.message);
+                setTimeout(() => location.reload(), 650);
+            }
+        }
+
+        let sidebarOpen = false;
+        function toggleSidebar(forceState) {
+            const sidebar = document.getElementById('app-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (!sidebar) return;
+            sidebarOpen = (typeof forceState === 'boolean') ? forceState : !sidebarOpen;
+            if (sidebarOpen) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+                setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('opacity-0');
+                setTimeout(() => backdrop.classList.add('hidden'), 280);
+            }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('global-toast');
+            const txt = document.getElementById('global-toast-text');
+            txt.textContent = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 3200);
+        }
+
+        function updateGlobalGoldDisplay(newGold) {
+            document.querySelectorAll('.global-gold-val, #hdr-gold, #shop-gold').forEach(el => {
+                el.textContent = newGold;
+            });
+        }
+
+        function updateGlobalUserStats(user) {
+            if (!user) return;
+            updateGlobalGoldDisplay(user.gold);
+            document.querySelectorAll('.global-level-val, #hdr-level, #shop-level').forEach(el => el.textContent = user.level);
+            document.querySelectorAll('.global-next-level-val').forEach(el => el.textContent = user.level + 1);
+            document.querySelectorAll('.global-cur-xp-val').forEach(el => el.textContent = user.current_level_xp);
+            document.querySelectorAll('.global-next-xp-val').forEach(el => el.textContent = user.xp_next);
+            document.querySelectorAll('.global-xp-percent-val').forEach(el => el.textContent = user.xp_percent);
+            document.querySelectorAll('.global-total-xp-val').forEach(el => el.textContent = user.total_xp);
+            document.querySelectorAll('.global-xp-bar').forEach(el => {
+                el.style.width = (user.xp_percent || 0) + '%';
+            });
+        }
+
+        function openAccountModal() {
+            const m = document.getElementById('account-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closeAccountModal() {
+            const m = document.getElementById('account-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+        async function switchAccount(accId) {
+            const res = await fetch('/api/account/switch', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({account_id: accId})
+            });
+            const json = await res.json();
+            showToast(json.message || 'Đã xử lý!');
+            if (json.ok) {
+                setTimeout(() => location.reload(), 450);
+            }
+        }
+        document.addEventListener('click', (e) => {
+            const minBtn = e.target.closest('[data-modal-min]');
+            if (minBtn) { selectModalMinutes(parseInt(minBtn.dataset.modalMin, 10)); return; }
+            const swEl = e.target.closest('[data-switch-acc]');
+            if (swEl) {
+                switchAccount(swEl.dataset.switchAcc);
+            }
+        });
+
+        async function createNewAccount(e) {
+            e.preventDefault();
+            const full_name = document.getElementById('new-acc-name').value;
+            const password = document.getElementById('new-acc-pass').value;
+            const rpg_class = document.getElementById('new-acc-class').value;
+            const res = await fetch('/api/account/create', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({full_name, password, rpg_class})
+            });
+            const json = await res.json();
+            showToast(json.message);
+            if (json.ok) {
+                setTimeout(() => location.reload(), 550);
+            }
+        }
+
+        // Mỏ Vàng Toán Học: Không chứa đáp án ở client, chấm điểm 100% trên Server
+        const MINE_PROBLEMS = [
+            {q: String.raw`Tính đạo hàm của $f(x) = x^3 + 2x$ tại $x = 1$:`, opts: [String.raw`$5$`, String.raw`$3$`, String.raw`$4$`, String.raw`$6$`]},
+            {q: String.raw`Giá trị của tích phân $\int_0^1 2x\,dx$ bằng:`, opts: [String.raw`$2$`, String.raw`$1$`, String.raw`$0$`, String.raw`$\frac{1}{2}$`]},
+            {q: String.raw`Giới hạn $\lim_{x\to 0} \frac{\sin(3x)}{x}$ bằng:`, opts: [String.raw`$1$`, String.raw`$0$`, String.raw`$3$`, String.raw`$\infty$`]},
+            {q: String.raw`Đạo hàm của hàm số $y = \ln(x)$ trên $(0, +\infty)$ là:`, opts: [String.raw`$\frac{1}{x}$`, String.raw`$e^x$`, String.raw`$-\frac{1}{x^2}$`, String.raw`$x\ln x$`]},
+            {q: String.raw`Nguyên hàm của $\cos(x)\,dx$ là:`, opts: [String.raw`$-\sin(x) + C$`, String.raw`$\sin(x) + C$`, String.raw`$\tan(x) + C$`, String.raw`$\cos^2(x) + C$`]}
+        ];
+        let mineIdx = {{ data.user.active_mine_id or 0 }};
+
+        function openGoldMineModal() {
+            const m = document.getElementById('gold-mine-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            renderMineProblem();
+        }
+        function closeGoldMineModal() {
+            const m = document.getElementById('gold-mine-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+        function nextMineQuestion() {
+            mineIdx = (mineIdx + 1) % MINE_PROBLEMS.length;
+            renderMineProblem();
+        }
+        function renderMineProblem() {
+            const p = MINE_PROBLEMS[mineIdx];
+            const qEl = document.getElementById('mine-q-text');
+            const optsEl = document.getElementById('mine-q-opts');
+            qEl.textContent = p.q;
+            optsEl.textContent = '';
+            p.opts.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'p-3 rounded-xl bg-dungeon border border-white/10 hover:border-gold text-white transition-all';
+                btn.textContent = opt;
+                btn.onclick = () => solveMineProblem(i);
+                optsEl.appendChild(btn);
+            });
+            renderMathInPage(document.getElementById('gold-mine-modal'));
+        }
+        async function solveMineProblem(selectedIndex) {
+            const res = await fetch('/api/gold/earn', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({problem_id: mineIdx, selected_index: selectedIndex})
+            });
+            const json = await res.json();
+            showToast(json.message);
+            if (json.ok && json.correct) {
+                updateGlobalUserStats(json.user);
+                mineIdx = (typeof json.next_problem_id === 'number') ? json.next_problem_id : ((mineIdx + 1) % MINE_PROBLEMS.length);
+                renderMineProblem();
+            } else if (typeof json.expected_problem_id === 'number') {
+                mineIdx = json.expected_problem_id;
+                renderMineProblem();
+            }
+        }
+
+        function openSettingsModal(defaultTab = 'general') {
+            const m = document.getElementById('settings-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            switchSettingsTab(defaultTab);
+        }
+        function closeSettingsModal() {
+            const m = document.getElementById('settings-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+        function switchSettingsTab(tab) {
+            ['general', 'design', 'shortcuts'].forEach(t => {
+                document.getElementById('settings-tab-' + t).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById('tab-btn-' + t);
+                btn.className = (t === tab)
+                    ? 'pb-3 px-2 border-b-2 border-gold text-gold'
+                    : 'pb-3 px-2 border-b-2 border-transparent text-slate-400 hover:text-white';
+            });
+            renderMathInPage(document.getElementById('settings-modal'));
+        }
+        function copyColor(hex) {
+            navigator.clipboard.writeText(hex);
+            showToast('Đã sao chép mã màu ' + hex);
+        }
+        function applyGlobalThemeBackground(themeId) {
+            if (themeId === 'sunset') {
+                document.body.style.backgroundColor = '#1a0b18';
+                document.body.style.backgroundImage = 'radial-gradient(circle at 18% 12%, rgba(190, 45, 85, 0.35) 0%, transparent 45%), radial-gradient(circle at 85% 20%, rgba(245, 197, 66, 0.16) 0%, transparent 40%), radial-gradient(circle at 50% 90%, rgba(55, 16, 40, 0.9) 0%, transparent 60%)';
+            } else if (themeId === 'emerald') {
+                document.body.style.backgroundColor = '#071918';
+                document.body.style.backgroundImage = 'radial-gradient(circle at 18% 12%, rgba(16, 125, 100, 0.32) 0%, transparent 45%), radial-gradient(circle at 85% 20%, rgba(52, 211, 153, 0.15) 0%, transparent 40%), radial-gradient(circle at 50% 90%, rgba(12, 42, 38, 0.9) 0%, transparent 60%)';
+            } else if (themeId === 'void') {
+                document.body.style.backgroundColor = '#090514';
+                document.body.style.backgroundImage = 'radial-gradient(circle at 20% 15%, rgba(139, 92, 246, 0.38) 0%, transparent 45%), radial-gradient(circle at 80% 25%, rgba(236, 72, 153, 0.18) 0%, transparent 42%), radial-gradient(circle at 50% 90%, rgba(25, 10, 55, 0.95) 0%, transparent 60%)';
+            } else {
+                document.body.style.backgroundColor = '#0f0a1f';
+                document.body.style.backgroundImage = 'radial-gradient(circle at 18% 12%, rgba(56, 36, 114, 0.42) 0%, transparent 45%), radial-gradient(circle at 85% 20%, rgba(139, 92, 246, 0.16) 0%, transparent 40%), radial-gradient(circle at 50% 90%, rgba(28, 20, 51, 0.85) 0%, transparent 60%)';
+            }
+        }
+
+        async function setAppTheme(theme) {
+            const res = await fetch('/api/settings/theme', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({theme})
+            });
+            const json = await res.json();
+            if (json.ok) {
+                applyGlobalThemeBackground(theme);
+                showToast(json.message || '🎨 Đã đổi giao diện chủ đề!');
+            }
+        }
+
+        async function logoutAccount() {
+            const res = await fetch('/api/logout', {method: 'POST'});
+            const json = await res.json();
+            showToast(json.message || 'Đã đăng xuất!');
+            setTimeout(() => { window.location.href = json.redirect || '/login'; }, 450);
+        }
+        async function resetAppData() {
+            const res = await fetch('/api/settings/reset', {method: 'POST'});
+            const json = await res.json();
+            showToast(json.message || 'Đã xử lý!');
+            if (json.ok) setTimeout(() => location.reload(), 500);
+        }
+    </script>
+</body>
+</html>

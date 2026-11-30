@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-screen">
+    <div class="lg:col-span-3 p-6 bg-[#120c24] border-r border-white/10 space-y-5">
+        <div class="flex flex-col items-start gap-2">
+            <div class="w-16 h-16 rounded-full bg-xp/30 border-2 border-gold shadow-gold-glow flex items-center justify-center text-3xl">🧙‍♂️</div>
+            <h1 class="font-serif text-2xl font-bold text-white">Hiền triết Gauss</h1>
+            <p class="text-xs text-slate-400">Gia sư AI của {{ data.user.name }} · Đang hỗ trợ: <strong class="text-gold">{{ active_realm.name }}</strong></p>
+        </div>
+
+        <div class="space-y-2 text-xs">
+            <p class="font-bold uppercase tracking-wider text-slate-400">GAUSS NHỚ RẰNG BẠN</p>
+            <div class="p-3 rounded-xl bg-hp/15 border border-hp/30 text-rose-200 font-semibold">Sai 4 lần quy tắc chuỗi với hàm lượng giác $\sin(u)$</div>
+            <div class="p-3 rounded-xl bg-hp/15 border border-hp/30 text-rose-200 font-semibold">Hay quên nhân đạo hàm hàm trong $u'(x)$</div>
+            <div class="p-3 rounded-xl bg-correct/15 border border-correct/30 text-correct font-semibold">Đã vững đạo hàm hàm mũ $(e^u)' = u'e^u$</div>
+        </div>
+
+        <div class="space-y-1 text-xs pt-2">
+            <p class="font-bold uppercase tracking-wider text-slate-400">PHONG CÁCH GIẢI THÍCH</p>
+            <p class="text-slate-300">Ví dụ đời thường, ngắn gọn ({{ data.user.daily_minutes }} phút/ngày · Hệ {{ data.user.rpg_class }})</p>
+        </div>
+    </div>
+
+    <div class="lg:col-span-9 p-8 flex flex-col justify-between space-y-6">
+        <div id="chat-history" class="space-y-5 overflow-y-auto max-h-[68vh] pr-2">
+            {% for msg in data.gauss_chat %}
+            {% if msg.role == 'user' %}
+            <div class="flex justify-end">
+                <div class="px-5 py-3 rounded-2xl bg-card border border-white/10 text-sm">{{ msg.text }}</div>
+            </div>
+            {% else %}
+            <div class="rpg-card rounded-2xl p-6 space-y-4 max-w-3xl">
+                <p class="text-xs font-bold text-purple-300">✦ Gauss</p>
+                <p class="gauss-msg-body text-sm text-slate-200 leading-relaxed">{{ msg.text }}</p>
+                {% if msg.formula %}
+                <div class="p-4 rounded-xl bg-night/80 text-xs space-y-2 text-gold border border-white/5">
+                    {% for line in msg.formula %}
+                    <div>{{ line }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+            {% endfor %}
+
+            <div class="rpg-card rounded-2xl p-6 space-y-4 max-w-3xl">
+                <p class="text-xs font-bold text-purple-300">✦ Luyện ngay 3 câu tương tự (Bấm vào từng câu để Gauss giải chi tiết &amp; nhận +15 XP · +10 🪙)</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <button onclick="askGauss('Giải thích đạo hàm của cos(3x)?')" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold text-left transition-all">
+                        <p class="text-slate-400 font-bold mb-1">DỄ</p>
+                        <p class="font-bold text-white">Đạo hàm của $\cos(3x)$?</p>
+                    </button>
+                    <button onclick="askGauss('Cách tính đạo hàm của sin(x^2 + 1)?')" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold text-left transition-all">
+                        <p class="text-slate-400 font-bold mb-1">VỪA</p>
+                        <p class="font-bold text-white">Đạo hàm của $\sin(x^2 + 1)$?</p>
+                    </button>
+                    <button onclick="askGauss('Đạo hàm của e^(sin 2x)?')" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold text-left transition-all">
+                        <p class="text-slate-400 font-bold mb-1">KHÓ</p>
+                        <p class="font-bold text-white">Đạo hàm của $e^{\sin 2x}$?</p>
+                    </button>
+                </div>
+                <a href="/quiz?realm_id={{ active_realm.id }}" class="inline-block rpg-btn-gold px-5 py-2.5 rounded-xl text-xs">Bắt đầu luyện Quiz · +30 XP</a>
+            </div>
+        </div>
+
+        <form onsubmit="submitGauss(event)" class="flex items-center gap-3 p-2 rounded-2xl bg-dungeon border border-white/15">
+            <input id="gauss-input" type="text" placeholder="Hỏi Gauss bất cứ điều gì (VD: Tích phân từng phần, Đạo hàm cos(3x), Giới hạn lim...)"
+                   class="flex-1 bg-transparent px-4 py-2 text-sm text-white focus:outline-none">
+            <button type="submit" class="px-5 py-2 rounded-xl bg-gold text-night font-bold text-xs">Gửi ➤</button>
+        </form>
+    </div>
+</div>
+
+{% if has_local_dompurify %}
+<script src="/static/js/purify.min.js"></script>
+{% else %}
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+{% endif %}
+<script>
+const ACTIVE_REALM_ID = "{{ active_realm.id }}";
+const INITIAL_GAUSS_QUESTION = {{ initial_question | tojson }};
+
+function escapeHtmlFallback(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function formatAndSanitizeGaussText(rawText) {
+    const safeBase = (typeof DOMPurify !== 'undefined') ? String(rawText || '') : escapeHtmlFallback(rawText);
+    const formatted = safeBase
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>');
+    if (typeof DOMPurify !== 'undefined') {
+        return DOMPurify.sanitize(formatted, {
+            ALLOWED_TAGS: ['strong', 'em', 'b', 'i', 'code', 'br'],
+            ALLOWED_ATTR: []
+        });
+    }
+    return formatted;
+}
+
+async function askGauss(qText) {
+    const historyBox = document.getElementById('chat-history');
+
+    // Bong bóng người dùng: Dùng .textContent 100% chống XSS
+    const uDiv = document.createElement('div');
+    uDiv.className = 'flex justify-end';
+    const uBubble = document.createElement('div');
+    uBubble.className = 'px-5 py-3 rounded-2xl bg-card border border-gold/40 text-sm';
+    uBubble.textContent = qText;
+    uDiv.appendChild(uBubble);
+    historyBox.appendChild(uDiv);
+    renderMathInPage(uDiv);
+    historyBox.scrollTop = historyBox.scrollHeight;
+
+    try {
+        const res = await fetch('/api/gauss/ask', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({question: qText, realm_id: ACTIVE_REALM_ID})
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+            showToast(json.message || 'Không thể kết nối với Gia sư Gauss.');
+            return;
+        }
+        if (json.reply) {
+            const r = json.reply;
+            const aDiv = document.createElement('div');
+            aDiv.className = 'rpg-card rounded-2xl p-6 space-y-4 max-w-3xl border-gold/40';
+
+            const headerP = document.createElement('p');
+            headerP.className = 'text-xs font-bold text-purple-300';
+            headerP.textContent = r.ai_warning ? `✦ Gauss (+15 XP · +10 🪙) ${r.ai_warning}` : '✦ Gauss (+15 XP · +10 🪙)';
+
+            const bodyP = document.createElement('p');
+            bodyP.className = 'text-sm text-slate-200 leading-relaxed';
+            bodyP.innerHTML = formatAndSanitizeGaussText(r.text);
+
+            aDiv.appendChild(headerP);
+            aDiv.appendChild(bodyP);
+
+            if (Array.isArray(r.formula) && r.formula.length > 0) {
+                const formulaBox = document.createElement('div');
+                formulaBox.className = 'p-4 rounded-xl bg-night/80 text-xs space-y-2 text-gold border border-white/5';
+                r.formula.forEach(f => {
+                    const fLine = document.createElement('div');
+                    fLine.textContent = f;
+                    formulaBox.appendChild(fLine);
+                });
+                aDiv.appendChild(formulaBox);
+            }
+
+            historyBox.appendChild(aDiv);
+            renderMathInPage(aDiv);
+            historyBox.scrollTop = historyBox.scrollHeight;
+            updateGlobalUserStats(json.user);
+            showToast('🧙‍♂️ Hiền triết Gauss đã giải đáp (+15 XP · +10 🪙)!');
+        }
+    } catch (error) {
+        showToast('⚠️ Lỗi kết nối với Gia sư Gauss. Vui lòng thử lại.');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.gauss-msg-body').forEach(el => {
+        el.innerHTML = formatAndSanitizeGaussText(el.textContent);
+    });
+    renderMathInPage(document.getElementById('chat-history'));
+    if (INITIAL_GAUSS_QUESTION) {
+        askGauss(INITIAL_GAUSS_QUESTION);
+    }
+});
+
+function submitGauss(e) {
+    e.preventDefault();
+    const inp = document.getElementById('gauss-input');
+    if (!inp.value.trim()) return;
+    const text = inp.value.trim();
+    inp.value = '';
+    askGauss(text);
+}
+</script>
+{% endblock %}

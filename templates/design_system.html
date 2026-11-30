@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl w-full mx-auto px-8 py-8 space-y-6">
+    <section class="rpg-card rounded-2xl p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div>
+            <p class="text-xs font-semibold tracking-[0.2em] uppercase text-slate-400 mb-2">STUDYBOSS DESIGN SYSTEM</p>
+            <h1 class="font-serif text-4xl font-bold text-gold">Đêm phiêu lưu &amp; Ánh vàng</h1>
+        </div>
+        <p class="text-slate-300 text-sm leading-relaxed max-w-md">
+            Nền đêm tạo cảm giác bước vào thế giới game. Vàng chỉ dành cho phần thưởng và hành động chính, nên mỗi lần sáng lên là một lần được thưởng.
+        </p>
+    </section>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <section class="rpg-card rounded-2xl p-6">
+            <h2 class="text-xs font-semibold tracking-[0.18em] uppercase text-slate-400 mb-5">MÀU SẮC</h2>
+            <div class="grid grid-cols-4 gap-3 mb-5">
+                <div onclick="copyColor('#0f0a1f')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#0f0a1f] border border-white/15 mb-1.5"></div><p class="text-[11px] text-slate-300">Đêm <span class="font-mono text-slate-400 block">#0f0a1f</span></p></div>
+                <div onclick="copyColor('#1c1433')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#1c1433] border border-white/15 mb-1.5"></div><p class="text-[11px] text-slate-300">Hầm <span class="font-mono text-slate-400 block">#1c1433</span></p></div>
+                <div onclick="copyColor('#261b48')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#261b48] border border-white/15 mb-1.5"></div><p class="text-[11px] text-slate-300">Thẻ <span class="font-mono text-slate-400 block">#261b48</span></p></div>
+                <div onclick="copyColor('#f5c542')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#f5c542] shadow-gold-glow mb-1.5"></div><p class="text-[11px] text-slate-300">Vàng <span class="font-mono text-slate-400 block">#f5c542</span></p></div>
+            </div>
+            <div class="grid grid-cols-4 gap-3">
+                <div onclick="copyColor('#8b5cf6')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#8b5cf6] mb-1.5"></div><p class="text-[11px] text-slate-300">XP <span class="font-mono text-slate-400 block">#8b5cf6</span></p></div>
+                <div onclick="copyColor('#ff4d6d')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#ff4d6d] mb-1.5"></div><p class="text-[11px] text-slate-300">Máu <span class="font-mono text-slate-400 block">#ff4d6d</span></p></div>
+                <div onclick="copyColor('#34d399')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#34d399] mb-1.5"></div><p class="text-[11px] text-slate-300">Đúng <span class="font-mono text-slate-400 block">#34d399</span></p></div>
+                <div onclick="copyColor('#60a5fa')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#60a5fa] mb-1.5"></div><p class="text-[11px] text-slate-300">Băng <span class="font-mono text-slate-400 block">#60a5fa</span></p></div>
+            </div>
+        </section>
+        <section class="rpg-card rounded-2xl p-6 space-y-4">
+            <h2 class="text-xs font-semibold tracking-[0.18em] uppercase text-slate-400">CHỮ &amp; TOÁN HỌC</h2>
+            <div>
+                <p class="font-serif text-3xl font-bold text-gold">Philosopher</p>
+                <p class="text-xs text-slate-400">Tiêu đề, tên Boss, vùng đất</p>
+            </div>
+            <div class="space-y-1">
+                <p class="font-bold text-lg text-white">Be Vietnam Pro Bold</p>
+                <p class="text-sm text-slate-200">KaTeX: $\int_0^\pi x\sin(x)\,dx = \pi$</p>
+                <p class="text-xs text-slate-400">Chú thích, thông tin phụ</p>
+            </div>
+            <div class="pt-2 flex flex-wrap gap-2">
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-gold/15 text-gold border border-gold/40">PHẦN THƯỞNG</span>
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-xp/20 text-purple-300 border border-xp/40">XP</span>
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-hp/20 text-rose-300 border border-hp/40">BOSS</span>
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-correct/20 text-emerald-300 border border-correct/40">ĐÚNG</span>
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-ice/20 text-sky-300 border border-ice/40">BĂNG</span>
+            </div>
+        </section>
+        <section class="rpg-card rounded-2xl p-6 space-y-4">
+            <h2 class="text-xs font-semibold tracking-[0.18em] uppercase text-slate-400">THÀNH PHẦN</h2>
+            <div class="flex gap-3">
+                <a href="/boss" class="rpg-btn-gold px-5 py-2 rounded-xl text-sm">Vào trận</a>
+                <a href="/flashcard" class="rpg-btn-outline px-5 py-2 rounded-xl text-sm">Ôn lại</a>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div><p class="mb-1 text-slate-300">HP Boss</p><div class="h-2 bg-night rounded-full overflow-hidden"><div class="h-full bg-hp w-3/5 rounded-full"></div></div></div>
+                <div><p class="mb-1 text-slate-300">XP</p><div class="h-2 bg-night rounded-full overflow-hidden"><div class="h-full bg-xp w-3/4 rounded-full"></div></div></div>
+                <div><p class="mb-1 text-slate-300">Tiến độ nhiệm vụ</p><div class="h-2 bg-night rounded-full overflow-hidden"><div class="h-full bg-gold w-2/5 rounded-full"></div></div></div>
+            </div>
+            <div class="flex items-center gap-3 pt-2">
+                <div class="w-11 h-11 rounded-full bg-gold text-night font-bold flex items-center justify-center shadow-gold-glow">12</div>
+                <div><p class="font-bold text-sm">Huy hiệu cấp</p><p class="text-xs text-slate-400">Viền vàng phát sáng = mới nhận</p></div>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

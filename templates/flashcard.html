@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl w-full mx-auto px-8 py-7 space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <p class="text-xs text-slate-400">AI tạo từ giáo trình <strong class="text-gold">{{ active_realm.name }}</strong> · {{ active_flashcards|length }} thẻ</p>
+            <h1 class="font-serif text-4xl font-bold text-white">Ôn nhanh flashcard</h1>
+        </div>
+        <div class="text-right">
+            <p id="fc-counter" class="text-xs font-bold text-gold">Thẻ 1/{{ active_flashcards|length }} · ⏱ chế độ 2 phút</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-3 rpg-card rounded-2xl p-5 space-y-3 text-xs">
+            <h2 class="font-bold uppercase tracking-wider text-slate-400">BỘ THẺ THEO GIÁO TRÌNH</h2>
+            <div class="space-y-1.5">
+                {% for r in data.realms %}
+                <a href="/flashcard?realm_id={{ r.id }}"
+                   class="flex items-center justify-between p-2.5 rounded-xl transition-all {% if r.id == active_realm.id %}bg-card border border-gold text-gold font-bold{% else %}bg-night/50 text-slate-300 hover:text-white{% endif %}">
+                    <span class="truncate">{{ r.name }}</span>
+                    <span class="font-mono text-[11px]">{{ (r.flashcards or data.flashcards)|length }} thẻ</span>
+                </a>
+                {% endfor %}
+            </div>
+            <div class="pt-2 border-t border-white/10 flex justify-between">
+                <span>Tiến độ nhiệm vụ ngày:</span>
+                <span id="fc-quest-prog" class="text-gold font-bold">{{ data.quests[3].progress }}/{{ data.quests[3].target }}</span>
+            </div>
+        </div>
+
+        <div class="lg:col-span-6 space-y-4">
+            <div id="fc-card-box" onclick="flipCard()" class="rpg-card rounded-2xl p-8 min-h-[290px] flex flex-col justify-between cursor-pointer border-gold/40 shadow-xl transition-all hover:border-gold">
+                <span id="fc-tag" class="self-start px-3 py-1 rounded-full text-[11px] font-bold bg-xp/20 text-purple-300">KHÁI NIỆM CHÍNH</span>
+                <div class="text-center my-auto py-8">
+                    <h2 id="fc-title" class="font-serif text-2xl lg:text-3xl font-bold text-white mb-2"></h2>
+                    <p id="fc-sub" class="text-sm text-slate-300"></p>
+                </div>
+                <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-400">Chạm vào thẻ để lật mặt sau</span>
+                    <span id="fc-hint" class="text-gold font-semibold">↻ Nhấn để xem công thức / định nghĩa</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 text-center text-xs">
+                <button onclick="rateCard('again')" class="p-3 rounded-xl bg-hp/15 border border-hp/40 hover:border-hp"><p class="font-bold text-rose-200">Chưa nhớ (+5 🪙)</p><p class="text-[11px] text-slate-400">Gặp lại sau 1 ngày</p></button>
+                <button onclick="rateCard('hard')" class="p-3 rounded-xl bg-gold/15 border border-gold/40 hover:border-gold"><p class="font-bold text-gold">Hơi nhớ (+10 🪙)</p><p class="text-[11px] text-slate-400">Gặp lại sau 3 ngày</p></button>
+                <button onclick="rateCard('good')" class="p-3 rounded-xl bg-correct/15 border border-correct/40 hover:border-correct"><p class="font-bold text-correct">Nhớ chắc (+15 🪙)</p><p class="text-[11px] text-slate-400">Gặp lại sau 7 ngày</p></button>
+            </div>
+        </div>
+
+        <div class="lg:col-span-3 rpg-card rounded-2xl p-5 space-y-3 text-xs">
+            <h2 class="font-bold uppercase tracking-wider text-slate-400">LÚC RẢNH</h2>
+            <p class="text-slate-300 leading-relaxed">Xe buýt, xếp hàng, giờ nghỉ. 2 phút là đủ một lượt ôn, vừa giữ chuỗi vừa nhận thêm Vàng (🪙).</p>
+            <div class="p-3 rounded-xl bg-card border border-gold/30 text-gold font-bold">+100 vàng thưởng thêm khi hoàn thành mốc 15 thẻ!</div>
+        </div>
+    </div>
+</div>
+
+<script>
+const CARDS = {{ active_flashcards | tojson }};
+let cIdx = 0;
+let flipped = false;
+
+function renderCard() {
+    if (!CARDS || CARDS.length === 0) {
+        document.getElementById('fc-title').textContent = 'Chưa có thẻ Flashcard nào!';
+        document.getElementById('fc-sub').textContent = 'Hãy tải giáo trình lên ở Sảnh chính để AI tự tạo bộ thẻ ôn tập.';
+        return;
+    }
+    flipped = false;
+    const c = CARDS[cIdx];
+    document.getElementById('fc-counter').textContent = `Thẻ ${cIdx + 1}/${CARDS.length} · ⏱ chế độ 2 phút`;
+    document.getElementById('fc-tag').textContent = c.tag;
+    document.getElementById('fc-title').textContent = c.front;
+    document.getElementById('fc-sub').textContent = c.prompt;
+    document.getElementById('fc-hint').textContent = '↻ Chạm để xem đáp án mặt sau';
+    renderMathInPage(document.getElementById('fc-card-box'));
+}
+
+function flipCard() {
+    const c = CARDS[cIdx];
+    flipped = !flipped;
+    if (flipped) {
+        document.getElementById('fc-title').textContent = c.back;
+        document.getElementById('fc-sub').textContent = 'Đã lật mặt sau — Hãy chọn mức độ ghi nhớ bên dưới!';
+        document.getElementById('fc-hint').textContent = '↻ Chạm để quay lại mặt trước';
+        renderMathInPage(document.getElementById('fc-card-box'));
+    } else {
+        renderCard();
+    }
+}
+
+async function rateCard(rating) {
+    if (!CARDS || CARDS.length === 0) return;
+    const c = CARDS[cIdx];
+    const res = await fetch('/api/flashcard/review', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({rating, flashcard_id: c.id})
+    });
+    const data = await res.json();
+    if (data.quest) {
+        document.getElementById('fc-quest-prog').textContent = `${data.quest.progress}/${data.quest.target}`;
+    }
+    updateGlobalUserStats(data.user);
+    showToast(data.message || `+${data.xp_gain} XP · +${data.gold_gain} 🪙!`);
+    cIdx = (cIdx + 1) % CARDS.length;
+    renderCard();
+}
+
+renderCard();
+</script>
+{% endblock %}

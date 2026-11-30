@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl w-full mx-auto px-8 py-7 space-y-6">
+    <div class="rpg-card rounded-2xl p-6 flex flex-col lg:flex-row items-center gap-6">
+        <div id="titan-avatar" class="w-32 h-32 rounded-full bg-gradient-to-br from-purple-300 via-xp to-indigo-950 shadow-xp-glow border-2 border-purple-300/40 flex items-center justify-center text-5xl font-serif text-white shrink-0 boss-float transition-transform">
+            $\infty$
+        </div>
+        <div class="flex-1 space-y-2.5 w-full">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-hp/20 text-rose-300 border border-hp/30">RAID NHÓM LỚP · TRƯỚC NGÀY THI</span>
+                <button onclick="resetTitanRaid()" class="text-xs text-slate-400 hover:text-gold">↻ Triệu hồi lại Titan (100k HP)</button>
+            </div>
+            <h1 class="font-serif text-4xl font-bold text-white">Titan Ôn Thi Cuối Kỳ</h1>
+            <p class="text-xs text-slate-300">Nhóm K67 cùng upload 3 giáo trình · Boss tổng hợp 8 chương</p>
+
+            {% set hp_pct = (data.raid_boss.hp / data.raid_boss.max_hp * 100)|int %}
+            {% set dealt_pct = 100 - hp_pct %}
+            <div class="h-4 bg-night rounded-full overflow-hidden flex items-center border border-white/10 p-0.5">
+                <div id="raid-hp-bar" class="h-full bg-gradient-to-r from-xp to-pink-400 rounded-full transition-all duration-500" style="width: {{ hp_pct }}%"></div>
+            </div>
+            <p id="raid-hp-text" class="text-xs font-bold text-slate-300">
+                HP {{ "{:,}".format(data.raid_boss.hp).replace(",", ".") }} / {{ "{:,}".format(data.raid_boss.max_hp).replace(",", ".") }} · đã gây {{ dealt_pct }}%
+            </p>
+            <div class="flex flex-wrap gap-2 pt-1 text-xs font-bold">
+                <span class="px-3 py-1 rounded-lg bg-night border border-white/5">Thi sau 4 ngày</span>
+                <span class="px-3 py-1 rounded-lg bg-night border border-white/5">{{ data.accounts|length }}/{{ data.accounts|length }} thành viên đã tham gia</span>
+                <span class="px-3 py-1 rounded-lg bg-gold/15 text-gold">Đang cầm: {{ data.user.full_name }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="rpg-card rounded-2xl p-6 space-y-4 text-xs">
+            <div class="flex items-center justify-between">
+                <h2 class="font-bold uppercase tracking-wider text-slate-400">ĐÓNG GÓP SÁT THƯƠNG</h2>
+                <span class="text-[10px] text-gold">Live SQLite</span>
+            </div>
+            <div id="raid-contrib-list" class="space-y-3.5">
+                {% set max_dmg = (data.accounts | map(attribute='raid_damage') | max) or 15000 %}
+                {% for acc in data.accounts | sort(attribute='raid_damage', reverse=True) %}
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-card text-white font-bold text-[11px] flex items-center justify-center {{ acc.frame_id }}">{{ acc.avatar_icon }}</span>
+                            <span class="font-bold {% if acc.id == data.user.id %}text-gold{% else %}text-white{% endif %}">{{ acc.name }}</span>
+                        </div>
+                        <span class="font-mono font-bold {% if loop.index == 1 %}text-gold{% else %}text-slate-200{% endif %}">
+                            {{ "%.1f"|format(acc.raid_damage / 1000) }}k
+                        </span>
+                    </div>
+                    <div class="h-2 bg-night rounded-full overflow-hidden">
+                        <div class="h-full bg-gold rounded-full transition-all duration-500" style="width: {{ (acc.raid_damage / max_dmg * 100)|int }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="rpg-card rounded-2xl p-6 space-y-3 text-xs">
+            <h2 class="font-bold uppercase tracking-wider text-slate-400">NHẬT KÝ TRẬN</h2>
+            <div id="raid-logs-box" class="space-y-2">
+                {% for log in data.raid_boss.logs %}
+                <p class="py-1.5 border-b border-white/5 last:border-none">
+                    <strong class="text-gold">{{ log.actor }}</strong> {{ log.action }} · <span class="font-mono text-rose-300">{{ log.dmg }}</span>
+                </p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="rpg-card rounded-2xl p-6 space-y-4 flex flex-col justify-between">
+            <div class="space-y-4">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">PHẦN THƯỞNG KHI HẠ TITAN</h2>
+                <div class="flex flex-wrap gap-2 text-xs font-bold">
+                    <span class="px-3 py-1.5 rounded-full bg-gold/15 text-gold border border-gold/30">+800 XP mỗi người</span>
+                    <span class="px-3 py-1.5 rounded-full bg-gold/15 text-gold border border-gold/30">Huy hiệu Titan</span>
+                    <span class="px-3 py-1.5 rounded-full bg-gold/15 text-gold border border-gold/30">Khung avatar Raid</span>
+                </div>
+
+                <div id="coop-battle-box" class="p-4 rounded-2xl bg-night/80 border border-xp/40 space-y-3 text-xs">
+                    <div class="flex justify-between items-center">
+                        <span class="text-purple-300 font-bold">⚡ ĐÒN HỢP KÍCH TỔ ĐỘI</span>
+                        <span class="text-gold font-mono">-1.380 HP / câu đúng</span>
+                    </div>
+                    <p id="raid-q-text" class="text-sm font-bold text-white"></p>
+                    <div id="raid-q-opts" class="grid grid-cols-2 gap-2"></div>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <button onclick="triggerQuickRaidCombo()" class="rpg-btn-gold w-full py-3.5 rounded-xl text-sm">
+                    🎯 Tập Trung Giải Câu Hỏi Tấn Công Titan
+                </button>
+                <p class="text-xs text-slate-400 text-center">Mỗi câu đúng của bạn là sát thương cho cả nhóm</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const RAID_QUESTIONS = {{ data.quiz_bank | tojson }};
+let rqIdx = 0;
+
+function renderRaidQuestion() {
+    if (!RAID_QUESTIONS || RAID_QUESTIONS.length === 0) {
+        document.getElementById('raid-q-text').textContent = 'Chưa có câu hỏi nào! Hãy tải giáo trình lên ở Sảnh chính.';
+        return;
+    }
+    const q = RAID_QUESTIONS[rqIdx % RAID_QUESTIONS.length];
+    document.getElementById('raid-q-text').textContent = q.question;
+    const box = document.getElementById('raid-q-opts');
+    box.textContent = '';
+    q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'p-2.5 rounded-xl bg-dungeon border border-white/10 hover:border-gold font-bold text-white text-left transition-all';
+        btn.textContent = opt;
+        btn.onclick = () => sendRaidStrike(q.id, i);
+        box.appendChild(btn);
+    });
+    renderMathInPage(document.getElementById('coop-battle-box'));
+}
+
+async function sendRaidStrike(questionId, selectedIndex) {
+    const res = await fetch('/api/raid/attack', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({question_id: questionId, selected_index: selectedIndex, teammate_assist: true})
+    });
+    const json = await res.json();
+    showToast(json.message);
+    if (!json.ok) return;
+
+    const av = document.getElementById('titan-avatar');
+    av.classList.add('scale-90');
+    setTimeout(() => av.classList.remove('scale-90'), 220);
+
+    const rb = json.raid_boss;
+    const hpPct = Math.round((rb.hp / rb.max_hp) * 100);
+    document.getElementById('raid-hp-bar').style.width = hpPct + '%';
+    document.getElementById('raid-hp-text').textContent = `HP ${rb.hp.toLocaleString('vi-VN')} / ${rb.max_hp.toLocaleString('vi-VN')} · đã gây ${100 - hpPct}%`;
+
+    const logsBox = document.getElementById('raid-logs-box');
+    logsBox.textContent = '';
+    rb.logs.forEach(l => {
+        const p = document.createElement('p');
+        p.className = 'py-1.5 border-b border-white/5 last:border-none';
+        const strong = document.createElement('strong');
+        strong.className = 'text-gold';
+        strong.textContent = l.actor;
+        const dmgSpan = document.createElement('span');
+        dmgSpan.className = 'font-mono text-rose-300';
+        dmgSpan.textContent = l.dmg;
+        p.appendChild(strong);
+        p.appendChild(document.createTextNode(` ${l.action} · `));
+        p.appendChild(dmgSpan);
+        logsBox.appendChild(p);
+    });
+
+    updateGlobalUserStats(json.user);
+    rqIdx++;
+    renderRaidQuestion();
+}
+
+function triggerQuickRaidCombo() {
+    const box = document.getElementById('coop-battle-box');
+    if (box) {
+        box.scrollIntoView({behavior: 'smooth', block: 'center'});
+        box.classList.add('ring-2', 'ring-gold');
+        setTimeout(() => box.classList.remove('ring-2', 'ring-gold'), 1200);
+    }
+    showToast('🎯 Chọn đáp án đúng trong khung Đòn Hợp Kích Tổ Đội để gây sát thương cho Titan!');
+}
+
+async function resetTitanRaid() {
+    const res = await fetch('/api/raid/reset', {method: 'POST'});
+    const json = await res.json();
+    showToast(json.message);
+    if (json.ok && json.raid_boss) {
+        const rb = json.raid_boss;
+        const hpPct = Math.round((rb.hp / rb.max_hp) * 100);
+        document.getElementById('raid-hp-bar').style.width = hpPct + '%';
+        document.getElementById('raid-hp-text').textContent = `HP ${rb.hp.toLocaleString('vi-VN')} / ${rb.max_hp.toLocaleString('vi-VN')} · đã gây ${100 - hpPct}%`;
+    }
+}
+
+renderRaidQuestion();
+</script>
+{% endblock %}
