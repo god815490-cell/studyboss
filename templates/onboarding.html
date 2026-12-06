@@ -1,179 +1,285 @@
 {% extends "base.html" %}
+{% from "components/ai_states.html" import ai_error_box %}
 {% block content %}
-<div class="max-w-6xl w-full mx-auto px-8 py-8 flex-1 flex flex-col justify-between">
-    <div class="flex items-center justify-between">
-        <a href="/dashboard" class="flex items-center gap-2"><span class="text-2xl">⚔️</span><span class="font-serif text-2xl font-bold text-gold">StudyBoss</span></a>
-        <div class="flex items-center gap-2 text-xs text-slate-400">
-            <span class="w-10 h-1.5 rounded-full bg-gold"></span>
-            <span class="w-10 h-1.5 rounded-full bg-gold"></span>
-            <span class="w-10 h-1.5 rounded-full bg-gold/40"></span>
-            <span class="ml-2">Bước 2/3 · Cá nhân hóa</span>
-        </div>
-    </div>
+<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-5 sm:py-7 flex-1 flex flex-col justify-between gap-7 relative">
+    <!-- Ambient Afternoon Sunlight Halo -->
+    <div class="pointer-events-none fixed inset-0 z-0" aria-hidden="true"
+         style="background: radial-gradient(circle 520px at 50% 42%, rgba(253, 230, 196, 0.48) 0%, rgba(248, 201, 160, 0.18) 52%, transparent 78%);"></div>
 
-    <div class="my-auto py-6 space-y-6">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
-                <h1 class="font-serif text-4xl font-bold text-white">Chọn lối chơi <span class="text-gold">của bạn</span></h1>
-                <p class="text-xs text-slate-400 mt-1">Bấm chọn trực tiếp Mục tiêu, Thời gian học mỗi ngày, Giờ nhắc học và Phong cách chiến đấu</p>
+    <!-- Top Minimal Floating Liquid Glass Pill Bar -->
+    <header class="glass-panel rounded-full px-3.5 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-3 shadow-pill relative z-10">
+        <a href="/dashboard" class="flex items-center gap-2.5 group">
+            <span class="w-8 h-8 rounded-full bg-espresso text-[#FFFDF9] group-hover:bg-terracotta flex items-center justify-center transition-colors shadow-ceramic">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V7l8-4z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 12.5L12 10l2.5 2.5M12 10v5.5"/>
+                </svg>
+            </span>
+            <div class="leading-none">
+                <span class="font-serif text-lg sm:text-xl font-bold text-espresso tracking-tight block">StudyBoss</span>
+                <span class="sb-tag text-stone text-[9px]">CÁ NHÂN HÓA LỘ TRÌNH</span>
             </div>
-            <span id="onboard-summary-badge" class="px-3.5 py-1.5 rounded-full bg-card border border-gold/40 text-xs font-bold text-gold">
-                Đang chọn: {{ data.user.daily_minutes }} phút/ngày · Nhắc lúc {{ data.user.reminder_time }} · {{ data.user.rpg_class }}
+        </a>
+
+        <div class="flex items-center gap-2 font-mono text-[10px] sm:text-[11px]">
+            <span class="px-2.5 py-0.5 rounded-full bg-mint/15 text-mint font-bold">01. KHỞI TẠO</span>
+            <span class="text-stone/40">/</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-espresso text-[#FFFDF9] font-bold">02. LỐI CHƠI</span>
+            <span class="text-stone/40">/</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-ceramic border border-espresso/10 text-stone">03. CHINH PHỤC</span>
+        </div>
+    </header>
+
+    <!-- Centered Frosted Liquid Glass Configuration Card -->
+    <section class="glass-panel rounded-[32px] p-6 sm:p-9 shadow-glass-lg max-w-5xl w-full mx-auto my-auto space-y-7 relative z-10">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-espresso/[0.08] pb-5">
+            <div class="space-y-1.5">
+                <p class="sb-tag text-terracotta">THIẾT LẬP NHỊP ĐỘ &amp; HỆ NHÂN VẬT</p>
+                <h1 class="font-serif text-3xl sm:text-4xl font-bold text-espresso tracking-tight">Thiết lập lối chơi <span class="text-terracotta">của bạn</span></h1>
+                <p class="text-xs sm:text-[13px] text-stone">Cấu hình trực tiếp mục tiêu, định mức phút học mỗi ngày, giờ nhắc và hệ nhân vật RPG.</p>
+            </div>
+            <span id="onboard-summary-badge" class="px-4 py-1.5 rounded-full bg-ceramic border border-terracotta/40 font-mono text-xs font-bold text-terracotta shadow-ceramic">
+                {{ data.user.daily_minutes }} phút/ngày · {{ data.user.reminder_time }} · {{ data.user.rpg_class }}
             </span>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- Cột 1: MỤC TIÊU (Bấm chọn thực tế) -->
-            <div class="rpg-card rounded-2xl p-6 space-y-3">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">MỤC TIÊU</h2>
-
-                <div onclick="pickGoal('high_score')" id="goal-high_score"
-                     class="p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 {% if data.user.goal == 'high_score' %}bg-card border-2 border-gold shadow-gold-glow{% else %}bg-dungeon border border-white/10 hover:border-white/30{% endif %}">
-                    <span class="w-10 h-10 rounded-lg bg-gold/15 flex items-center justify-center text-xl">🏆</span>
-                    <div><p class="font-bold text-sm text-white">Thi đạt điểm cao</p><p class="text-xs text-slate-400">Ưu tiên Boss và đề thi thử</p></div>
+            <!-- Col 1: MỤC TIÊU -->
+            <div class="ceramic-card-static p-5 space-y-3">
+                <div class="flex items-center justify-between pb-1 border-b border-espresso/[0.08]">
+                    <h2 class="sb-tag text-espresso">01 · MỤC TIÊU HỌC TẬP</h2>
+                    <span class="sb-tag text-stone">GOAL</span>
                 </div>
 
-                <div onclick="pickGoal('deep_understand')" id="goal-deep_understand"
-                     class="p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 {% if data.user.goal == 'deep_understand' %}bg-card border-2 border-gold shadow-gold-glow{% else %}bg-dungeon border border-white/10 hover:border-white/30{% endif %}">
-                    <span class="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center text-xl">📖</span>
-                    <div><p class="font-bold text-sm text-white">Hiểu sâu kiến thức</p><p class="text-xs text-slate-400">Nhiều giải thích của AI hơn</p></div>
-                </div>
+                <button type="button" onclick="pickGoal('high_score')" id="goal-high_score"
+                        class="ceramic-pressable w-full text-left p-4 rounded-2xl cursor-pointer flex items-center gap-3.5 {% if data.user.goal == 'high_score' %}bg-ceramic-elevated border-2 border-terracotta shadow-ceramic-hover{% else %}bg-ceramic/85 border border-espresso/10 hover:border-espresso/25 shadow-ceramic{% endif %}">
+                    <span class="w-10 h-10 rounded-xl bg-sand border border-espresso/10 text-terracotta flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-16h10v5a5 5 0 01-10 0V5zm-3 1h3v3a3 3 0 01-3-3zm13 0h3a3 3 0 01-3 3V6z"/></svg>
+                    </span>
+                    <div>
+                        <p class="font-bold text-sm text-espresso">Thi đạt điểm cao</p>
+                        <p class="text-xs text-stone mt-0.5">Ưu tiên Boss chương và câu vận dụng</p>
+                    </div>
+                </button>
 
-                <div onclick="pickGoal('quick_review')" id="goal-quick_review"
-                     class="p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 {% if data.user.goal == 'quick_review' %}bg-card border-2 border-gold shadow-gold-glow{% else %}bg-dungeon border border-white/10 hover:border-white/30{% endif %}">
-                    <span class="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center text-xl">⚡</span>
-                    <div><p class="font-bold text-sm text-white">Ôn nhanh trước thi</p><p class="text-xs text-slate-400">Flashcard và câu đố sét đánh</p></div>
-                </div>
+                <button type="button" onclick="pickGoal('deep_understand')" id="goal-deep_understand"
+                        class="ceramic-pressable w-full text-left p-4 rounded-2xl cursor-pointer flex items-center gap-3.5 {% if data.user.goal == 'deep_understand' %}bg-ceramic-elevated border-2 border-terracotta shadow-ceramic-hover{% else %}bg-ceramic/85 border border-espresso/10 hover:border-espresso/25 shadow-ceramic{% endif %}">
+                    <span class="w-10 h-10 rounded-xl bg-sand border border-espresso/10 text-mint flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    </span>
+                    <div>
+                        <p class="font-bold text-sm text-espresso">Hiểu sâu bản chất</p>
+                        <p class="text-xs text-stone mt-0.5">Tăng cường giải thích từng bước từ AI</p>
+                    </div>
+                </button>
+
+                <button type="button" onclick="pickGoal('quick_review')" id="goal-quick_review"
+                        class="ceramic-pressable w-full text-left p-4 rounded-2xl cursor-pointer flex items-center gap-3.5 {% if data.user.goal == 'quick_review' %}bg-ceramic-elevated border-2 border-terracotta shadow-ceramic-hover{% else %}bg-ceramic/85 border border-espresso/10 hover:border-espresso/25 shadow-ceramic{% endif %}">
+                    <span class="w-10 h-10 rounded-xl bg-sand border border-espresso/10 text-cobalt flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+                    </span>
+                    <div>
+                        <p class="font-bold text-sm text-espresso">Ôn nhanh trước thi</p>
+                        <p class="text-xs text-stone mt-0.5">Tập trung Flashcard SRS &amp; Quiz tốc độ</p>
+                    </div>
+                </button>
             </div>
 
-            <!-- Cột 2: THỜI GIAN MỖI NGÀY & GIỜ NHẮC HỌC (Bấm chọn & đổi giờ thực tế) -->
-            <div class="rpg-card rounded-2xl p-6 space-y-4">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">THỜI GIAN MỖI NGÀY</h2>
-                <div class="grid grid-cols-2 gap-3">
-                    {% set time_opts = [(5, 'Nhẹ nhàng'), (15, 'Đều đặn'), (30, 'Chăm chỉ'), (60, 'Chiến binh')] %}
-                    {% for mins, label in time_opts %}
-                    <div data-pick-min="{{ mins }}" id="min-card-{{ mins }}"
-                         class="p-4 rounded-xl text-center cursor-pointer transition-all {% if data.user.daily_minutes == mins %}bg-card border-2 border-gold shadow-gold-glow{% else %}bg-dungeon border border-white/10 hover:border-white/30{% endif %}">
-                        <p id="min-txt-{{ mins }}" class="text-xl font-bold {% if data.user.daily_minutes == mins %}text-gold{% else %}text-white{% endif %}">{{ mins }}'</p>
-                        <p class="text-xs text-slate-300">{{ label }}</p>
+            <!-- Col 2: THỜI GIAN & GIỜ NHẮC -->
+            <div class="ceramic-card p-5 flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between pb-1 border-b border-espresso/[0.08]">
+                        <h2 class="sb-tag text-espresso">02 · ĐỊNH MỨC MỖI NGÀY</h2>
+                        <span class="sb-tag text-stone">PACE</span>
                     </div>
-                    {% endfor %}
+
+                    <div class="grid grid-cols-2 gap-3">
+                        {% set time_opts = [(5, 'Nhẹ nhàng'), (15, 'Đều đặn'), (30, 'Chăm chỉ'), (60, 'Chiến binh')] %}
+                        {% for mins, label in time_opts %}
+                        <button type="button" data-pick-min="{{ mins }}" id="min-card-{{ mins }}"
+                                class="ceramic-pressable p-4 rounded-2xl text-center cursor-pointer {% if data.user.daily_minutes == mins %}bg-ceramic-elevated border-2 border-terracotta shadow-ceramic-hover{% else %}bg-ceramic/85 border border-espresso/10 hover:border-espresso/25 shadow-ceramic{% endif %}">
+                            <p id="min-txt-{{ mins }}" class="font-mono text-2xl font-bold {% if data.user.daily_minutes == mins %}text-terracotta{% else %}text-espresso{% endif %}">{{ mins }}'</p>
+                            <p class="text-xs text-stone mt-0.5">{{ label }}</p>
+                        </button>
+                        {% endfor %}
+                    </div>
                 </div>
 
-                <div class="pt-2">
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">GIỜ NHẮC HỌC</p>
-                    <label class="px-4 py-3 rounded-xl bg-card border-2 border-gold/60 hover:border-gold flex items-center justify-between cursor-pointer">
-                        <div class="flex items-center gap-2">
-                            <span class="text-gold">⏰</span>
+                <div class="p-4 rounded-2xl bg-sand/65 border border-espresso/12 space-y-2">
+                    <label for="onboard-time-input" class="sb-tag text-stone block">GIỜ NHẮC HỌC MỖI TỐI</label>
+                    <label class="px-3.5 py-2.5 rounded-xl bg-ceramic border border-espresso/12 hover:border-terracotta flex items-center justify-between cursor-pointer transition-colors">
+                        <div class="flex items-center gap-2.5">
+                            <svg class="w-4 h-4 text-terracotta" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
                             <input type="time" id="onboard-time-input" value="{{ data.user.reminder_time }}"
                                    onchange="updateSummaryBadge()"
-                                   class="bg-transparent font-bold text-sm text-white focus:outline-none cursor-pointer">
-                            <span class="text-xs text-slate-300">mỗi tối</span>
+                                   class="bg-transparent font-mono font-bold text-sm text-espresso focus:outline-none cursor-pointer">
                         </div>
-                        <span class="text-xs text-gold font-bold">Đổi giờ</span>
+                        <span class="sb-tag text-terracotta">ĐỔI GIỜ</span>
                     </label>
                 </div>
             </div>
 
-            <!-- Cột 3: PHONG CÁCH HỌC (Bấm chọn thực tế) -->
-            <div class="rpg-card rounded-2xl p-6 space-y-3">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">PHONG CÁCH HỌC</h2>
-
-                <div onclick="pickClass('Chiến binh')" id="class-Chiến binh"
-                     class="p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 {% if data.user.rpg_class == 'Chiến binh' %}bg-card border-2 border-gold shadow-gold-glow{% else %}bg-dungeon border border-white/10 hover:border-white/30{% endif %}">
-                    <span class="w-10 h-10 rounded-lg bg-gold/15 flex items-center justify-center text-xl">⚔️</span>
-                    <div><p class="font-bold text-sm text-white">Chiến binh</p><p class="text-xs text-slate-400">Đánh Boss, áp lực thời gian</p></div>
+            <!-- Col 3: HỆ NHÂN VẬT RPG -->
+            <div class="ceramic-card-static p-5 space-y-3">
+                <div class="flex items-center justify-between pb-1 border-b border-espresso/[0.08]">
+                    <h2 class="sb-tag text-espresso">03 · HỆ NHÂN VẬT RPG</h2>
+                    <span class="sb-tag text-stone">CLASS</span>
                 </div>
 
-                <div onclick="pickClass('Pháp sư')" id="class-Pháp sư"
-                     class="p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 {% if data.user.rpg_class == 'Pháp sư' %}bg-card border-2 border-gold shadow-gold-glow{% else %}bg-dungeon border border-white/10 hover:border-white/30{% endif %}">
-                    <span class="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center text-xl">🔮</span>
-                    <div><p class="font-bold text-sm text-white">Pháp sư</p><p class="text-xs text-slate-400">Suy luận, ít đếm giờ</p></div>
-                </div>
+                <button type="button" onclick="pickClass('Chiến binh')" id="class-warrior"
+                        class="ceramic-pressable w-full text-left p-4 rounded-2xl cursor-pointer flex items-center gap-3.5 {% if data.user.rpg_class == 'Chiến binh' %}bg-ceramic-elevated border-2 border-terracotta shadow-ceramic-hover{% else %}bg-ceramic/85 border border-espresso/10 hover:border-espresso/25 shadow-ceramic{% endif %}">
+                    <span class="w-10 h-10 rounded-xl bg-sand border border-espresso/10 text-coral flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>
+                    </span>
+                    <div>
+                        <p class="font-bold text-sm text-espresso">Chiến binh</p>
+                        <p class="text-xs text-stone mt-0.5">Đánh Boss trực diện, áp lực đếm ngược</p>
+                    </div>
+                </button>
 
-                <div onclick="pickClass('Hộ vệ')" id="class-Hộ vệ"
-                     class="p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 {% if data.user.rpg_class == 'Hộ vệ' %}bg-card border-2 border-gold shadow-gold-glow{% else %}bg-dungeon border border-white/10 hover:border-white/30{% endif %}">
-                    <span class="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center text-xl">🛡️</span>
-                    <div><p class="font-bold text-sm text-white">Hộ vệ</p><p class="text-xs text-slate-400">Ôn kỹ, lặp lại ngắt quãng</p></div>
-                </div>
+                <button type="button" onclick="pickClass('Pháp sư')" id="class-mage"
+                        class="ceramic-pressable w-full text-left p-4 rounded-2xl cursor-pointer flex items-center gap-3.5 {% if data.user.rpg_class == 'Pháp sư' %}bg-ceramic-elevated border-2 border-terracotta shadow-ceramic-hover{% else %}bg-ceramic/85 border border-espresso/10 hover:border-espresso/25 shadow-ceramic{% endif %}">
+                    <span class="w-10 h-10 rounded-xl bg-sand border border-espresso/10 text-cobalt flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+                    </span>
+                    <div>
+                        <p class="font-bold text-sm text-espresso">Pháp sư</p>
+                        <p class="text-xs text-stone mt-0.5">Suy luận công thức sâu, đồng hành Gauss</p>
+                    </div>
+                </button>
+
+                <button type="button" onclick="pickClass('Hộ vệ')" id="class-guardian"
+                        class="ceramic-pressable w-full text-left p-4 rounded-2xl cursor-pointer flex items-center gap-3.5 {% if data.user.rpg_class == 'Hộ vệ' %}bg-ceramic-elevated border-2 border-terracotta shadow-ceramic-hover{% else %}bg-ceramic/85 border border-espresso/10 hover:border-espresso/25 shadow-ceramic{% endif %}">
+                    <span class="w-10 h-10 rounded-xl bg-sand border border-espresso/10 text-mint flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/></svg>
+                    </span>
+                    <div>
+                        <p class="font-bold text-sm text-espresso">Hộ vệ</p>
+                        <p class="text-xs text-stone mt-0.5">Bền bỉ giữ chuỗi, lặp lại ngắt quãng</p>
+                    </div>
+                </button>
             </div>
         </div>
-    </div>
 
-    <div class="flex items-center justify-between pt-4 border-t border-white/10">
-        <p class="text-xs text-slate-400">AI sẽ điều chỉnh độ khó và lịch nhắc học dựa trên lựa chọn này</p>
-        <div class="flex items-center gap-6">
-            <a href="/dashboard" class="text-sm text-slate-300 hover:text-white">Quay lại</a>
-            <button onclick="saveOnboardingAndContinue()" class="rpg-btn-gold px-7 py-3 rounded-xl text-sm">
-                Lưu &amp; Tiếp tục →
-            </button>
+        {{ ai_error_box(box_id="onboard-error-box", title_id="onboard-error-title", msg_id="onboard-error-msg", retry_onclick="") }}
+
+        <!-- Action Strip inside Frosted Glass Card -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-espresso/[0.08]">
+            <p class="text-xs text-stone">Cấu hình lưu trực tiếp vào SQLite và đồng bộ tức thì với Độ khó thích ứng.</p>
+            <div class="flex items-center gap-3">
+                <a href="/dashboard" class="btn-ceramic px-5 py-3 rounded-full text-xs font-semibold">← Quay lại</a>
+                <button type="button" id="onboard-save-btn" onclick="saveOnboardingAndContinue()" class="btn-primary group px-7 py-3 rounded-full text-xs sm:text-sm">
+                    <span>Lưu &amp; Vào Sảnh chính</span>
+                    <svg class="w-4 h-4 transition-transform duration-200 ease-tactile group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+                </button>
+            </div>
         </div>
-    </div>
+    </section>
+
+    <footer class="text-center sb-tag text-stone relative z-10">
+        STUDYBOSS 3.1 · SUNLIT CERAMIC &amp; LIQUID GLASS
+    </footer>
 </div>
 
 <script>
-let selectedGoal = "{{ data.user.goal }}";
+let selectedGoal = {{ (data.user.goal or 'high_score') | tojson }};
 let selectedMinutes = {{ data.user.daily_minutes }};
-let selectedClass = "{{ data.user.rpg_class }}";
+let selectedClass = {{ (data.user.rpg_class or 'Chiến binh') | tojson }};
+let onboardBusy = false;
 
 function updateSummaryBadge() {
     const t = document.getElementById('onboard-time-input').value || '20:30';
     document.getElementById('onboard-summary-badge').textContent =
-        `Đang chọn: ${selectedMinutes} phút/ngày · Nhắc lúc ${t} · ${selectedClass}`;
+        `${selectedMinutes} phút/ngày · ${t} · ${selectedClass}`;
 }
 
 function pickGoal(g) {
     selectedGoal = g;
     ['high_score', 'deep_understand', 'quick_review'].forEach(k => {
         const el = document.getElementById('goal-' + k);
+        if (!el) return;
         el.className = (k === g)
-            ? 'p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 bg-card border-2 border-gold shadow-gold-glow'
-            : 'p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 bg-dungeon border border-white/10 hover:border-white/30';
+            ? 'ceramic-pressable w-full text-left p-4 rounded-2xl cursor-pointer flex items-center gap-3.5 bg-ceramic-elevated border-2 border-terracotta shadow-ceramic-hover'
+            : 'ceramic-pressable w-full text-left p-4 rounded-2xl cursor-pointer flex items-center gap-3.5 bg-ceramic/85 border border-espresso/10 hover:border-espresso/25 shadow-ceramic';
     });
     updateSummaryBadge();
 }
 
-document.addEventListener('click', (e) => { const el = e.target.closest('[data-pick-min]'); if (el) pickMinutes(parseInt(el.dataset.pickMin, 10)); });
+document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-pick-min]');
+    if (el) pickMinutes(parseInt(el.dataset.pickMin, 10));
+});
+
 function pickMinutes(m) {
     selectedMinutes = m;
     [5, 15, 30, 60].forEach(k => {
         const card = document.getElementById('min-card-' + k);
         const txt = document.getElementById('min-txt-' + k);
+        if (!card || !txt) return;
         card.className = (k === m)
-            ? 'p-4 rounded-xl text-center cursor-pointer transition-all bg-card border-2 border-gold shadow-gold-glow'
-            : 'p-4 rounded-xl text-center cursor-pointer transition-all bg-dungeon border border-white/10 hover:border-white/30';
-        txt.className = (k === m) ? 'text-xl font-bold text-gold' : 'text-xl font-bold text-white';
+            ? 'ceramic-pressable p-4 rounded-2xl text-center cursor-pointer bg-ceramic-elevated border-2 border-terracotta shadow-ceramic-hover'
+            : 'ceramic-pressable p-4 rounded-2xl text-center cursor-pointer bg-ceramic/85 border border-espresso/10 hover:border-espresso/25 shadow-ceramic';
+        txt.className = (k === m) ? 'font-mono text-2xl font-bold text-terracotta' : 'font-mono text-2xl font-bold text-espresso';
     });
     updateSummaryBadge();
 }
 
+const CLASS_SLUG_MAP = {
+    'Chiến binh': 'class-warrior',
+    'Pháp sư': 'class-mage',
+    'Hộ vệ': 'class-guardian'
+};
+
 function pickClass(c) {
     selectedClass = c;
-    ['Chiến binh', 'Pháp sư', 'Hộ vệ'].forEach(k => {
-        const el = document.getElementById('class-' + k);
+    Object.entries(CLASS_SLUG_MAP).forEach(([k, slugId]) => {
+        const el = document.getElementById(slugId);
+        if (!el) return;
         el.className = (k === c)
-            ? 'p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 bg-card border-2 border-gold shadow-gold-glow'
-            : 'p-4 rounded-xl cursor-pointer transition-all flex items-center gap-3.5 bg-dungeon border border-white/10 hover:border-white/30';
+            ? 'ceramic-pressable w-full text-left p-4 rounded-2xl cursor-pointer flex items-center gap-3.5 bg-ceramic-elevated border-2 border-terracotta shadow-ceramic-hover'
+            : 'ceramic-pressable w-full text-left p-4 rounded-2xl cursor-pointer flex items-center gap-3.5 bg-ceramic/85 border border-espresso/10 hover:border-espresso/25 shadow-ceramic';
     });
     updateSummaryBadge();
 }
 
 async function saveOnboardingAndContinue() {
+    if (onboardBusy) return;
+    onboardBusy = true;
+
+    const btn = document.getElementById('onboard-save-btn');
+    if (btn) btn.disabled = true;
+    const errBox = document.getElementById('onboard-error-box');
+    const errMsg = document.getElementById('onboard-error-msg');
+    if (errBox) errBox.classList.add('hidden');
+
     const reminder_time = document.getElementById('onboard-time-input').value || '20:30';
-    const res = await fetch('/api/onboarding', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-            goal: selectedGoal,
-            daily_minutes: selectedMinutes,
-            reminder_time,
-            rpg_class: selectedClass
-        })
-    });
-    const json = await res.json();
-    if (json.ok) {
-        showToast(json.message);
-        setTimeout(() => { window.location.href = '/dashboard'; }, 700);
+    try {
+        const r = await safeApiFetch('/api/onboarding', {
+            method: 'POST',
+            json: {
+                goal: selectedGoal,
+                daily_minutes: selectedMinutes,
+                reminder_time,
+                rpg_class: selectedClass
+            }
+        });
+        onboardBusy = false;
+        if (btn) btn.disabled = false;
+
+        if (!r.ok || !r.data) {
+            const msg = r.error || 'Không thể lưu cấu hình lối chơi!';
+            if (errMsg) errMsg.textContent = msg;
+            if (errBox) errBox.classList.remove('hidden');
+            showToast(msg, 'error');
+            return;
+        }
+
+        showToast(r.data.message || 'Đã lưu lối chơi!', 'success');
+        setTimeout(() => { window.location.href = '/dashboard'; }, 550);
+    } catch (err) {
+        onboardBusy = false;
+        if (btn) btn.disabled = false;
+        showToast('Lỗi kết nối khi lưu lối chơi!', 'error');
     }
 }
 </script>

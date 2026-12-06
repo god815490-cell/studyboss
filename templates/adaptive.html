@@ -1,146 +1,496 @@
 {% extends "base.html" %}
+{% from "components/ai_states.html" import ai_empty_state, ai_error_box %}
 {% block content %}
-<div class="max-w-6xl w-full mx-auto px-8 py-7 space-y-6">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <p class="text-xs text-slate-400">Quiz Ch.3 · Tích phân · Thuật toán AI tự động điều chỉnh</p>
-            <h1 class="font-serif text-4xl font-bold text-white">Độ khó thích ứng</h1>
-        </div>
-        <span id="diff-badge" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-hp/20 text-rose-300 border border-hp/40">
-            ĐỘ KHÓ {{ data.adaptive.difficulty }}/5 · ĐANG TỐI ƯU
-        </span>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-7 rpg-card rounded-2xl p-6 space-y-5" id="adaptive-quiz-box">
-            <div class="flex justify-between text-xs">
-                <span id="ad-q-counter" class="font-bold text-slate-400">CÂU 9 / 15</span>
-                <span id="ad-streak" class="font-bold text-gold">🔥 Đúng {{ data.adaptive.streak_correct }} câu liền</span>
+{% set init_diff = data.adaptive.difficulty or 3 %}
+<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-4 sm:py-6 space-y-7">
+    <!-- Top Sunlit Ceramic Header & Telemetry -->
+    <section class="ceramic-card rounded-3xl p-6 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="space-y-1.5">
+                <p class="sb-tag text-cobalt flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-mint"></span>
+                    <span>ĐỘ KHÓ THÍCH ỨNG · FLOW CALIBRATION</span>
+                </p>
+                <h1 class="font-serif text-3xl sm:text-4xl font-bold text-espresso tracking-tight">Độ khó thích ứng</h1>
+                <p id="ad-chapter-sub" class="text-xs sm:text-[13px] text-stone">Ưu tiên câu Hầm ngục &amp; câu chưa giải · Tự động điều chỉnh theo năng lực thực tế</p>
             </div>
-
-            <div id="ad-banner" class="p-3.5 rounded-xl bg-gold/10 border border-gold/40 text-xs text-slate-200">
-                ⬆️ <strong class="text-gold">Bạn đang rất tốt!</strong> Câu này ở mức Độ khó <span id="ad-lvl-txt">{{ data.adaptive.difficulty }}</span>/5, thưởng <strong>+30 XP &amp; +35 🪙</strong>.
-            </div>
-
-            <h2 id="ad-q-title" class="text-2xl font-bold text-white"></h2>
-
-            <div id="ad-q-opts" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm font-bold"></div>
-
-            <div id="ad-hint-box" class="p-4 rounded-xl bg-card border border-dashed border-xp/40 text-xs space-y-1 transition-all">
-                <p id="ad-hint-title" class="font-bold text-white">Nếu sai nhiều câu liền</p>
-                <p id="ad-hint-desc" class="text-slate-300">AI giảm độ khó, hiện gợi ý từng bước và không trừ tim ở câu tiếp theo.</p>
-            </div>
+            <span id="diff-badge" class="px-4 py-1.5 rounded-full font-mono text-xs font-bold bg-espresso text-[#FFFDF9] shadow-ceramic">
+                ĐỘ KHÓ {{ init_diff }}/5 · ĐANG TỐI ƯU
+            </span>
         </div>
 
-        <div class="lg:col-span-5 rpg-card rounded-2xl p-6 space-y-5 text-xs">
-            <h2 class="font-bold uppercase tracking-wider text-slate-400">VÙNG KHÓ VỪA ĐỦ (FLOW ZONE)</h2>
-            <div>
-                <div class="h-14 rounded-xl bg-gradient-to-r from-ice/30 via-correct/30 to-hp/30 relative flex items-center border border-white/10 px-4">
-                    <div class="w-1/3 h-16 border-2 border-correct rounded-xl mx-auto pointer-events-none"></div>
-                    <span id="flow-dot"
-                          class="w-6 h-6 rounded-full bg-gold border-2 border-night shadow-gold-glow absolute top-1/2 -translate-y-1/2 transition-all duration-500"
-                          style="left: {{ (data.adaptive.difficulty - 1) * 20 + 10 }}%"></span>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-espresso/[0.08] text-xs">
+            <div class="p-3.5 rounded-2xl bg-sand/70 border border-espresso/[0.06] flex items-center justify-between gap-2">
+                <span class="sb-tag text-stone">MỨC HIỆN TẠI</span>
+                <span class="font-mono text-sm font-bold text-terracotta">★ <span id="ad-lvl-txt">{{ init_diff }}</span>/5</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-sand/70 border border-espresso/[0.06] flex items-center justify-between gap-2">
+                <span class="sb-tag text-stone">CHUỖI ĐÚNG</span>
+                <span id="ad-streak" class="font-mono text-sm font-bold text-mint">STREAK ×{{ data.adaptive.streak_correct }}</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-sand/70 border border-espresso/[0.06] flex items-center justify-between gap-2">
+                <span class="sb-tag text-stone">THƯỞNG LƯỢT</span>
+                <span class="font-mono text-sm font-bold text-cobalt">+<span id="ad-xp-reward-txt">{{ 30 if init_diff >= 4 else 20 }}</span> XP</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-sand/70 border border-espresso/[0.06] flex items-center justify-between gap-2">
+                <span class="sb-tag text-stone">HỆ NHÂN VẬT</span>
+                <span class="font-mono text-sm font-bold text-espresso">{{ data.user.rpg_class }}</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Asymmetric 7 / 5 Bento Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        <!-- Left (7/12): Matte Ceramic Adaptive Question Stage -->
+        <section class="lg:col-span-7 ceramic-card rounded-3xl overflow-hidden" id="adaptive-quiz-box">
+            <div class="px-6 py-4 bg-sand/65 border-b border-espresso/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="ad-q-counter" class="px-2.5 py-0.5 rounded-full sb-tag bg-espresso text-[#FFFDF9]">CÂU {{ 1 if data.quiz_bank|length > 0 else 0 }} / {{ data.quiz_bank|length }}</span>
+                    <span id="ad-q-diff-pill" class="px-2.5 py-0.5 rounded-full sb-tag bg-ceramic text-terracotta border border-terracotta/35">★ 3/5</span>
+                    <span id="ad-q-bloom-pill" class="px-2.5 py-0.5 rounded-full sb-tag bg-ceramic text-stone border border-espresso/10">Thông hiểu</span>
+                    <span id="ad-q-conf-pill" class="px-2.5 py-0.5 rounded-full sb-tag bg-mint/12 text-mint border border-mint/35">TIN CẬY CAO</span>
                 </div>
-                <div class="flex justify-between text-[11px] text-slate-400 mt-2">
-                    <span>Quá dễ, dễ chán (1-2)</span>
-                    <span class="text-correct font-bold">Vùng lý tưởng (3-4)</span>
-                    <span>Quá khó, dễ nản (5)</span>
+                <span class="hidden sm:inline sb-tag text-stone">PHÍM: [1–4] · [ENTER]</span>
+            </div>
+
+            <div class="p-6 sm:p-8 space-y-6">
+                <div id="ad-empty-wrap" class="hidden">
+                    {{ ai_empty_state(
+                        title="Chưa có ngân hàng câu hỏi thích ứng",
+                        desc="Tải giáo trình PDF/DOCX/TXT tại Sảnh chính để AI tạo câu hỏi theo 5 bậc độ khó và tự động điều chỉnh nhịp học.",
+                        cta_href="/dashboard",
+                        cta_label="Về Sảnh chính tải giáo trình"
+                    ) }}
+                </div>
+
+                <div id="ad-stage-body" class="space-y-6">
+                    <h2 id="ad-q-title" class="rich-math-text text-xl sm:text-2xl font-bold text-espresso leading-[1.6] min-w-0 break-words overflow-x-auto max-w-full"></h2>
+
+                    <div id="ad-q-opts" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm font-medium"></div>
+
+                    {{ ai_error_box(box_id="ad-error-box", title_id="ad-error-title", msg_id="ad-error-msg", retry_onclick="") }}
+
+                    <div id="ad-hint-box" class="glass-panel p-5 rounded-2xl border-l-4 border-l-terracotta text-xs space-y-2.5 transition-colors">
+                        <p id="ad-hint-title" class="font-bold text-espresso text-sm">Cơ chế bảo hộ học tập (Flow Calibration)</p>
+                        <p id="ad-hint-desc" class="rich-math-text text-stone leading-relaxed whitespace-pre-line break-words overflow-x-auto">Khi sai liên tiếp, AI tự động hạ bậc độ khó và mở khóa gợi ý giải chi tiết từng bước kèm trích dẫn trang gốc.</p>
+                        <div id="ad-citation-row" class="hidden pt-2 border-t border-espresso/[0.08] flex flex-wrap items-center gap-1.5">
+                            <span id="ad-page-tag" class="hidden px-2.5 py-0.5 rounded-full sb-tag bg-espresso text-[#FFFDF9]"></span>
+                            <span id="ad-ai-src" class="hidden px-2.5 py-0.5 rounded-full sb-tag bg-ceramic border border-espresso/10 text-stone"></span>
+                        </div>
+                        <p id="ad-source-excerpt" class="hidden text-[11px] text-stone border-l-2 border-terracotta/50 pl-3 whitespace-pre-line break-words overflow-x-auto"></p>
+                        <div class="pt-1 flex justify-end">
+                            <button id="ad-next-btn" type="button" onclick="goNextAdaptiveQuestion()" class="hidden btn-primary px-5 py-2 rounded-full text-xs">
+                                Câu tiếp theo →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right (5/12): Flow Zone Spectrum & Live History -->
+        <aside class="lg:col-span-5 ceramic-card rounded-3xl p-6 space-y-6 text-xs">
+            <div class="space-y-3.5">
+                <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3">
+                    <h2 class="sb-tag text-espresso">PHỔ FLOW ZONE 5 BẬC</h2>
+                    <span class="px-2.5 py-0.5 rounded-full bg-mint/12 text-mint sb-tag">TỐI ƯU: 3–4</span>
+                </div>
+
+                <!-- Segmented 5-Level Ceramic Gauge -->
+                <div class="pt-1">
+                    <div class="h-12 rounded-2xl bg-sand/80 border border-espresso/10 relative flex items-center px-2 overflow-hidden">
+                        <div class="grid grid-cols-5 w-full h-8 rounded-xl overflow-hidden divide-x divide-espresso/10 pointer-events-none">
+                            <div class="bg-cobalt/10"></div>
+                            <div class="bg-cobalt/10"></div>
+                            <div class="bg-mint/20 border-y-2 border-mint"></div>
+                            <div class="bg-mint/20 border-y-2 border-mint"></div>
+                            <div class="bg-coral/15"></div>
+                        </div>
+                        <span id="flow-dot"
+                              class="w-6 h-8 rounded-xl bg-espresso border-2 border-[#FFFDF9] shadow-glass absolute top-1/2 -translate-y-1/2 -translate-x-1/2 transition-all duration-500 ease-tactile"
+                              style="left: {{ (init_diff - 1) * 20 + 10 }}%"></span>
+                    </div>
+                    <div class="flex justify-between font-mono text-[10px] text-stone mt-2">
+                        <span>1–2 KHỞI ĐỘNG</span>
+                        <span class="text-mint font-bold">3–4 FLOW ZONE</span>
+                        <span class="text-coral">5 THỬ THÁCH</span>
+                    </div>
                 </div>
             </div>
 
-            <div>
-                <p class="font-bold uppercase text-slate-400 mb-2">10 CÂU GẦN NHẤT</p>
+            <!-- 10 Recent Answers Matrix -->
+            <div class="space-y-2.5 pt-2 border-t border-espresso/[0.08]">
+                <div class="flex items-center justify-between">
+                    <p class="sb-tag text-stone">10 LƯỢT GẦN NHẤT</p>
+                    <span class="font-mono text-[10px] text-stone">LIVE LOG</span>
+                </div>
                 <div id="ad-history-bar" class="grid grid-cols-10 gap-1.5">
                     {% for h in data.adaptive.history %}
-                    <span class="h-6 rounded {% if h %}bg-correct{% else %}bg-hp{% endif %}"></span>
+                    <span class="h-5 rounded-lg border border-espresso/10 {% if h %}bg-mint{% else %}bg-coral{% endif %}"></span>
                     {% endfor %}
-                    <span class="h-6 rounded bg-gold animate-pulse"></span>
+                    <span class="h-5 rounded-lg bg-terracotta animate-pulse"></span>
                 </div>
             </div>
 
-            <div class="space-y-3 pt-2">
-                <div class="flex items-center gap-3"><span class="px-2 py-1 rounded bg-correct/20 text-correct font-bold">5✓</span><span>Đúng 5 câu liền: tăng 1 bậc độ khó, thưởng XP &amp; Vàng cao hơn</span></div>
-                <div class="flex items-center gap-3"><span class="px-2 py-1 rounded bg-hp/20 text-hp font-bold">2✕</span><span>Sai 2 câu liền: giảm 1 bậc, bật gợi ý từng bước</span></div>
-                <div class="flex items-center gap-3"><span class="px-2 py-1 rounded bg-xp/20 text-purple-300 font-bold">✦</span><span>Dựa trên dữ liệu ở màn Cá nhân hóa ({{ data.user.rpg_class }} · {{ data.user.daily_minutes }}') và lịch sử trả lời</span></div>
+            <!-- Calibration Rules -->
+            <div class="rounded-2xl bg-sand/65 border border-espresso/[0.08] divide-y divide-espresso/[0.08]">
+                <div class="p-3.5 flex items-start gap-3">
+                    <span class="px-2 py-0.5 rounded-full bg-mint/15 border border-mint/35 font-mono font-bold text-mint shrink-0">5✓</span>
+                    <span class="text-stone leading-relaxed">Đúng 5 câu liên tiếp: tăng 1 bậc độ khó, mở khóa hệ số thưởng XP &amp; Xu cao hơn.</span>
+                </div>
+                <div class="p-3.5 flex items-start gap-3">
+                    <span class="px-2 py-0.5 rounded-full bg-coral/15 border border-coral/35 font-mono font-bold text-coral shrink-0">2✕</span>
+                    <span class="text-stone leading-relaxed">Sai 2 câu liên tiếp: giảm 1 bậc độ khó và tự động hiển thị lời giải từng bước.</span>
+                </div>
+                <div class="p-3.5 flex items-start gap-3">
+                    <span class="px-2 py-0.5 rounded-full bg-ceramic border border-espresso/12 font-mono font-bold text-espresso shrink-0">CFG</span>
+                    <span class="text-stone leading-relaxed">Đồng bộ trực tiếp với hồ sơ Hệ <strong class="text-espresso">{{ data.user.rpg_class }}</strong> ({{ data.user.daily_minutes }} phút/ngày).</span>
+                </div>
             </div>
-        </div>
+        </aside>
     </div>
 </div>
 
 <script>
-const AD_QUESTIONS = {{ data.quiz_bank | tojson }};
-let adIdx = 3;
+const ALL_REALMS_POOL = {{ data.realms | tojson }};
+const AD_QUESTIONS = (() => {
+    const merged = [];
+    if (Array.isArray(ALL_REALMS_POOL) && ALL_REALMS_POOL.length > 0) {
+        ALL_REALMS_POOL.forEach(r => {
+            (r.quiz_bank || []).forEach(q => {
+                merged.push({...q, realm_name: r.name});
+            });
+        });
+    }
+    if (merged.length > 0) return merged;
+    return {{ data.quiz_bank | tojson }};
+})();
+
+const BLOOM_LABELS = {
+    remember: 'Nhận biết',
+    understand: 'Thông hiểu',
+    apply: 'Vận dụng',
+    analyze_trap: 'Bẫy tư duy'
+};
+
+let adBusy = false;
+let adAnswered = false;
+let adStep = 1;
+let currentTargetDiff = {{ init_diff }};
+let pendingNextIdx = null;
+let autoAdvanceTimer = null;
+
+function pickNextAdaptiveIdx(excludeId, targetDiff) {
+    if (!AD_QUESTIONS || AD_QUESTIONS.length === 0) return 0;
+    const goalDiff = Math.max(1, Math.min(5, Number(targetDiff) || currentTargetDiff || 3));
+    const canFilter = AD_QUESTIONS.length > 1 && excludeId !== null && excludeId !== undefined;
+
+    function pickBestByDiff(predicate) {
+        let bestIdx = -1;
+        let bestDist = Infinity;
+        for (let i = 0; i < AD_QUESTIONS.length; i++) {
+            const q = AD_QUESTIONS[i];
+            if (canFilter && q.id === excludeId) continue;
+            if (!predicate(q)) continue;
+            const qDiff = Number(q.difficulty || 3);
+            const dist = Math.abs(qDiff - goalDiff);
+            if (dist < bestDist) {
+                bestDist = dist;
+                bestIdx = i;
+                if (dist === 0) break;
+            }
+        }
+        return bestIdx;
+    }
+
+    const dungeonIdx = pickBestByDiff(q => Boolean(q.in_dungeon));
+    if (dungeonIdx >= 0) return dungeonIdx;
+
+    const unsolvedIdx = pickBestByDiff(q => !q.solved);
+    if (unsolvedIdx >= 0) return unsolvedIdx;
+
+    const fallbackIdx = pickBestByDiff(() => true);
+    if (fallbackIdx >= 0) return fallbackIdx;
+    return 0;
+}
+
+let adIdx = pickNextAdaptiveIdx(null, currentTargetDiff);
+
+function setAdaptiveButtonsDisabled(disabled) {
+    document.querySelectorAll('#ad-q-opts button').forEach(btn => {
+        btn.disabled = disabled;
+        btn.classList.toggle('opacity-60', disabled);
+        btn.classList.toggle('cursor-not-allowed', disabled);
+    });
+}
+
+function applyAdaptiveConfidence(level, score) {
+    const pill = document.getElementById('ad-q-conf-pill');
+    if (!pill) return;
+    const lv = String(level || 'high').toLowerCase();
+    const pct = (typeof score === 'number' && !isNaN(score)) ? ` (${Math.round(score * 100)}%)` : '';
+    if (lv === 'low') {
+        pill.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-coral/12 text-coral border border-coral/35';
+        pill.textContent = `CẦN KIỂM CHỨNG${pct}`;
+    } else if (lv === 'medium') {
+        pill.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-terracotta/12 text-gold border border-terracotta/35';
+        pill.textContent = `TIN CẬY TB${pct}`;
+    } else {
+        pill.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-mint/12 text-mint border border-mint/35';
+        pill.textContent = `TIN CẬY CAO${pct}`;
+    }
+}
+
+function goNextAdaptiveQuestion() {
+    if (autoAdvanceTimer) {
+        clearTimeout(autoAdvanceTimer);
+        autoAdvanceTimer = null;
+    }
+    if (pendingNextIdx !== null) {
+        adIdx = pendingNextIdx;
+        pendingNextIdx = null;
+    }
+    adBusy = false;
+    adAnswered = false;
+    const nextBtn = document.getElementById('ad-next-btn');
+    if (nextBtn) nextBtn.classList.add('hidden');
+    const excerptEl = document.getElementById('ad-source-excerpt');
+    if (excerptEl) {
+        excerptEl.textContent = '';
+        excerptEl.classList.add('hidden');
+    }
+    const citeRow = document.getElementById('ad-citation-row');
+    if (citeRow) citeRow.classList.add('hidden');
+    renderAdaptiveQuestion();
+}
 
 function renderAdaptiveQuestion() {
+    const emptyWrap = document.getElementById('ad-empty-wrap');
+    const stageBody = document.getElementById('ad-stage-body');
+    const optsBox = document.getElementById('ad-q-opts');
+    const errBox = document.getElementById('ad-error-box');
+    if (errBox) errBox.classList.add('hidden');
+
     if (!AD_QUESTIONS || AD_QUESTIONS.length === 0) {
-        document.getElementById('ad-q-title').textContent = 'Chưa có câu hỏi nào! Hãy tải giáo trình ở Sảnh chính.';
+        document.getElementById('ad-q-counter').textContent = 'CÂU 0 / 0';
+        if (emptyWrap) emptyWrap.classList.remove('hidden');
+        if (stageBody) stageBody.classList.add('hidden');
         return;
     }
+    if (emptyWrap) emptyWrap.classList.add('hidden');
+    if (stageBody) stageBody.classList.remove('hidden');
+
     const q = AD_QUESTIONS[adIdx % AD_QUESTIONS.length];
-    document.getElementById('ad-q-counter').textContent = `CÂU ${(adIdx % 15) + 1} / 15`;
-    document.getElementById('ad-q-title').textContent = q.question;
-    const optsBox = document.getElementById('ad-q-opts');
+    const qDiff = Number(q.difficulty || 3);
+    const qBloom = BLOOM_LABELS[q.bloom_level] || 'Thông hiểu';
+    const statusTag = q.in_dungeon ? 'HẦM NGỤC' : (!q.solved ? 'CHƯA GIẢI' : 'ÔN CỦNG CỐ');
+    const subEl = document.getElementById('ad-chapter-sub');
+    if (subEl) {
+        const prefix = q.realm_name ? `${q.realm_name} · ` : '';
+        subEl.textContent = `${prefix}${q.chapter || 'Quiz'} · ${statusTag} · Flow Zone ${currentTargetDiff}/5`;
+    }
+
+    const diffPill = document.getElementById('ad-q-diff-pill');
+    if (diffPill) diffPill.textContent = `★ ĐỘ KHÓ ${qDiff}/5`;
+    const bloomPill = document.getElementById('ad-q-bloom-pill');
+    if (bloomPill) bloomPill.textContent = qBloom;
+    applyAdaptiveConfidence(q.confidence_level || q.confidence_band, q.confidence_score);
+
+    document.getElementById('ad-q-counter').textContent = `LƯỢT ${adStep} · KHO ${AD_QUESTIONS.length} CÂU (${statusTag})`;
+    window.renderStudyContent(document.getElementById('ad-q-title'), q.question);
     optsBox.textContent = '';
     const labels = ['A', 'B', 'C', 'D'];
     q.options.forEach((opt, i) => {
         const btn = document.createElement('button');
-        btn.className = 'p-4 rounded-xl bg-night/70 border border-white/10 hover:border-gold text-left transition-all';
-        btn.textContent = `${labels[i]}. ${opt}`;
-        btn.onclick = () => submitAdaptiveAnswer(q.id, i);
+        btn.type = 'button';
+        btn.id = `ad-opt-${i}`;
+        btn.className = 'ceramic-pressable group p-4 rounded-2xl bg-sand/55 border border-espresso/10 hover:border-espresso/30 hover:bg-ceramic-elevated text-left min-w-0 flex items-start gap-3 shadow-ceramic';
+
+        const badge = document.createElement('span');
+        badge.id = `ad-badge-${i}`;
+        badge.className = 'w-7 h-7 rounded-xl bg-ceramic border border-espresso/12 group-hover:bg-espresso group-hover:text-[#FFFDF9] group-hover:border-espresso text-espresso font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors';
+        badge.textContent = labels[i];
+
+        const textSpan = document.createElement('span');
+        textSpan.className = 'rich-math-text text-espresso min-w-0 break-words overflow-x-auto flex-1 leading-relaxed';
+        window.renderStudyContent(textSpan, opt);
+
+        const keyHint = document.createElement('kbd');
+        keyHint.className = 'hidden sm:inline-flex items-center justify-center min-w-[22px] h-5 px-1 rounded-md bg-ceramic border border-espresso/10 font-mono text-[10px] text-stone shrink-0 mt-1';
+        keyHint.textContent = String(i + 1);
+
+        btn.appendChild(badge);
+        btn.appendChild(textSpan);
+        btn.appendChild(keyHint);
+        btn.onclick = () => submitAdaptiveAnswer(q, i);
         optsBox.appendChild(btn);
     });
-    renderMathInPage(document.getElementById('adaptive-quiz-box'));
+    window.renderStudyMath(document.getElementById('adaptive-quiz-box'));
 }
 
-async function submitAdaptiveAnswer(questionId, selectedIndex) {
-    const res = await fetch('/api/quiz/answer', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({question_id: questionId, selected_index: selectedIndex})
-    });
-    const json = await res.json();
-    if (!json.ok) {
-        showToast(json.message);
-        return;
+async function submitAdaptiveAnswer(qObj, selectedIndex) {
+    if (adBusy || adAnswered || !qObj) return;
+    adBusy = true;
+    setAdaptiveButtonsDisabled(true);
+    const errBox = document.getElementById('ad-error-box');
+    const errMsg = document.getElementById('ad-error-msg');
+    if (errBox) errBox.classList.add('hidden');
+
+    try {
+        const r = await safeApiFetch('/api/quiz/answer', {
+            method: 'POST',
+            json: {
+                question_id: qObj.id,
+                selected_index: selectedIndex,
+                realm_id: qObj.realm_id || ''
+            }
+        });
+
+        if (!r.ok || !r.data) {
+            adBusy = false;
+            setAdaptiveButtonsDisabled(false);
+            const msg = r.error || 'Không thể chấm câu hỏi lúc này!';
+            if (errMsg) errMsg.textContent = msg;
+            if (errBox) errBox.classList.remove('hidden');
+            showToast(msg, 'error');
+            return;
+        }
+
+        adBusy = false;
+        adAnswered = true;
+        const json = r.data;
+        const isCorrect = json.correct;
+        const ad = json.adaptive;
+        currentTargetDiff = Number(ad.difficulty || currentTargetDiff || 3);
+
+        const chosenBtn = document.getElementById(`ad-opt-${selectedIndex}`);
+        const correctBtn = document.getElementById(`ad-opt-${json.correct_index}`);
+        if (correctBtn) {
+            correctBtn.className = 'p-4 rounded-2xl bg-mint/10 border-2 border-mint text-left min-w-0 flex items-start gap-3';
+        }
+        if (!isCorrect && chosenBtn) {
+            chosenBtn.className = 'p-4 rounded-2xl bg-coral/10 border-2 border-coral text-left min-w-0 flex items-start gap-3';
+        }
+
+        if (isCorrect) {
+            qObj.solved = true;
+            qObj.in_dungeon = false;
+        } else {
+            qObj.in_dungeon = true;
+        }
+
+        document.getElementById('diff-badge').textContent = `ĐỘ KHÓ ${ad.difficulty}/5 · ${isCorrect ? 'GIỮ VỮNG / TĂNG' : 'ĐÃ ĐIỀU CHỈNH'}`;
+        document.getElementById('ad-lvl-txt').textContent = ad.difficulty;
+        const xpRewEl = document.getElementById('ad-xp-reward-txt');
+        if (xpRewEl) xpRewEl.textContent = (Number(ad.difficulty) >= 4) ? '30' : '20';
+        document.getElementById('ad-streak').textContent = `STREAK ×${ad.streak_correct}`;
+        document.getElementById('flow-dot').style.left = `${(ad.difficulty - 1) * 20 + 10}%`;
+
+        const histBar = document.getElementById('ad-history-bar');
+        histBar.textContent = '';
+        (ad.history || []).slice(-9).forEach(h => {
+            const sp = document.createElement('span');
+            sp.className = `h-5 rounded-lg border border-espresso/10 ${h ? 'bg-mint' : 'bg-coral'}`;
+            histBar.appendChild(sp);
+        });
+        const curSp = document.createElement('span');
+        curSp.className = 'h-5 rounded-lg bg-terracotta animate-pulse';
+        histBar.appendChild(curSp);
+
+        const hintBox = document.getElementById('ad-hint-box');
+        const hintTitle = document.getElementById('ad-hint-title');
+        const hintDesc = document.getElementById('ad-hint-desc');
+        const excerptEl = document.getElementById('ad-source-excerpt');
+        const citeRow = document.getElementById('ad-citation-row');
+        const pageTag = document.getElementById('ad-page-tag');
+        const aiSrcTag = document.getElementById('ad-ai-src');
+        const nextBtn = document.getElementById('ad-next-btn');
+
+        if (isCorrect) {
+            if (hintBox) hintBox.className = 'glass-panel p-5 rounded-2xl border-l-4 border-l-mint text-xs space-y-2.5 transition-colors';
+            hintTitle.textContent = `✓ Chính xác! +${json.xp_gain} XP · +${json.gold_gain} XU`;
+            hintTitle.className = 'font-bold text-mint text-sm';
+            window.renderStudyContent(hintDesc, json.explanation);
+            updateGlobalUserStats(json.user);
+            showToast(`+${json.xp_gain} XP · +${json.gold_gain} XU (Độ khó ${ad.difficulty}/5)`, 'success');
+        } else {
+            if (hintBox) hintBox.className = 'glass-panel p-5 rounded-2xl border-l-4 border-l-coral text-xs space-y-2.5 transition-colors';
+            hintTitle.textContent = 'Gợi ý giải từng bước (Đọc kỹ trước khi sang câu tiếp):';
+            hintTitle.className = 'font-bold text-coral text-sm';
+            window.renderStudyContent(hintDesc, json.explanation);
+            showToast('AI đã bật gợi ý giải chi tiết và điều chỉnh độ khó!', 'gold');
+        }
+
+        let hasCite = false;
+        if (pageTag) {
+            if (json.source_page && Number(json.source_page) > 0) {
+                pageTag.textContent = `[Trang ${json.source_page}]`;
+                pageTag.classList.remove('hidden');
+                hasCite = true;
+            } else {
+                pageTag.classList.add('hidden');
+            }
+        }
+        if (aiSrcTag) {
+            if (json.ai_source) {
+                aiSrcTag.textContent = `NGUỒN: ${json.ai_source}`;
+                aiSrcTag.classList.remove('hidden');
+                hasCite = true;
+            } else {
+                aiSrcTag.classList.add('hidden');
+            }
+        }
+        if (citeRow) citeRow.classList.toggle('hidden', !hasCite);
+
+        if (excerptEl) {
+            if (json.source_excerpt) {
+                window.renderStudyContent(excerptEl, `Trích dẫn: « ${json.source_excerpt} »`);
+                excerptEl.classList.remove('hidden');
+            } else {
+                excerptEl.textContent = '';
+                excerptEl.classList.add('hidden');
+            }
+        }
+        window.renderStudyMath(hintBox);
+
+        adStep += 1;
+        pendingNextIdx = pickNextAdaptiveIdx(qObj.id, currentTargetDiff);
+        if (nextBtn) nextBtn.classList.remove('hidden');
+
+        if (isCorrect) {
+            autoAdvanceTimer = setTimeout(() => {
+                goNextAdaptiveQuestion();
+            }, 2200);
+        }
+    } catch (err) {
+        adBusy = false;
+        setAdaptiveButtonsDisabled(false);
+        showToast('Lỗi kết nối khi chấm câu hỏi thích ứng!', 'error');
     }
-    const isCorrect = json.correct;
-    const ad = json.adaptive;
-
-    document.getElementById('diff-badge').textContent = `ĐỘ KHÓ ${ad.difficulty}/5 · ${isCorrect ? 'ĐÃ TĂNG / GIỮ VỮNG' : 'ĐÃ ĐIỀU CHỈNH'}`;
-    document.getElementById('ad-lvl-txt').textContent = ad.difficulty;
-    document.getElementById('ad-streak').textContent = `🔥 Đúng ${ad.streak_correct} câu liền`;
-    document.getElementById('flow-dot').style.left = `${(ad.difficulty - 1) * 20 + 10}%`;
-
-    const histBar = document.getElementById('ad-history-bar');
-    histBar.textContent = '';
-    ad.history.slice(-9).forEach(h => {
-        const sp = document.createElement('span');
-        sp.className = `h-6 rounded ${h ? 'bg-correct' : 'bg-hp'}`;
-        histBar.appendChild(sp);
-    });
-    const curSp = document.createElement('span');
-    curSp.className = 'h-6 rounded bg-gold animate-pulse';
-    histBar.appendChild(curSp);
-
-    const hintTitle = document.getElementById('ad-hint-title');
-    const hintDesc = document.getElementById('ad-hint-desc');
-    if (isCorrect) {
-        hintTitle.textContent = `✓ Chính xác! +${json.xp_gain} XP · +${json.gold_gain} 🪙`;
-        hintTitle.className = 'font-bold text-correct';
-        hintDesc.textContent = json.explanation;
-        updateGlobalUserStats(json.user);
-        showToast(`+${json.xp_gain} XP · +${json.gold_gain} 🪙 (Độ khó ${ad.difficulty}/5)`);
-    } else {
-        hintTitle.textContent = '💡 AI Bật Gợi Ý Từng Bước (Không trừ tim câu kế tiếp):';
-        hintTitle.className = 'font-bold text-gold';
-        hintDesc.textContent = json.explanation;
-        showToast('AI đã bật gợi ý giải chi tiết và điều chỉnh độ khó!');
-    }
-    renderMathInPage(document.getElementById('ad-hint-box'));
-
-    adIdx++;
-    setTimeout(renderAdaptiveQuestion, 1100);
 }
+
+document.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const modals = ['account-modal', 'gold-mine-modal', 'settings-modal'];
+    if (modals.some(id => {
+        const m = document.getElementById(id);
+        return m && !m.classList.contains('hidden');
+    })) return;
+
+    const key = e.key.toLowerCase();
+    const keyMap = {'1': 0, '2': 1, '3': 2, '4': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3};
+    if (key in keyMap && !adBusy && !adAnswered && AD_QUESTIONS && AD_QUESTIONS.length > 0) {
+        const q = AD_QUESTIONS[adIdx % AD_QUESTIONS.length];
+        if (q && keyMap[key] < q.options.length) {
+            e.preventDefault();
+            submitAdaptiveAnswer(q, keyMap[key]);
+        }
+    } else if ((e.key === 'Enter' || e.key === 'ArrowRight') && adAnswered && !adBusy) {
+        e.preventDefault();
+        goNextAdaptiveQuestion();
+    }
+});
 
 renderAdaptiveQuestion();
 </script>

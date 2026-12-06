@@ -20,6 +20,60 @@ MAX_PDF_PAGES_ANALYZED = 30
 MAX_AI_TEXT_CHARS = 12_000
 MAX_DOCX_XML_BYTES = 20 * 1024 * 1024  # Chặn ZIP Bomb khi bung nén word/document.xml (> 20 MB)
 
+SAMPLE_MARK_MIDDLE = "\n\n[... Lược bớt — chuyển tới PHẦN GIỮA tài liệu ...]\n\n"
+SAMPLE_MARK_TAIL = "\n\n[... Lược bớt — chuyển tới PHẦN CUỐI tài liệu ...]\n\n"
+
+
+def _snap_end(text: str, end: int, min_end: int) -> int:
+    """Lùi `end` về ranh giới đoạn/câu gần nhất (không lùi quá `min_end`)."""
+    for sep in ("\n", ". ", "! ", "? "):
+        pos = text.rfind(sep, min_end, end)
+        if pos != -1:
+            return pos + len(sep.rstrip(" "))
+    return end
+
+
+def _snap_start(text: str, start: int, max_start: int) -> int:
+    """Tiến `start` tới đầu đoạn/câu kế tiếp (không vượt quá `max_start`)."""
+    best = -1
+    for sep in ("\n", ". ", "! ", "? "):
+        pos = text.find(sep, start, max_start)
+        if pos != -1 and (best == -1 or pos < best):
+            best = pos + len(sep)
+    return best if best != -1 else start
+
+
+def sample_document_text(full_text: str, max_chars: int = MAX_AI_TEXT_CHARS) -> str:
+    """
+    Lấy mẫu văn bản dài theo tỷ lệ 60% đầu – 20% giữa – 20% cuối (cắt tại ranh giới câu/đoạn),
+    kèm nhãn phân tách rõ ràng, đảm bảo kết quả không vượt quá `max_chars`.
+    """
+    text = full_text or ""
+    if len(text) <= max_chars:
+        return text
+
+    budget = max(0, max_chars - len(SAMPLE_MARK_MIDDLE) - len(SAMPLE_MARK_TAIL))
+    head_len = int(budget * 0.6)
+    mid_len = int(budget * 0.2)
+    tail_len = budget - head_len - mid_len
+    n = len(text)
+    slack = 300  # Biên độ tối đa khi dịch tới ranh giới câu
+
+    head_end = _snap_end(text, head_len, max(0, head_len - slack))
+    head = text[:head_end].rstrip()
+
+    mid_start_raw = max(head_end, n // 2 - mid_len // 2)
+    mid_start = _snap_start(text, mid_start_raw, min(n, mid_start_raw + slack))
+    mid_end = _snap_end(text, min(n, mid_start + mid_len), mid_start + max(1, mid_len - slack))
+    middle = text[mid_start:mid_end].strip()
+
+    tail_start_raw = max(mid_end, n - tail_len)
+    tail_start = _snap_start(text, tail_start_raw, min(n, tail_start_raw + slack))
+    tail = text[tail_start:].strip()
+
+    sampled = f"{head}{SAMPLE_MARK_MIDDLE}{middle}{SAMPLE_MARK_TAIL}{tail}"
+    return sampled[:max_chars]
+
 
 class DefaultDocumentExtractor(DocumentExtractor):
     """Triển khai DocumentExtractor mặc định hỗ trợ PDF, DOCX, TXT và MD."""

@@ -1,129 +1,332 @@
 {% extends "base.html" %}
+{% from "components/ai_states.html" import ai_empty_state, ai_loading_state, ai_error_box %}
 {% block content %}
-<div class="max-w-6xl w-full mx-auto px-6 sm:px-8 py-8 space-y-6">
-    <!-- Header Bento Bar -->
-    <div class="rpg-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-        <div class="space-y-1">
-            <p class="text-xs text-zinc-400 flex items-center gap-2 flex-wrap">
-                <span class="inline-block w-2 h-2 rounded-full bg-correct shadow-[0_0_8px_#10b981]"></span>
-                <span>Chào buổi tối, <strong class="text-zinc-100">{{ data.user.rpg_class }}</strong></span>
-                <span class="text-zinc-600">·</span>
-                <span>Mục tiêu: <strong class="text-gold">{{ data.user.daily_minutes }} phút/ngày</strong></span>
-                <span class="text-zinc-600">·</span>
-                <span>Nhắc học: <strong class="text-gold">{{ data.user.reminder_time }}</strong></span>
-            </p>
-            <h1 class="font-serif text-3xl font-bold tracking-tight bg-gradient-to-r from-amber-200 via-gold to-amber-400 bg-clip-text text-transparent">
-                Hiệp sĩ {{ data.user.name }}
-            </h1>
+{% set xp_pct = (data.user.xp_percent or 0)|int %}
+{% set streak_pct = ([((data.user.streak or 0) * 14), 100] | min) %}
+{% set wk_max_hp = data.boss.max_hp or 1 %}
+{% set wk_hp = data.boss.hp or 0 %}
+{% set wk_hp_pct = ((wk_hp / wk_max_hp) * 100)|int %}
+{% set ring_c = 138.23 %}
+{% set boss_ring_c = 175.93 %}
+<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-4 sm:py-6 space-y-7">
+    <!-- Top Identity & Thin SVG Progress Rings Telemetry -->
+    <section class="ceramic-card-static p-6 sm:p-7 space-y-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="space-y-1.5">
+                <p class="sb-tag text-stone flex items-center gap-2 flex-wrap">
+                    <span class="inline-block w-2 h-2 rounded-full bg-mint"></span>
+                    <span>SẢNH CHÍNH</span>
+                    <span class="opacity-40">·</span>
+                    <span><span id="dash-greeting">Chào buổi tối</span>, <strong class="text-espresso">{{ data.user.rpg_class }}</strong></span>
+                </p>
+                <h1 class="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-espresso leading-tight">
+                    Hiệp sĩ <span class="text-terracotta">{{ data.user.name }}</span>
+                </h1>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sand border border-espresso/[0.08] sb-tag {% if ai_status and ai_status.active %}text-mint{% else %}text-stone{% endif %}">
+                    <span class="w-1.5 h-1.5 rounded-full {% if ai_status and ai_status.active %}bg-mint{% else %}bg-stone/50{% endif %}"></span>
+                    {% if ai_status and ai_status.active %}AI: {{ ai_status.display }}{% else %}OFFLINE RAG{% endif %}
+                </span>
+                <button type="button" onclick="openSettingsModal('general')" class="btn-ceramic px-3.5 py-1.5 rounded-full sb-tag">
+                    CẤU HÌNH
+                </button>
+            </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            <button onclick="openSettingsModal('general')" class="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-zinc-200 hover:border-gold/50 hover:text-gold transition-all">
-                ⏱️ {{ data.user.daily_minutes }}' · {{ data.user.reminder_time }}
+
+        <!-- 3 Thin SVG Progress Rings (Cobalt XP · Mint Streak · Terracotta Gold) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-espresso/[0.07]">
+            <!-- Ring 1: Level & Cobalt XP -->
+            <div class="flex items-center gap-4 p-4 rounded-2xl bg-sand/65 border border-espresso/[0.06]">
+                <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
+                    <svg class="w-14 h-14 -rotate-90" viewBox="0 0 52 52">
+                        <circle cx="26" cy="26" r="22" fill="none" stroke="rgba(31,26,23,0.08)" stroke-width="2.75"/>
+                        <circle cx="26" cy="26" r="22" fill="none" stroke="#3B6EF6" stroke-width="2.75" stroke-linecap="round"
+                                class="sb-ring-arc"
+                                stroke-dasharray="{{ ring_c }}"
+                                stroke-dashoffset="{{ '%.2f'|format(ring_c * (1 - (xp_pct / 100))) }}"/>
+                    </svg>
+                    <span class="absolute font-mono text-[11px] font-bold text-cobalt"><span class="global-xp-percent-val">{{ xp_pct }}</span>%</span>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p class="sb-tag text-stone">CẤP ĐỘ · XP</p>
+                    <p class="font-mono text-xl font-bold text-espresso leading-tight mt-0.5">
+                        LV.<span id="hdr-level" class="global-level-val text-espresso">{{ data.user.level }}</span>
+                    </p>
+                    <p class="font-mono text-[11px] text-stone mt-0.5 truncate">
+                        <span class="global-cur-xp-val text-espresso">{{ data.user.current_level_xp }}</span>/<span class="global-next-xp-val">{{ data.user.xp_next }}</span> XP
+                    </p>
+                </div>
+            </div>
+
+            <!-- Ring 2: Discipline Streak & Schedule (Mint) -->
+            <button type="button" onclick="openSettingsModal('general')"
+                    class="ceramic-pressable flex items-center gap-4 p-4 rounded-2xl bg-sand/65 border border-espresso/[0.06] hover:border-mint/45 hover:bg-ceramic-elevated text-left group">
+                <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
+                    <svg class="w-14 h-14 -rotate-90" viewBox="0 0 52 52">
+                        <circle cx="26" cy="26" r="22" fill="none" stroke="rgba(31,26,23,0.08)" stroke-width="2.75"/>
+                        <circle cx="26" cy="26" r="22" fill="none" stroke="#2EAE7D" stroke-width="2.75" stroke-linecap="round"
+                                class="sb-ring-arc"
+                                stroke-dasharray="{{ ring_c }}"
+                                stroke-dashoffset="{{ '%.2f'|format(ring_c * (1 - (streak_pct / 100))) }}"/>
+                    </svg>
+                    <span class="absolute font-mono text-xs font-bold text-mint">{{ data.user.streak }}d</span>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p class="sb-tag text-stone">CHUỖI KỶ LUẬT</p>
+                    <p class="font-mono text-xl font-bold text-espresso leading-tight mt-0.5">
+                        {{ data.user.streak }} <span class="text-xs font-sans font-medium text-stone">ngày</span>
+                    </p>
+                    <p class="font-mono text-[11px] text-stone group-hover:text-mint transition-colors mt-0.5 truncate">
+                        {{ data.user.daily_minutes }} phút/ngày · {{ data.user.reminder_time }}
+                    </p>
+                </div>
             </button>
-            <span class="px-3.5 py-1.5 rounded-full bg-xp/15 border border-xp/30 text-purple-200">Cấp <span id="hdr-level" class="global-level-val font-bold text-white">{{ data.user.level }}</span></span>
-            <span class="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-zinc-200">🔥 {{ data.user.streak }} ngày</span>
-            <span class="px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-gold/35 text-gold font-bold">🪙 <span id="hdr-gold" class="global-gold-val">{{ data.user.gold }}</span></span>
-        </div>
-    </div>
 
-    <!-- Hướng dẫn nhanh 3 bước cho người lần đầu vào web -->
-    <div id="quickstart-banner" class="rpg-card rounded-2xl px-5 py-3.5 border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs">
-        <div class="flex flex-wrap items-center gap-3">
-            <span class="px-2.5 py-1 rounded-full bg-gold/15 border border-gold/25 text-gold font-bold">👋 Bắt đầu nhanh</span>
-            <span class="text-zinc-300"><strong class="text-gold">1.</strong> Tải giáo trình PDF/DOCX/TXT</span>
-            <span class="text-zinc-600">→</span>
-            <span class="text-zinc-300"><strong class="text-gold">2.</strong> Ôn Flashcard &amp; Quiz AI</span>
-            <span class="text-zinc-600">→</span>
-            <span class="text-zinc-300"><strong class="text-gold">3.</strong> Hạ Boss &amp; hỏi Gia sư Gauss</span>
-        </div>
-        <div class="flex items-center gap-2">
-            {% if data.user.is_guest %}
-            <a href="/login" class="px-3 py-1 rounded-lg bg-xp/20 border border-xp/40 text-purple-200 font-semibold hover:border-gold/60 transition-colors">🔐 Đăng nhập tài khoản riêng</a>
-            {% endif %}
-            <button onclick="dismissQuickstart()" class="text-zinc-500 hover:text-zinc-200 px-2 transition-colors">Ẩn ✕</button>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-7 space-y-6">
-            <div class="rpg-card rounded-2xl p-6 border-dashed border border-gold/35 bg-gradient-to-br from-amber-500/[0.04] to-transparent flex flex-col sm:flex-row items-start sm:items-center gap-5">
-                <div class="w-14 h-14 rounded-2xl bg-gold/15 border border-gold/30 flex items-center justify-center text-2xl text-gold shrink-0 shadow-[0_0_24px_rgba(245,184,61,0.15)]">⬆️</div>
-                <div class="space-y-2 flex-1 w-full">
-                    <h2 class="font-bold text-lg text-white tracking-tight">Mở vùng đất mới (AI Đọc Giáo Trình)</h2>
-                    <p id="upload-status" class="text-xs text-zinc-400 leading-relaxed">Tải PDF, DOCX, TXT/MD (tối đa 15MB) — AI tự động kiểm tra định dạng, trích xuất nội dung, tạo chương, Quiz KaTeX, Flashcard và Boss riêng (+120 XP · +80 🪙)</p>
-                    <div id="upload-progress-wrap" class="hidden space-y-1">
-                        <div class="h-1.5 bg-black/50 rounded-full overflow-hidden">
-                            <div id="upload-progress-bar" class="h-full bg-gold w-1/4 rounded-full transition-all duration-500"></div>
-                        </div>
-                        <p id="upload-step-text" class="text-[11px] text-gold font-semibold">Bước 1/3: Đang tải file lên Server...</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-3 pt-1">
-                        <input type="file" id="pdf-input" accept=".pdf,.txt,.docx,.md" class="hidden" onchange="uploadSyllabus(this)">
-                        <button id="btn-upload-pdf" onclick="document.getElementById('pdf-input').click()" class="rpg-btn-gold px-5 py-2.5 rounded-xl text-xs cursor-pointer">
-                            📄 Tải giáo trình lên (PDF/DOCX/TXT)
+            <!-- Ring 3: Gold Vault & Quick Mine (Terracotta) -->
+            <div class="flex items-center gap-4 p-4 rounded-2xl bg-sand/65 border border-espresso/[0.06]">
+                <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
+                    <svg class="w-14 h-14 -rotate-90" viewBox="0 0 52 52">
+                        <circle cx="26" cy="26" r="22" fill="none" stroke="rgba(31,26,23,0.08)" stroke-width="2.75"/>
+                        <circle cx="26" cy="26" r="22" fill="none" stroke="#D95D39" stroke-width="2.75" stroke-linecap="round"
+                                class="sb-ring-arc"
+                                stroke-dasharray="{{ ring_c }}"
+                                stroke-dashoffset="{{ '%.2f'|format(ring_c * (1 - ([((data.user.gold or 0) / 2000), 1] | min))) }}"/>
+                    </svg>
+                    <svg class="w-4 h-4 text-terracotta absolute" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="8"/><path stroke-linecap="round" d="M12 8v8m-2-5.2c0-.9.9-1.3 2-1.3s2 .4 2 1.3-.9 1.3-2 1.3-2 .4-2 1.3.9 1.3 2 1.3 2-.4 2-1.3"/>
+                    </svg>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="sb-tag text-stone">KHO VÀNG</p>
+                        <button type="button" onclick="openGoldMineModal()"
+                                class="px-2.5 py-0.5 rounded-full bg-espresso text-[#FFFDF9] hover:bg-terracotta sb-tag transition-colors">
+                            + ĐÀO
                         </button>
-                        <a href="/realm" class="rpg-btn-outline px-4 py-2.5 rounded-xl text-xs">Vào Giải tích 1</a>
                     </div>
-                </div>
-            </div>
-
-            <div class="rpg-card rounded-2xl p-6 space-y-4">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">VÙNG ĐẤT CỦA RIÊNG {{ data.user.name|upper }} ({{ data.realms|length }})</h2>
-                    <a href="/map" class="text-xs font-medium text-gold hover:underline">Xem bản đồ →</a>
-                </div>
-                <div id="realms-container" class="space-y-3">
-                    {% if data.realms|length == 0 %}
-                    <div class="p-6 rounded-xl bg-black/30 border border-dashed border-white/10 text-center space-y-2">
-                        <p class="text-sm font-bold text-white">Chưa có giáo trình nào</p>
-                        <p class="text-xs text-zinc-400">Hãy bấm nút "Tải giáo trình lên" ngay phía trên để AI tạo bài học đầu tiên của bạn!</p>
-                    </div>
-                    {% endif %}
-                    {% for r in data.realms %}
-                    <a href="/realm?id={{ r.id }}" class="group block p-4 rounded-xl bg-white/[0.03] border border-white/[0.07] hover:bg-white/[0.06] hover:border-gold/45 transition-all">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-3.5">
-                                <span class="w-11 h-11 rounded-xl bg-xp/15 border border-xp/25 text-purple-300 font-serif text-lg flex items-center justify-center group-hover:scale-105 transition-transform">{{ r.symbol }}</span>
-                                <div>
-                                    <p class="font-semibold text-white text-sm">
-                                        {{ r.name }} <span class="text-[11px] font-normal text-zinc-400">({{ r.pages }} trang)</span>
-                                        {% if r.was_truncated %}<span class="ml-1 px-1.5 py-0.5 rounded bg-gold/15 text-gold text-[10px]">Phân tích {{ r.analyzed_pages }} trang đầu</span>{% endif %}
-                                    </p>
-                                    <p class="text-xs text-zinc-400">Chương {{ r.chapters_done }}/{{ r.chapters_total }} · Boss kế tiếp: {{ r.next_boss }}</p>
-                                </div>
-                            </div>
-                            <span class="font-mono font-bold text-gold text-sm">{{ r.progress }}%</span>
-                        </div>
-                        <div class="h-1.5 bg-black/40 rounded-full overflow-hidden mt-3">
-                            <div class="h-full bg-gradient-to-r from-amber-500 to-gold rounded-full transition-all" style="width: {{ r.progress }}%"></div>
-                        </div>
-                    </a>
-                    {% endfor %}
+                    <p class="font-mono text-xl font-bold text-espresso leading-tight mt-0.5">
+                        <span id="hdr-gold" class="global-gold-val">{{ data.user.gold }}</span> <span class="text-xs text-stone">XU</span>
+                    </p>
+                    <p class="text-[11px] text-stone mt-0.5 truncate">Mỏ vàng giải nhanh +60 Xu</p>
                 </div>
             </div>
         </div>
+    </section>
 
+    <!-- Centerpiece: Frosted Liquid Glass PDF Upload Studio -->
+    <section id="syllabus-dropzone" class="glass-panel rounded-[28px] p-6 sm:p-8 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-2 sb-tag text-terracotta">
+                <span class="w-2 h-2 rounded-full bg-terracotta"></span>
+                KHUNG NẠP GIÁO TRÌNH AI · TRÍCH XUẤT TỪNG TRANG
+            </span>
+            <div class="flex items-center gap-1.5">
+                <span class="px-2.5 py-0.5 rounded-full bg-ceramic border border-espresso/[0.08] font-mono text-[10px] font-bold text-stone">PDF</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-ceramic border border-espresso/[0.08] font-mono text-[10px] font-bold text-stone">DOCX</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-ceramic border border-espresso/[0.08] font-mono text-[10px] font-bold text-stone">TXT / MD · ≤15MB</span>
+            </div>
+        </div>
+
+        <div id="dropzone-inner" class="rounded-[22px] border border-dashed border-espresso/20 bg-ceramic/90 p-6 sm:p-8 space-y-5 transition-all duration-200 ease-tactile">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                <div class="flex items-start sm:items-center gap-4 flex-1 min-w-0">
+                    <div class="w-14 h-14 rounded-2xl bg-sand border border-espresso/[0.08] flex items-center justify-center text-terracotta shrink-0 shadow-ceramic">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/>
+                        </svg>
+                    </div>
+                    <div class="space-y-1.5 min-w-0">
+                        <h2 class="font-serif text-2xl sm:text-[26px] font-bold text-espresso tracking-tight leading-tight">
+                            Kéo thả hoặc tải giáo trình PDF lên
+                        </h2>
+                        <p id="upload-status" class="text-xs sm:text-[13px] text-stone leading-relaxed max-w-2xl">
+                            AI tự động phân chương, sinh câu hỏi Quiz KaTeX kèm trích dẫn trang gốc, độ tin cậy AI và Boss học phần (<span class="font-mono font-bold text-terracotta">+120 XP · +80 XU</span>).
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <input type="file" id="pdf-input" accept=".pdf,.txt,.docx,.md" class="hidden" onchange="uploadSyllabus(this)">
+                    <button type="button" id="btn-upload-pdf" onclick="document.getElementById('pdf-input').click()" class="btn-primary group px-6 py-3 rounded-full text-xs">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        <span>Tải giáo trình lên</span>
+                    </button>
+                    {% if data.realms|length > 0 %}
+                    <a href="/realm?id={{ data.realms[0].id }}" class="btn-ceramic group px-4 py-3 rounded-full text-xs font-semibold">
+                        <span>Tiếp tục: {{ data.realms[0].name }}</span>
+                        <svg class="w-3.5 h-3.5 transition-transform duration-200 ease-tactile group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- AI State: 3-Step Loading Progress -->
+            {{ ai_loading_state(
+                wrap_id="upload-progress-wrap",
+                s1_id="upload-step-1",
+                s2_id="upload-step-2",
+                s3_id="upload-step-3",
+                bar_id="upload-progress-bar",
+                text_id="upload-step-text",
+                label_1="01. ĐỌC TRANG",
+                label_2="02. PHÂN TÍCH AI",
+                label_3="03. KIỂM DUYỆT"
+            ) }}
+
+            <!-- AI State: Actionable Error Card -->
+            {{ ai_error_box(
+                box_id="upload-error-box",
+                title_id="upload-error-title",
+                msg_id="upload-error-msg",
+                retry_onclick="document.getElementById('pdf-input').click()"
+            ) }}
+        </div>
+    </section>
+
+    <!-- Quiet Dismissible Quickstart Guide -->
+    <div id="quickstart-banner" class="glass-panel rounded-2xl px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3.5 text-espresso">
+            <span class="px-2.5 py-0.5 rounded-full bg-espresso text-[#FFFDF9] sb-tag">LỘ TRÌNH</span>
+            <span><strong class="font-mono text-terracotta">01.</strong> Tải PDF/DOCX/TXT</span>
+            <span class="text-stone/40">→</span>
+            <span><strong class="font-mono text-cobalt">02.</strong> Ôn Quiz có trích dẫn trang</span>
+            <span class="text-stone/40">→</span>
+            <span><strong class="font-mono text-mint">03.</strong> Hạ Boss &amp; hỏi Gia sư Gauss</span>
+        </div>
+        <div class="flex items-center gap-2.5">
+            {% if data.user.is_guest %}
+            <a href="/login" class="btn-ceramic px-3 py-1 rounded-full text-xs font-semibold">Đăng nhập tài khoản riêng</a>
+            {% endif %}
+            <button type="button" onclick="dismissQuickstart()" class="sb-tag text-stone hover:text-espresso px-1.5 py-0.5 transition-colors">ẨN ✕</button>
+        </div>
+    </div>
+
+    <!-- Clean 2-Column Workspace (7 / 5): Syllabus Registry + Boss Ring & Daily Quests -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        <!-- Left Column (7/12): Clean Matte Ceramic Syllabus Registry -->
+        <section class="lg:col-span-7 ceramic-card-static p-6 sm:p-7 space-y-5">
+            <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-4">
+                <div>
+                    <p class="sb-tag text-stone">DANH SÁCH GIÁO TRÌNH</p>
+                    <h2 class="font-serif text-2xl font-bold text-espresso mt-0.5">
+                        Học phần của {{ data.user.name }} <span class="font-mono text-sm text-terracotta">({{ data.realms|length }})</span>
+                    </h2>
+                </div>
+                <a href="/map" class="group inline-flex items-center gap-1.5 sb-tag text-stone hover:text-espresso transition-colors">
+                    <span>XEM BẢN ĐỒ</span>
+                    <svg class="w-3.5 h-3.5 transition-transform duration-200 ease-tactile group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+                </a>
+            </div>
+
+            <div id="realms-container" class="space-y-3">
+                {% if data.realms|length == 0 %}
+                    {{ ai_empty_state(
+                        title="Chưa có giáo trình nào trong cơ sở dữ liệu",
+                        desc="Kéo thả hoặc bấm 'Tải giáo trình lên' ở khung kính mờ phía trên để AI khởi tạo học phần đầu tiên.",
+                        cta_href="",
+                        cta_label=""
+                    ) }}
+                {% endif %}
+                {% for r in data.realms %}
+                {% set r_pct = (r.progress or 0)|int %}
+                {% set r_stroke = '#2EAE7D' if r_pct >= 80 else ('#3B6EF6' if r_pct >= 30 else '#E86A4A') %}
+                <a href="/realm?id={{ r.id }}"
+                   class="ceramic-card group flex items-center justify-between gap-4 p-4 sm:p-4.5 rounded-2xl bg-sand/45 hover:bg-ceramic-elevated">
+                    <div class="flex items-center gap-4 min-w-0 flex-1">
+                        <!-- Thin SVG Circular Progress Ring -->
+                        <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+                            <svg class="w-12 h-12 -rotate-90" viewBox="0 0 44 44">
+                                <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(31,26,23,0.08)" stroke-width="2.5"/>
+                                <circle cx="22" cy="22" r="18" fill="none" stroke="{{ r_stroke }}" stroke-width="2.5" stroke-linecap="round"
+                                        class="sb-ring-arc"
+                                        stroke-dasharray="113.1"
+                                        stroke-dashoffset="{{ '%.2f'|format(113.1 * (1 - (r_pct / 100))) }}"/>
+                            </svg>
+                            <span class="absolute font-serif text-sm font-bold text-espresso">{{ r.symbol }}</span>
+                        </div>
+
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <p class="font-semibold text-espresso text-sm sm:text-[15px] truncate group-hover:text-terracotta transition-colors">{{ r.name }}</p>
+                                <span class="font-mono text-[11px] text-stone">({{ r.pages }}p)</span>
+                                {% if r.was_truncated %}
+                                <span class="px-2 py-0.5 rounded-full bg-terracotta/12 border border-terracotta/30 font-mono text-[10px] text-gold">PARTIAL {{ r.analyzed_pages }}/{{ r.pages }}P</span>
+                                {% endif %}
+                            </div>
+                            <p class="text-xs text-stone mt-1 truncate">
+                                Chương <strong class="font-mono text-espresso">{{ r.chapters_done }}/{{ r.chapters_total }}</strong> · Boss kế tiếp: <span class="text-espresso font-medium">{{ r.next_boss }}</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span class="font-mono font-bold text-sm" style="color: {{ r_stroke }}">{{ r_pct }}%</span>
+                        <span class="w-8 h-8 rounded-full bg-ceramic border border-espresso/10 group-hover:border-terracotta/40 group-hover:bg-espresso group-hover:text-[#FFFDF9] text-stone flex items-center justify-center transition-colors">
+                            <svg class="w-3.5 h-3.5 transition-transform duration-200 ease-tactile group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/>
+                            </svg>
+                        </span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Right Column (5/12): Harmonized Ceramic Boss Spotlight (Thin SVG HP Ring) + Daily Quests -->
         <div class="lg:col-span-5 space-y-6">
-            <div class="rounded-2xl p-6 bg-gradient-to-br from-rose-950/60 via-[#181822]/90 to-[#181822] backdrop-blur-xl border border-hp/35 shadow-[0_12px_36px_-10px_rgba(244,63,94,0.35)] space-y-3">
-                <div class="flex justify-between items-center">
-                    <span class="px-2.5 py-0.5 rounded-full bg-hp/15 border border-hp/30 text-[10px] font-bold uppercase tracking-wider text-hp">BOSS TUẦN · X2 XP</span>
-                    <span class="text-xs font-mono text-rose-300">HP {{ data.boss.hp }}/{{ data.boss.max_hp }}</span>
+            <!-- Weekly Boss Matte Ceramic Card with Thin Coral SVG HP Ring -->
+            <section class="ceramic-card p-6 space-y-5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-coral/12 border border-coral/30 sb-tag text-coral">
+                        <span class="w-1.5 h-1.5 rounded-full bg-coral"></span>
+                        BOSS TUẦN · X2 XP
+                    </span>
+                    <span class="font-mono text-xs text-stone">HP <strong class="text-coral">{{ wk_hp }}</strong>/{{ data.boss.max_hp or 0 }}</span>
                 </div>
-                <h2 class="font-serif text-2xl font-bold text-white">{{ data.boss.name }}</h2>
-                <p class="text-xs text-zinc-300 leading-relaxed">Điểm yếu: {{ data.boss.weakness }}</p>
-                <div class="flex gap-3 pt-2">
-                    <a href="/boss" class="inline-block rpg-btn-gold px-5 py-2.5 rounded-xl text-xs">Vào trận (Pha 1)</a>
-                    <a href="/boss-phase2" class="inline-block rpg-btn-outline px-4 py-2.5 rounded-xl text-xs">Pha 2: Nổi giận</a>
-                </div>
-            </div>
 
-            <div class="rpg-card rounded-2xl p-6 space-y-3.5">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">NHIỆM VỤ HÔM NAY</h2>
-                    <a href="/quests" class="text-xs font-semibold text-gold hover:underline">Mở Bảng nhiệm vụ →</a>
+                <div class="flex items-center gap-4">
+                    <!-- Thin Coral SVG Circular HP Gauge -->
+                    <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
+                        <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                            <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(31,26,23,0.08)" stroke-width="3"/>
+                            <circle cx="32" cy="32" r="28" fill="none" stroke="#E86A4A" stroke-width="3" stroke-linecap="round"
+                                    class="sb-ring-arc"
+                                    stroke-dasharray="{{ boss_ring_c }}"
+                                    stroke-dashoffset="{{ '%.2f'|format(boss_ring_c * (1 - (wk_hp_pct / 100))) }}"/>
+                        </svg>
+                        <span class="absolute font-mono text-xs font-bold text-coral">{{ wk_hp_pct }}%</span>
+                    </div>
+
+                    <div class="min-w-0 flex-1 space-y-1">
+                        <h2 class="font-serif text-2xl font-bold text-espresso leading-tight truncate">{{ data.boss.name or 'Chưa mở khóa Boss' }}</h2>
+                        <p class="text-xs text-stone leading-relaxed">
+                            <span class="sb-tag text-terracotta">ĐIỂM YẾU:</span> {{ data.boss.weakness or 'Tải giáo trình lên để kích hoạt Boss học phần' }}
+                        </p>
+                    </div>
                 </div>
-                <div id="dash-quests-box" class="space-y-2.5 text-xs"></div>
-            </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <a href="/boss" class="btn-primary py-2.5 px-3 rounded-full text-xs">Vào trận (Pha 1)</a>
+                    <a href="/boss-phase2" class="btn-ceramic py-2.5 px-3 rounded-full text-xs font-semibold">Pha 2: Nổi giận</a>
+                </div>
+            </section>
+
+            <!-- Active Daily Quests Matte Ceramic Card -->
+            <section class="ceramic-card-static p-6 space-y-4">
+                <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3.5">
+                    <div>
+                        <p class="sb-tag text-stone">NHIỆM VỤ NGÀY</p>
+                        <h2 class="font-serif text-xl font-bold text-espresso mt-0.5">Nhiệm vụ hôm nay</h2>
+                    </div>
+                    <a href="/quests" class="group inline-flex items-center gap-1 sb-tag text-stone hover:text-espresso transition-colors">
+                        <span>BẢNG ĐẦY ĐỦ</span>
+                        <svg class="w-3.5 h-3.5 transition-transform duration-200 ease-tactile group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+                    </a>
+                </div>
+                <div id="dash-quests-box" class="divide-y divide-espresso/[0.08] text-xs"></div>
+            </section>
         </div>
     </div>
 </div>
@@ -133,35 +336,60 @@ let DASH_QUESTS = {{ data.quests | tojson }};
 
 function renderDashQuests() {
     const box = document.getElementById('dash-quests-box');
+    if (!box) return;
     box.textContent = '';
     DASH_QUESTS.forEach(q => {
         const row = document.createElement('div');
-        row.className = 'flex items-center justify-between py-2 border-b border-white/5 last:border-none gap-2';
+        row.className = 'flex items-center justify-between py-3 first:pt-0 last:pb-0 gap-3';
+
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'min-w-0 flex-1';
 
         const titleSpan = document.createElement('span');
-        titleSpan.className = q.done ? 'text-correct font-semibold' : 'text-slate-300';
-        titleSpan.textContent = `${q.done ? '✓' : '○'} ${q.title} (${q.progress}/${q.target})`;
-        row.appendChild(titleSpan);
+        titleSpan.className = q.done ? 'text-mint font-semibold' : 'text-espresso font-medium';
+        titleSpan.textContent = `${q.done ? '✓' : '○'} ${q.title} `;
+
+        const progSpan = document.createElement('span');
+        progSpan.className = 'font-mono text-[11px] text-stone';
+        progSpan.textContent = `[${q.progress}/${q.target}]`;
+
+        titleWrap.appendChild(titleSpan);
+        titleWrap.appendChild(progSpan);
+        row.appendChild(titleWrap);
 
         if (q.claimed) {
             const sp = document.createElement('span');
-            sp.className = 'text-slate-500 font-semibold shrink-0';
-            sp.textContent = 'Đã nhận';
+            sp.className = 'sb-tag text-stone shrink-0';
+            sp.textContent = 'ĐÃ NHẬN';
             row.appendChild(sp);
         } else if (q.done) {
             const btn = document.createElement('button');
-            btn.className = 'px-2.5 py-1 rounded-lg bg-gold text-night font-bold text-[11px] shrink-0';
-            btn.textContent = `Nhận +${q.reward} ${q.reward_type === 'gold' ? '🪙' : 'XP'}`;
-            btn.onclick = () => claimQuest(q.id);
+            btn.type = 'button';
+            btn.className = 'btn-primary px-3 py-1 rounded-full font-mono text-[11px] shrink-0';
+            btn.textContent = `+${q.reward} ${q.reward_type === 'gold' ? 'XU' : 'XP'}`;
+            btn.onclick = () => claimQuest(q.id, btn);
             row.appendChild(btn);
         } else {
             const sp = document.createElement('span');
-            sp.className = 'text-slate-400 text-[11px] shrink-0';
-            sp.textContent = 'Đang làm';
+            sp.className = 'px-2.5 py-0.5 rounded-full bg-sand sb-tag text-stone shrink-0';
+            sp.textContent = 'ĐANG LÀM';
             row.appendChild(sp);
         }
         box.appendChild(row);
     });
+}
+
+function setUploadStepState(step) {
+    const s1 = document.getElementById('upload-step-1');
+    const s2 = document.getElementById('upload-step-2');
+    const s3 = document.getElementById('upload-step-3');
+    const activeCls = 'px-2.5 py-1.5 rounded-xl bg-cobalt/12 border border-cobalt/45 text-cobalt font-bold truncate';
+    const doneCls = 'px-2.5 py-1.5 rounded-xl bg-mint/15 border border-mint/45 text-mint font-bold truncate';
+    const idleCls = 'px-2.5 py-1.5 rounded-xl bg-ceramic border border-espresso/10 text-stone truncate';
+    if (!s1 || !s2 || !s3) return;
+    s1.className = step > 1 ? doneCls : (step === 1 ? activeCls : idleCls);
+    s2.className = step > 2 ? doneCls : (step === 2 ? activeCls : idleCls);
+    s3.className = step >= 3 ? doneCls : idleCls;
 }
 
 async function uploadSyllabus(input) {
@@ -171,71 +399,118 @@ async function uploadSyllabus(input) {
     const progWrap = document.getElementById('upload-progress-wrap');
     const progBar = document.getElementById('upload-progress-bar');
     const stepTxt = document.getElementById('upload-step-text');
+    const errBox = document.getElementById('upload-error-box');
+    const errMsg = document.getElementById('upload-error-msg');
     const uploadBtn = document.getElementById('btn-upload-pdf');
 
     uploadBtn.disabled = true;
+    if (errBox) errBox.classList.add('hidden');
     progWrap.classList.remove('hidden');
+    setUploadStepState(1);
     progBar.style.width = '30%';
-    stepTxt.textContent = `Bước 1/3: Đang kiểm tra định dạng & trích xuất văn bản từ "${file.name}"...`;
-    status.textContent = 'Hệ thống đang xử lý tài liệu (tối đa 15MB, tự phát hiện PDF scan)...';
-    status.className = 'text-xs text-gold font-semibold';
+    stepTxt.textContent = `Bước 1/3: Đang đọc từng trang & trích xuất văn bản từ "${file.name}"...`;
+    status.textContent = 'Hệ thống đang xử lý tài liệu (tối đa 15MB, tự kiểm tra PDF scan)...';
+    status.className = 'text-xs sm:text-[13px] text-cobalt font-semibold';
 
     const t1 = setTimeout(() => {
+        setUploadStepState(2);
         progBar.style.width = '72%';
-        stepTxt.textContent = 'Bước 2/3: AI đang tóm tắt, tạo Quiz KaTeX, Flashcard và kiểm duyệt Pydantic...';
-    }, 900);
+        stepTxt.textContent = 'Bước 2/3: AI đang phân chương, sinh Quiz KaTeX & chấm điểm tin cậy...';
+    }, 850);
 
     const formData = new FormData();
     formData.append('file', file);
 
     try {
-        const res = await fetch('/api/upload-pdf', { method: 'POST', body: formData });
+        const r = await safeApiFetch('/api/upload-pdf', {method: 'POST', body: formData});
         clearTimeout(t1);
-        const json = await res.json();
-        if (json.ok) {
+
+        if (r.ok && r.data && r.data.realm) {
+            setUploadStepState(3);
             progBar.style.width = '100%';
-            stepTxt.textContent = 'Bước 3/3: Hoàn tất! Đang mở Vùng đất mới...';
-            showToast(json.message);
-            setTimeout(() => { window.location.href = '/realm?id=' + json.realm.id; }, 850);
+            stepTxt.textContent = 'Bước 3/3: Hoàn tất kiểm duyệt! Đang mở Vùng đất mới...';
+            showToast(r.data.message || 'Tạo học phần thành công!', 'success');
+            setTimeout(() => { window.location.href = '/realm?id=' + encodeURIComponent(r.data.realm.id); }, 800);
         } else {
             progWrap.classList.add('hidden');
-            status.textContent = json.message || '⚠️ Không thể phân tích tài liệu này!';
-            status.className = 'text-xs text-hp font-bold';
-            showToast(json.message || 'Lỗi tải tài liệu!');
+            const msg = r.error || 'Không thể phân tích tài liệu này.';
+            if (errMsg) errMsg.textContent = msg;
+            if (errBox) errBox.classList.remove('hidden');
+            status.textContent = 'Tải giáo trình chưa thành công — xem hướng dẫn xử lý bên dưới.';
+            status.className = 'text-xs sm:text-[13px] text-coral font-semibold';
+            showToast(msg, 'error');
             input.value = '';
             uploadBtn.disabled = false;
         }
-    } catch (e) {
+    } catch (err) {
         clearTimeout(t1);
         progWrap.classList.add('hidden');
-        status.textContent = '⚠️ Lỗi kết nối khi tải file lên!';
-        status.className = 'text-xs text-hp font-bold';
-        showToast('Lỗi khi tải file lên!');
+        const msg = 'Lỗi kết nối khi tải giáo trình lên máy chủ.';
+        if (errMsg) errMsg.textContent = msg;
+        if (errBox) errBox.classList.remove('hidden');
+        showToast(msg, 'error');
+        input.value = '';
         uploadBtn.disabled = false;
     }
 }
 
-async function claimQuest(id) {
-    const res = await fetch('/api/quests/claim', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({id})
+(function initDropzone() {
+    const zone = document.getElementById('syllabus-dropzone');
+    const inner = document.getElementById('dropzone-inner');
+    const fileInput = document.getElementById('pdf-input');
+    if (!zone || !inner || !fileInput) return;
+
+    ['dragenter', 'dragover'].forEach(evt => {
+        zone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            inner.classList.add('border-terracotta', 'bg-ceramic-elevated');
+        });
     });
-    const json = await res.json();
-    showToast(json.message);
-    if (json.ok) {
-        if (json.quests) DASH_QUESTS = json.quests;
-        if (localStorage.getItem('studyboss_hide_guide') === '1') {
-    const gb = document.getElementById('quickstart-banner');
-    if (gb) gb.classList.add('hidden');
-}
-function dismissQuickstart() {
-    localStorage.setItem('studyboss_hide_guide', '1');
-    const gb = document.getElementById('quickstart-banner');
-    if (gb) gb.classList.add('hidden');
-}
-renderDashQuests();
-        updateGlobalUserStats(json.user);
+    ['dragleave', 'drop'].forEach(evt => {
+        zone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            inner.classList.remove('border-terracotta', 'bg-ceramic-elevated');
+        });
+    });
+    zone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (!files || !files.length) return;
+        const dt = new DataTransfer();
+        dt.items.add(files[0]);
+        fileInput.files = dt.files;
+        uploadSyllabus(fileInput);
+    });
+})();
+
+(function setTimeGreeting() {
+    const el = document.getElementById('dash-greeting');
+    if (!el) return;
+    const h = new Date().getHours();
+    el.textContent = (h >= 5 && h < 12) ? 'Chào buổi sáng' : (h >= 12 && h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối');
+})();
+
+let questClaimBusy = false;
+async function claimQuest(id, btnEl) {
+    if (questClaimBusy) return;
+    questClaimBusy = true;
+    if (btnEl) btnEl.disabled = true;
+    try {
+        const r = await safeApiFetch('/api/quests/claim', {method: 'POST', json: {id}});
+        showToast((r.data && r.data.message) || r.error || 'Đã xử lý nhiệm vụ!', r.ok ? 'success' : 'error');
+        if (r.ok && r.data) {
+            if (r.data.quests) DASH_QUESTS = r.data.quests;
+            renderDashQuests();
+            updateGlobalUserStats(r.data.user);
+        } else if (btnEl) {
+            btnEl.disabled = false;
+        }
+    } catch (err) {
+        if (btnEl) btnEl.disabled = false;
+        showToast('Lỗi kết nối khi nhận thưởng nhiệm vụ!', 'error');
+    } finally {
+        questClaimBusy = false;
     }
 }
 

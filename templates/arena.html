@@ -1,116 +1,145 @@
 {% extends "base.html" %}
+{% from "components/ai_states.html" import ai_error_box %}
 {% block content %}
-<div class="max-w-6xl w-full mx-auto px-8 py-7 space-y-6">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <p class="text-xs text-slate-400">Nhóm: K67 Giải tích · {{ data.leaderboard|length }} thành viên trong SQLite Database</p>
-            <h1 class="font-serif text-4xl font-bold text-white">Đấu trường bạn bè</h1>
+<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-4 sm:py-6 space-y-7">
+    <!-- Top Frosted Liquid Glass Header -->
+    <section class="glass-panel rounded-3xl p-6 sm:p-7 flex flex-wrap items-start justify-between gap-4">
+        <div class="space-y-1.5">
+            <p class="sb-tag text-terracotta flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-terracotta"></span>
+                <span>ĐẤU TRƯỜNG 1V1 &amp; XẾP HẠNG · {{ data.leaderboard|length }} HỒ SƠ</span>
+            </p>
+            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-espresso tracking-tight">Đấu trường &amp; Xếp hạng</h1>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs">
-            <button onclick="switchLbPeriod('week')" id="lb-tab-week" class="px-3.5 py-1.5 rounded-full bg-gold/20 text-gold font-bold border border-gold/40">Tuần này</button>
-            <button onclick="switchLbPeriod('month')" id="lb-tab-month" class="px-3.5 py-1.5 rounded-full text-slate-400 hover:text-white">Tháng</button>
-            <button onclick="switchLbPeriod('all')" id="lb-tab-all" class="px-3.5 py-1.5 rounded-full text-slate-400 hover:text-white">Mọi lúc</button>
-            <button onclick="openAccountModal()" class="ml-2 rpg-btn-outline px-3.5 py-1.5 rounded-full font-bold text-gold">
-                👥 Đổi tài khoản ({{ data.user.name }})
+            <button type="button" onclick="switchLbPeriod('week')" id="lb-tab-week" class="px-3.5 py-1.5 rounded-full bg-espresso text-[#FFFDF9] font-bold border border-espresso shadow-ceramic">Tuần này</button>
+            <button type="button" onclick="switchLbPeriod('month')" id="lb-tab-month" class="px-3.5 py-1.5 rounded-full bg-ceramic border border-espresso/10 text-stone hover:text-espresso">Tháng</button>
+            <button type="button" onclick="switchLbPeriod('all')" id="lb-tab-all" class="px-3.5 py-1.5 rounded-full bg-ceramic border border-espresso/10 text-stone hover:text-espresso">Mọi lúc</button>
+            <button type="button" onclick="openAccountModal()" class="btn-ceramic px-4 py-1.5 rounded-full font-semibold">
+                Đổi tài khoản ({{ data.user.name }})
             </button>
         </div>
-    </div>
+    </section>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-7 rpg-card rounded-2xl p-6 space-y-6">
-            {% set top1 = data.leaderboard[0] if data.leaderboard|length > 0 else data.user %}
-            {% set top2 = data.leaderboard[1] if data.leaderboard|length > 1 else data.user %}
-            {% set top3 = data.leaderboard[2] if data.leaderboard|length > 2 else data.user %}
-
-            <div class="grid grid-cols-3 gap-4 items-end text-center pt-4">
-                <div data-switch-acc="{{ top2.id }}" class="flex flex-col items-center cursor-pointer group" title="Bấm để chuyển tài khoản">
-                    <div class="w-14 h-14 rounded-full bg-slate-300 text-night font-bold text-xl flex items-center justify-center mb-2 group-hover:scale-110 transition-transform {{ top2.frame_id }}">{{ top2.avatar_icon }}</div>
-                    <p class="text-xs font-bold text-white">{{ top2.name }} {% if top2.id == data.user.id %}<span class="text-gold">(bạn)</span>{% endif %}</p>
-                    <p class="text-[11px] text-slate-400"><span class="xp-val" data-base="{{ top2.total_xp }}">{{ top2.total_xp }}</span> XP</p>
-                    <div class="w-full h-20 rounded-t-xl bg-card flex items-center justify-center font-serif text-2xl text-slate-300 mt-2">2</div>
-                </div>
-
-                <div data-switch-acc="{{ top1.id }}" class="flex flex-col items-center cursor-pointer group" title="Bấm để chuyển tài khoản">
-                    <div class="w-16 h-16 rounded-full bg-gold text-night font-bold text-2xl flex items-center justify-center shadow-gold-glow mb-2 group-hover:scale-110 transition-transform {{ top1.frame_id }}">{{ top1.avatar_icon }}</div>
-                    <p class="text-xs font-bold text-gold">{{ top1.name }} {% if top1.id == data.user.id %}(bạn){% endif %}</p>
-                    <p class="text-[11px] text-amber-200 font-bold"><span class="xp-val" data-base="{{ top1.total_xp }}">{{ top1.total_xp }}</span> XP</p>
-                    <div class="w-full h-28 rounded-t-xl bg-gold/20 border-t-2 border-gold flex items-center justify-center font-serif text-3xl text-gold mt-2">1</div>
-                </div>
-
-                <div data-switch-acc="{{ top3.id }}" class="flex flex-col items-center cursor-pointer group" title="Bấm để chuyển tài khoản">
-                    <div class="w-14 h-14 rounded-full bg-amber-600 text-white font-bold text-xl flex items-center justify-center mb-2 group-hover:scale-110 transition-transform {{ top3.frame_id }}">{{ top3.avatar_icon }}</div>
-                    <p class="text-xs font-bold text-white">{{ top3.name }} {% if top3.id == data.user.id %}<span class="text-gold">(bạn)</span>{% endif %}</p>
-                    <p class="text-[11px] text-slate-400"><span class="xp-val" data-base="{{ top3.total_xp }}">{{ top3.total_xp }}</span> XP</p>
-                    <div class="w-full h-16 rounded-t-xl bg-card flex items-center justify-center font-serif text-2xl text-amber-400 mt-2">3</div>
-                </div>
+    <!-- Asymmetric 7 / 5 Bento Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        <!-- Left (7/12): Sculpted Ceramic Podium + Standings -->
+        <section class="lg:col-span-7 ceramic-card rounded-3xl overflow-hidden">
+            <div class="px-6 py-4 bg-sand/65 border-b border-espresso/[0.08] flex items-center justify-between">
+                <span class="sb-tag text-espresso">BẢNG VÀNG HỌC THUẬT</span>
+                <span class="sb-tag text-stone">SQLITE WAL SYNC</span>
             </div>
 
-            <div id="lb-rows" class="space-y-2 text-xs"></div>
-        </div>
+            <div class="p-6 space-y-6">
+                {% set top1 = data.leaderboard[0] if data.leaderboard|length > 0 else data.user %}
+                {% set top2 = data.leaderboard[1] if data.leaderboard|length > 1 else data.user %}
+                {% set top3 = data.leaderboard[2] if data.leaderboard|length > 2 else data.user %}
 
-        <div class="lg:col-span-5 rpg-card rounded-2xl p-6 space-y-5 flex flex-col justify-between">
-            <div class="space-y-4">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">THÁCH ĐẤU 1V1 · 5 PHÚT · CÙNG MỘT BOSS</h2>
-                    <span id="duel-timer" class="px-2.5 py-0.5 rounded-full bg-hp/20 text-rose-300 font-mono text-xs font-bold">⏱ 05:00</span>
+                <div id="lb-podium" class="grid grid-cols-3 gap-3.5 items-end text-center pt-2">
+                    <div data-switch-acc="{{ top2.id }}" class="flex flex-col items-center cursor-pointer group">
+                        <div class="w-12 h-12 rounded-2xl bg-ceramic-elevated border border-espresso/15 text-espresso font-bold text-lg flex items-center justify-center mb-2 shadow-ceramic {{ top2.frame_id }}">{{ top2.avatar_icon }}</div>
+                        <p class="text-xs font-bold text-espresso truncate max-w-full">{{ top2.name }} {% if top2.id == data.user.id %}<span class="text-terracotta">(bạn)</span>{% endif %}</p>
+                        <p class="font-mono text-[11px] text-stone">{{ top2.total_xp }} XP</p>
+                        <div class="w-full h-16 rounded-t-2xl bg-sand/80 border border-espresso/10 border-t-2 border-t-espresso/30 flex items-center justify-center font-mono font-bold text-xl text-espresso/80 mt-2">#02</div>
+                    </div>
+
+                    <div data-switch-acc="{{ top1.id }}" class="flex flex-col items-center cursor-pointer group">
+                        <div class="w-14 h-14 rounded-2xl bg-espresso text-[#FFFDF9] border-2 border-terracotta font-bold text-xl flex items-center justify-center shadow-glass mb-2 {{ top1.frame_id }}">{{ top1.avatar_icon }}</div>
+                        <p class="text-xs font-bold text-terracotta truncate max-w-full">{{ top1.name }} {% if top1.id == data.user.id %}(bạn){% endif %}</p>
+                        <p class="font-mono text-[11px] text-espresso font-bold">{{ top1.total_xp }} XP</p>
+                        <div class="w-full h-24 rounded-t-2xl bg-terracotta/12 border border-terracotta/35 border-t-2 border-t-terracotta flex items-center justify-center font-mono font-bold text-2xl text-terracotta mt-2">#01</div>
+                    </div>
+
+                    <div data-switch-acc="{{ top3.id }}" class="flex flex-col items-center cursor-pointer group">
+                        <div class="w-12 h-12 rounded-2xl bg-ceramic-elevated border border-terracotta/35 text-gold font-bold text-lg flex items-center justify-center mb-2 shadow-ceramic {{ top3.frame_id }}">{{ top3.avatar_icon }}</div>
+                        <p class="text-xs font-bold text-espresso truncate max-w-full">{{ top3.name }} {% if top3.id == data.user.id %}<span class="text-terracotta">(bạn)</span>{% endif %}</p>
+                        <p class="font-mono text-[11px] text-stone">{{ top3.total_xp }} XP</p>
+                        <div class="w-full h-12 rounded-t-2xl bg-sand/80 border border-espresso/10 border-t-2 border-t-terracotta/50 flex items-center justify-center font-mono font-bold text-lg text-gold mt-2">#03</div>
+                    </div>
+                </div>
+
+                <div id="lb-rows" class="space-y-2.5 text-xs"></div>
+            </div>
+        </section>
+
+        <!-- Right (5/12): 1v1 Live Duel Ceramic Console -->
+        <aside class="lg:col-span-5 ceramic-card rounded-3xl overflow-hidden flex flex-col justify-between">
+            <div>
+                <div class="px-6 py-4 bg-sand/65 border-b border-espresso/[0.08] flex items-center justify-between">
+                    <h2 class="sb-tag text-coral">THÁCH ĐẤU 1V1 · 3 HIỆP</h2>
+                    <span id="duel-timer" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-coral/12 border border-coral/35 text-coral font-mono text-xs font-bold">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
+                        <span id="duel-timer-val">05:00</span>
+                    </span>
                 </div>
 
                 {% set default_opp = data.leaderboard[1] if (data.leaderboard|length > 1 and data.leaderboard[0].id == data.user.id) else data.leaderboard[0] %}
-                <div class="grid grid-cols-3 items-center text-center py-2">
-                    <div class="space-y-1.5">
-                        <div class="w-16 h-16 rounded-full bg-gold text-night font-bold text-2xl flex items-center justify-center mx-auto shadow-gold-glow {{ data.user.frame_id }}">{{ data.user.avatar }}</div>
-                        <p class="font-bold text-sm text-white">{{ data.user.name }}</p>
-                        <div class="w-24 h-2 bg-night rounded-full mx-auto overflow-hidden border border-white/10">
-                            <div id="my-dmg-bar" class="h-full bg-correct w-full transition-all duration-300"></div>
+                <div class="p-6 space-y-5">
+                    <!-- VS Combatant Strip -->
+                    <div class="grid grid-cols-3 items-center text-center p-4 rounded-2xl bg-sand/70 border border-espresso/[0.08]">
+                        <div class="space-y-1.5">
+                            <div class="w-14 h-14 rounded-2xl bg-espresso text-[#FFFDF9] font-bold text-xl flex items-center justify-center mx-auto shadow-ceramic {{ data.user.frame_id }}">{{ data.user.avatar }}</div>
+                            <p class="font-bold text-xs text-espresso truncate">{{ data.user.name }}</p>
+                            <div class="w-20 h-1.5 rounded-full bg-espresso/10 mx-auto overflow-hidden">
+                                <div id="my-dmg-bar" class="h-full bg-mint rounded-full w-full transition-all duration-300"></div>
+                            </div>
+                            <p id="duel-my-dmg" class="text-[11px] font-mono text-mint font-bold">0 DMG</p>
                         </div>
-                        <p id="duel-my-dmg" class="text-[11px] font-mono text-correct font-bold">0 sát thương</p>
-                    </div>
 
-                    <div class="flex flex-col items-center">
-                        <span class="font-serif text-3xl font-bold text-gold drop-shadow-[0_0_12px_rgba(245,197,66,0.6)]">VS</span>
-                        <span id="duel-round-badge" class="text-[10px] text-slate-400 mt-1">Đua sát thương</span>
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <div id="opp-avatar" class="w-16 h-16 rounded-full bg-xp text-white font-bold text-2xl flex items-center justify-center mx-auto shadow-xp-glow">{{ default_opp.avatar_icon }}</div>
-                        <p id="opp-name" class="font-bold text-sm text-white">{{ default_opp.name }}</p>
-                        <div class="w-24 h-2 bg-night rounded-full mx-auto overflow-hidden border border-white/10">
-                            <div id="opp-dmg-bar" class="h-full bg-correct w-full transition-all duration-300"></div>
+                        <div class="flex flex-col items-center">
+                            <span class="font-serif text-2xl font-bold text-terracotta">VS</span>
+                            <span id="duel-round-badge" class="px-2 py-0.5 rounded-full bg-ceramic border border-espresso/10 sb-tag text-stone mt-1">READY</span>
                         </div>
-                        <p id="duel-opp-dmg" class="text-[11px] font-mono text-rose-300 font-bold">0 sát thương</p>
-                    </div>
-                </div>
 
-                <div class="p-4 rounded-xl bg-night/80 border border-white/10 space-y-2 text-xs">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-white">Boss: <span id="duel-boss-label" class="text-gold">Rồng Đạo Hàm</span></span>
-                        <select id="duel-boss-select" onchange="document.getElementById('duel-boss-label').textContent = this.value"
-                                class="bg-card border border-white/15 rounded-lg px-2 py-1 text-[11px] text-gold focus:outline-none">
-                            <option value="Rồng Đạo Hàm">🐉 Rồng Đạo Hàm</option>
-                            <option value="Hydra Tích Phân">🐍 Hydra Tích Phân</option>
-                            <option value="Golem Phân Phối">🗿 Golem Phân Phối</option>
-                        </select>
+                        <div class="space-y-1.5">
+                            <div id="opp-avatar" class="w-14 h-14 rounded-2xl bg-ceramic-elevated border border-coral/45 text-espresso font-bold text-xl flex items-center justify-center mx-auto shadow-ceramic">{{ default_opp.avatar_icon }}</div>
+                            <p id="opp-name" class="font-bold text-xs text-espresso truncate">{{ default_opp.name }}</p>
+                            <div class="w-20 h-1.5 rounded-full bg-espresso/10 mx-auto overflow-hidden">
+                                <div id="opp-dmg-bar" class="h-full bg-coral rounded-full w-full transition-all duration-300"></div>
+                            </div>
+                            <p id="duel-opp-dmg" class="text-[11px] font-mono text-coral font-bold">0 DMG</p>
+                        </div>
                     </div>
-                    <p id="duel-status" class="text-slate-300 leading-relaxed">
-                        Ai gây nhiều sát thương hơn trong 3 hiệp sẽ thắng (+120 vàng &amp; +180 XP).
-                    </p>
 
-                    <div id="duel-question-area" class="hidden pt-3 border-t border-white/10 space-y-3">
-                        <p id="duel-q-text" class="text-sm font-bold text-white"></p>
-                        <div id="duel-q-opts" class="grid grid-cols-2 gap-2"></div>
+                    <!-- Duel Arena Config & Question Box -->
+                    <div class="p-4 sm:p-5 rounded-2xl bg-sand/60 border border-espresso/[0.08] space-y-3 text-xs">
+                        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-espresso/[0.08]">
+                            <span class="font-semibold text-espresso truncate">Mục tiêu: <span id="duel-boss-label" class="text-terracotta">{{ data.boss.name or 'Boss Học Phần' }}</span></span>
+                            <select id="duel-boss-select" onchange="document.getElementById('duel-boss-label').textContent = this.value"
+                                    class="bg-ceramic border border-espresso/12 rounded-xl px-2.5 py-1 text-[11px] text-espresso font-semibold focus:border-cobalt focus:outline-none max-w-[170px]">
+                                {% if data.boss_list %}
+                                    {% for b in data.boss_list %}
+                                    <option value="{{ b.name }}" {% if b.id == data.boss.id %}selected{% endif %}>{{ b.name }}</option>
+                                    {% endfor %}
+                                {% else %}
+                                    <option value="Boss Học Phần">Boss Học Phần</option>
+                                {% endif %}
+                            </select>
+                        </div>
+                        <p id="duel-status" class="text-stone leading-relaxed">
+                            Ai gây tổng sát thương cao hơn qua 3 hiệp câu hỏi sẽ chiến thắng (<span class="font-mono font-bold text-terracotta">+120 XU · +180 XP</span>).
+                        </p>
+
+                        <div id="duel-question-area" class="hidden pt-3 border-t border-espresso/[0.08] space-y-3">
+                            <p id="duel-q-text" class="rich-math-text text-sm font-bold text-espresso leading-relaxed min-w-0 break-words overflow-x-auto max-w-full"></p>
+                            <div id="duel-q-opts" class="grid grid-cols-1 gap-2"></div>
+                        </div>
+                    </div>
+
+                    {{ ai_error_box(box_id="duel-error-box", title_id="duel-error-title", msg_id="duel-error-msg", retry_onclick="") }}
+
+                    <div class="space-y-2.5 pt-1">
+                        <button type="button" id="btn-start-duel" onclick="startPvPDuel()" class="btn-primary w-full py-3 rounded-full text-xs sm:text-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>
+                            <span id="btn-start-duel-label">Gửi lời thách đấu (Đấu 1v1 trực tiếp)</span>
+                        </button>
+                        <button type="button" onclick="openAccountModal()" class="btn-ceramic w-full py-2.5 rounded-full text-xs font-semibold">
+                            + Thêm / Chuyển thành viên nhóm
+                        </button>
                     </div>
                 </div>
             </div>
-
-            <div class="space-y-2.5">
-                <button id="btn-start-duel" onclick="startPvPDuel()" class="rpg-btn-gold w-full py-3 rounded-xl text-sm">
-                    Gửi lời thách đấu (Đấu 1v1 trực tiếp)
-                </button>
-                <button onclick="openAccountModal()" class="rpg-btn-outline w-full py-3 rounded-xl text-sm font-semibold">
-                    + Mời bạn vào nhóm
-                </button>
-            </div>
-        </div>
+        </aside>
     </div>
 </div>
 
@@ -124,42 +153,89 @@ let duelRound = 0;
 let duelAnswers = [];
 let duelSeconds = 300;
 let duelInterval = null;
-let currentPeriodMult = 1;
+let currentPeriod = 'week';
 let currentMatchId = '';
+let duelBusy = false;
+
+function renderPodiumDOM() {
+    const podium = document.getElementById('lb-podium');
+    if (!podium || !Array.isArray(LEADERBOARD_DATA) || LEADERBOARD_DATA.length === 0) return;
+    const t1 = LEADERBOARD_DATA[0];
+    const t2 = LEADERBOARD_DATA[1] || t1;
+    const t3 = LEADERBOARD_DATA[2] || t1;
+    const slots = [
+        {acc: t2, rank: '#02', avCls: 'w-12 h-12 rounded-2xl bg-ceramic-elevated border border-espresso/15 text-espresso font-bold text-lg shadow-ceramic', nameCls: 'text-xs font-bold text-espresso truncate max-w-full', xpCls: 'font-mono text-[11px] text-stone', pedCls: 'w-full h-16 rounded-t-2xl bg-sand/80 border border-espresso/10 border-t-2 border-t-espresso/30 flex items-center justify-center font-mono font-bold text-xl text-espresso/80 mt-2'},
+        {acc: t1, rank: '#01', avCls: 'w-14 h-14 rounded-2xl bg-espresso text-[#FFFDF9] border-2 border-terracotta font-bold text-xl shadow-glass', nameCls: 'text-xs font-bold text-terracotta truncate max-w-full', xpCls: 'font-mono text-[11px] text-espresso font-bold', pedCls: 'w-full h-24 rounded-t-2xl bg-terracotta/12 border border-terracotta/35 border-t-2 border-t-terracotta flex items-center justify-center font-mono font-bold text-2xl text-terracotta mt-2'},
+        {acc: t3, rank: '#03', avCls: 'w-12 h-12 rounded-2xl bg-ceramic-elevated border border-terracotta/35 text-gold font-bold text-lg shadow-ceramic', nameCls: 'text-xs font-bold text-espresso truncate max-w-full', xpCls: 'font-mono text-[11px] text-stone', pedCls: 'w-full h-12 rounded-t-2xl bg-sand/80 border border-espresso/10 border-t-2 border-t-terracotta/50 flex items-center justify-center font-mono font-bold text-lg text-gold mt-2'}
+    ];
+    podium.textContent = '';
+    slots.forEach(s => {
+        const wrap = document.createElement('div');
+        wrap.dataset.switchAcc = s.acc.id;
+        wrap.className = 'flex flex-col items-center cursor-pointer group';
+        wrap.title = 'Bấm để chuyển tài khoản';
+
+        const av = document.createElement('div');
+        const safeFrame = String(s.acc.frame_id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+        av.className = `${s.avCls} flex items-center justify-center mb-2 group-hover:border-terracotta transition-colors ${safeFrame}`.trim();
+        av.textContent = s.acc.avatar_icon || 'SB';
+
+        const pName = document.createElement('p');
+        pName.className = s.nameCls;
+        pName.textContent = s.acc.name + (s.acc.id === MY_USER_ID ? ' (bạn)' : '');
+
+        const pXp = document.createElement('p');
+        pXp.className = s.xpCls;
+        pXp.textContent = `${Number(s.acc.total_xp || 0).toLocaleString('vi-VN')} XP`;
+
+        const ped = document.createElement('div');
+        ped.className = s.pedCls;
+        ped.textContent = s.rank;
+
+        wrap.appendChild(av);
+        wrap.appendChild(pName);
+        wrap.appendChild(pXp);
+        wrap.appendChild(ped);
+        podium.appendChild(wrap);
+    });
+}
 
 function renderLeaderboardDOM() {
+    renderPodiumDOM();
     const box = document.getElementById('lb-rows');
+    if (!box) return;
     box.textContent = '';
     LEADERBOARD_DATA.forEach(acc => {
         const isMe = acc.id === MY_USER_ID;
         const row = document.createElement('div');
-        row.className = `p-3.5 rounded-xl ${isMe ? 'bg-card border-2 border-gold shadow-gold-glow' : 'bg-night/60 border border-white/5 hover:border-white/20'} flex items-center justify-between transition-all`;
+        row.className = `p-3.5 rounded-2xl ${isMe ? 'bg-ceramic-elevated border-2 border-terracotta shadow-ceramic' : 'bg-sand/55 border border-espresso/10 hover:bg-ceramic-elevated hover:border-espresso/25'} flex flex-wrap items-center justify-between gap-3 transition-colors`;
 
         const left = document.createElement('div');
-        left.className = 'flex items-center gap-3';
+        left.className = 'flex items-center gap-3 min-w-0';
 
         const rankSpan = document.createElement('span');
-        rankSpan.className = `w-5 font-mono font-bold ${acc.rank === 1 ? 'text-gold' : 'text-slate-400'}`;
-        rankSpan.textContent = String(acc.rank);
+        rankSpan.className = `w-7 font-mono font-bold ${acc.rank === 1 ? 'text-terracotta' : 'text-stone'}`;
+        rankSpan.textContent = `#${String(acc.rank).padStart(2, '0')}`;
 
         const avSpan = document.createElement('span');
-        avSpan.className = `w-8 h-8 rounded-full bg-dungeon text-white font-bold flex items-center justify-center ${acc.frame_id || ''}`;
+        avSpan.className = `w-9 h-9 rounded-full bg-espresso text-[#FFFDF9] text-xs font-bold flex items-center justify-center shrink-0 ${acc.frame_id || ''}`;
         avSpan.textContent = acc.avatar_icon;
 
         const infoDiv = document.createElement('div');
+        infoDiv.className = 'min-w-0';
         const nameSpan = document.createElement('span');
-        nameSpan.className = 'font-bold text-white';
+        nameSpan.className = 'font-bold text-espresso';
         nameSpan.textContent = acc.full_name;
         const metaSpan = document.createElement('span');
-        metaSpan.className = 'text-slate-400 ml-1';
-        metaSpan.textContent = `· Cấp ${acc.level} · 🔥${acc.streak} · 🪙 ${acc.gold}`;
+        metaSpan.className = 'font-mono text-[11px] text-stone ml-1.5';
+        metaSpan.textContent = `LV.${acc.level} · STREAK ${acc.streak}d · ${acc.gold} XU`;
         infoDiv.appendChild(nameSpan);
         infoDiv.appendChild(metaSpan);
 
         if (isMe) {
             const meBadge = document.createElement('span');
-            meBadge.className = 'ml-1.5 px-2 py-0.5 rounded-full bg-gold/20 text-gold text-[10px] font-bold';
-            meBadge.textContent = 'Bạn';
+            meBadge.className = 'ml-1.5 px-2 py-0.5 rounded-full bg-espresso text-[#FFFDF9] font-mono text-[10px] font-bold';
+            meBadge.textContent = 'YOU';
             infoDiv.appendChild(meBadge);
         }
 
@@ -168,22 +244,24 @@ function renderLeaderboardDOM() {
         left.appendChild(infoDiv);
 
         const right = document.createElement('div');
-        right.className = 'flex items-center gap-2.5';
+        right.className = 'flex items-center gap-2 shrink-0';
 
         const xpSpan = document.createElement('span');
-        xpSpan.className = 'font-bold text-sm text-white';
-        xpSpan.textContent = `${Math.round((acc.total_xp || 0) * currentPeriodMult).toLocaleString('vi-VN')} XP`;
+        xpSpan.className = 'font-mono font-bold text-xs text-espresso';
+        xpSpan.textContent = `${Number(acc.total_xp || 0).toLocaleString('vi-VN')} XP`;
         right.appendChild(xpSpan);
 
         if (!isMe) {
             const duelBtn = document.createElement('button');
-            duelBtn.className = 'px-2.5 py-1 rounded-lg bg-hp/20 border border-hp/40 text-rose-200 hover:bg-hp hover:text-white font-bold text-[11px]';
-            duelBtn.textContent = '⚔️ Thách đấu';
+            duelBtn.type = 'button';
+            duelBtn.className = 'ceramic-pressable px-3 py-1 rounded-full bg-coral/12 border border-coral/35 text-coral hover:bg-coral hover:text-[#FFFDF9] font-mono font-bold text-[11px]';
+            duelBtn.textContent = 'ĐẤU 1V1';
             duelBtn.onclick = () => selectOpponent(acc.id, acc.name, acc.avatar_icon);
             right.appendChild(duelBtn);
 
             const swBtn = document.createElement('button');
-            swBtn.className = 'px-2.5 py-1 rounded-lg bg-white/10 hover:bg-gold hover:text-night font-bold text-[11px]';
+            swBtn.type = 'button';
+            swBtn.className = 'btn-ceramic px-3 py-1 rounded-full font-semibold text-[11px]';
             swBtn.textContent = 'Đổi acc';
             swBtn.onclick = () => switchAccount(acc.id);
             right.appendChild(swBtn);
@@ -196,18 +274,18 @@ function renderLeaderboardDOM() {
 }
 
 function switchLbPeriod(period) {
+    currentPeriod = period;
     ['week', 'month', 'all'].forEach(p => {
         const btn = document.getElementById('lb-tab-' + p);
+        if (!btn) return;
         btn.className = (p === period)
-            ? 'px-3.5 py-1.5 rounded-full bg-gold/20 text-gold font-bold border border-gold/40'
-            : 'px-3.5 py-1.5 rounded-full text-slate-400 hover:text-white';
-    });
-    currentPeriodMult = period === 'week' ? 1 : (period === 'month' ? 2.2 : 4.0);
-    document.querySelectorAll('.xp-val').forEach(el => {
-        const base = parseInt(el.dataset.base || '2000', 10);
-        el.textContent = Math.round(base * currentPeriodMult).toLocaleString('vi-VN');
+            ? 'px-3.5 py-1.5 rounded-full bg-espresso text-[#FFFDF9] font-bold border border-espresso shadow-ceramic'
+            : 'px-3.5 py-1.5 rounded-full bg-ceramic border border-espresso/10 text-stone hover:text-espresso';
     });
     renderLeaderboardDOM();
+    if (period !== 'week') {
+        showToast('Đang hiển thị tổng XP tích lũy thực tế từ SQLite.');
+    }
 }
 
 function selectOpponent(id, name, icon) {
@@ -219,13 +297,26 @@ function selectOpponent(id, name, icon) {
 }
 
 function updateDuelBars(myDmg, oppDmg) {
-    document.getElementById('duel-my-dmg').textContent = `${myDmg} sát thương`;
-    document.getElementById('duel-opp-dmg').textContent = `${oppDmg} sát thương`;
+    document.getElementById('duel-my-dmg').textContent = `${myDmg} DMG`;
+    document.getElementById('duel-opp-dmg').textContent = `${oppDmg} DMG`;
     document.getElementById('my-dmg-bar').style.width = `${Math.min(100, Math.max(15, (myDmg / 480) * 100))}%`;
     document.getElementById('opp-dmg-bar').style.width = `${Math.min(100, Math.max(15, (oppDmg / 480) * 100))}%`;
 }
 
+function setDuelBtnLabel(text) {
+    const lbl = document.getElementById('btn-start-duel-label');
+    if (lbl) lbl.textContent = text;
+}
+
 function startPvPDuel() {
+    if (duelBusy) return;
+    if (!DUEL_QUESTIONS || DUEL_QUESTIONS.length === 0) {
+        showToast('Chưa có câu hỏi để đấu 1v1! Hãy tải giáo trình ở Sảnh chính trước.', 'error');
+        return;
+    }
+    const errBox = document.getElementById('duel-error-box');
+    if (errBox) errBox.classList.add('hidden');
+
     duelRound = 0;
     duelAnswers = [];
     currentMatchId = (window.crypto && crypto.randomUUID)
@@ -234,7 +325,7 @@ function startPvPDuel() {
     duelSeconds = 300;
     updateDuelBars(0, 0);
     document.getElementById('duel-question-area').classList.remove('hidden');
-    document.getElementById('btn-start-duel').textContent = '⚡ Đang trong trận Thách đấu 1v1...';
+    setDuelBtnLabel('Đang trong trận Thách đấu 1v1...');
 
     if (duelInterval) clearInterval(duelInterval);
     duelInterval = setInterval(() => {
@@ -242,7 +333,8 @@ function startPvPDuel() {
             duelSeconds--;
             const m = String(Math.floor(duelSeconds / 60)).padStart(2, '0');
             const s = String(duelSeconds % 60).padStart(2, '0');
-            document.getElementById('duel-timer').textContent = `⏱ ${m}:${s}`;
+            const tVal = document.getElementById('duel-timer-val');
+            if (tVal) tVal.textContent = `${m}:${s}`;
         }
     }, 1000);
     renderDuelRound();
@@ -254,49 +346,83 @@ function renderDuelRound() {
         return;
     }
     const q = DUEL_QUESTIONS[duelRound % DUEL_QUESTIONS.length];
-    document.getElementById('duel-round-badge').textContent = `Hiệp ${duelRound + 1} / 3`;
-    document.getElementById('duel-status').textContent = `⚡ Hiệp ${duelRound + 1}/3: Chọn đáp án nhanh — Server sẽ tự chấm sát thương!`;
-    document.getElementById('duel-q-text').textContent = q.question;
+    document.getElementById('duel-round-badge').textContent = `HIỆP ${duelRound + 1}/3`;
+    document.getElementById('duel-status').textContent = `Hiệp ${duelRound + 1}/3: Chọn đáp án chính xác để dồn sát thương!`;
+    window.renderStudyContent(document.getElementById('duel-q-text'), q.question);
+
     const optsBox = document.getElementById('duel-q-opts');
     optsBox.textContent = '';
+    const labels = ['A', 'B', 'C', 'D'];
     q.options.forEach((opt, idx) => {
         const b = document.createElement('button');
-        b.className = 'p-2.5 rounded-xl bg-dungeon border border-white/10 hover:border-gold font-bold text-white text-left transition-all';
-        b.textContent = opt;
+        b.type = 'button';
+        b.className = 'ceramic-pressable group p-3.5 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta hover:bg-ceramic-elevated font-medium text-espresso text-left min-w-0 flex items-start gap-2.5 shadow-ceramic';
+
+        const badge = document.createElement('span');
+        badge.className = 'w-6 h-6 rounded-lg bg-sand border border-espresso/12 group-hover:bg-espresso group-hover:text-[#FFFDF9] font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors';
+        badge.textContent = labels[idx] || String(idx + 1);
+
+        const txt = document.createElement('span');
+        txt.className = 'rich-math-text min-w-0 break-words overflow-x-auto flex-1';
+        window.renderStudyContent(txt, opt);
+
+        b.appendChild(badge);
+        b.appendChild(txt);
         b.onclick = () => answerDuelRound(q.id, idx);
         optsBox.appendChild(b);
     });
-    renderMathInPage(document.getElementById('duel-question-area'));
+    window.renderStudyMath(document.getElementById('duel-question-area'));
 }
 
 async function answerDuelRound(questionId, selectedIndex) {
+    if (duelBusy) return;
     duelAnswers.push({question_id: questionId, selected_index: selectedIndex});
     duelRound++;
     const maxRounds = Math.min(3, DUEL_QUESTIONS.length);
     if (duelRound < maxRounds) {
-        showToast(`Đã chốt đáp án Hiệp ${duelRound}/3!`);
+        showToast(`Đã chốt đáp án Hiệp ${duelRound}/${maxRounds}!`);
         renderDuelRound();
-    } else {
-        if (duelInterval) clearInterval(duelInterval);
-        document.getElementById('duel-question-area').classList.add('hidden');
-        document.getElementById('btn-start-duel').textContent = 'Chơi lại Thách đấu 1v1';
+        return;
+    }
 
-        const res = await fetch('/api/arena/duel', {
+    duelBusy = true;
+    if (duelInterval) clearInterval(duelInterval);
+    document.getElementById('duel-question-area').classList.add('hidden');
+    setDuelBtnLabel('Đang chấm điểm trận 1v1...');
+
+    const errBox = document.getElementById('duel-error-box');
+    const errMsg = document.getElementById('duel-error-msg');
+    if (errBox) errBox.classList.add('hidden');
+
+    try {
+        const r = await safeApiFetch('/api/arena/duel', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({opponent_id: currentOppId, match_id: currentMatchId, answers: duelAnswers})
+            json: {opponent_id: currentOppId, match_id: currentMatchId, answers: duelAnswers}
         });
-        const json = await res.json();
-        showToast(json.message);
-        if (json.ok) {
-            updateDuelBars(json.player_score, json.opp_score);
-            document.getElementById('duel-status').textContent = json.message;
-            updateGlobalUserStats(json.user);
-            if (json.leaderboard) {
-                LEADERBOARD_DATA = json.leaderboard;
-                renderLeaderboardDOM();
-            }
+        duelBusy = false;
+        setDuelBtnLabel('Chơi lại Thách đấu 1v1');
+
+        if (!r.ok || !r.data) {
+            const msg = r.error || 'Không nhận được phản hồi chấm điểm từ Server!';
+            if (errMsg) errMsg.textContent = msg;
+            if (errBox) errBox.classList.remove('hidden');
+            showToast(msg, 'error');
+            return;
         }
+
+        const json = r.data;
+        showToast(json.message, json.player_score >= json.opp_score ? 'success' : 'gold');
+        updateDuelBars(json.player_score, json.opp_score);
+        document.getElementById('duel-status').textContent = json.message;
+        updateGlobalUserStats(json.user);
+        if (json.leaderboard) {
+            LEADERBOARD_DATA = json.leaderboard;
+            renderLeaderboardDOM();
+        }
+    } catch (err) {
+        duelBusy = false;
+        setDuelBtnLabel('Chơi lại Thách đấu 1v1');
+        showToast('Lỗi kết nối khi chấm điểm trận 1v1!', 'error');
     }
 }
 

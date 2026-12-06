@@ -1,188 +1,2423 @@
 {% extends "base.html" %}
+{% from "components/ai_states.html" import ai_empty_state %}
 {% block content %}
-<div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-screen">
-    <div class="lg:col-span-3 p-6 bg-[#120c24] border-r border-white/10 space-y-5">
-        <div class="flex flex-col items-start gap-2">
-            <div class="w-16 h-16 rounded-full bg-xp/30 border-2 border-gold shadow-gold-glow flex items-center justify-center text-3xl">🧙‍♂️</div>
-            <h1 class="font-serif text-2xl font-bold text-white">Hiền triết Gauss</h1>
-            <p class="text-xs text-slate-400">Gia sư AI của {{ data.user.name }} · Đang hỗ trợ: <strong class="text-gold">{{ active_realm.name }}</strong></p>
-        </div>
+{% set realm_quiz = active_realm.quiz_bank or [] %}
+{% set realm_fcs = active_realm.flashcards or [] %}
 
-        <div class="space-y-2 text-xs">
-            <p class="font-bold uppercase tracking-wider text-slate-400">GAUSS NHỚ RẰNG BẠN</p>
-            <div class="p-3 rounded-xl bg-hp/15 border border-hp/30 text-rose-200 font-semibold">Sai 4 lần quy tắc chuỗi với hàm lượng giác $\sin(u)$</div>
-            <div class="p-3 rounded-xl bg-hp/15 border border-hp/30 text-rose-200 font-semibold">Hay quên nhân đạo hàm hàm trong $u'(x)$</div>
-            <div class="p-3 rounded-xl bg-correct/15 border border-correct/30 text-correct font-semibold">Đã vững đạo hàm hàm mũ $(e^u)' = u'e^u$</div>
-        </div>
+{% set ns = namespace(suggestions=[]) %}
+{% for q in realm_quiz if q.in_dungeon and ns.suggestions|length < 4 %}
+    {% set ns.suggestions = ns.suggestions + [{'tag': 'CẦN ÔN LẠI', 'is_weak': true, 'label': q.question, 'prompt': q.question}] %}
+{% endfor %}
+{% for q in realm_quiz if (not q.in_dungeon) and (not q.solved) and ns.suggestions|length < 4 %}
+    {% set ns.suggestions = ns.suggestions + [{'tag': q.chapter or ('GỢI Ý ' ~ (ns.suggestions|length + 1)), 'is_weak': false, 'label': q.question, 'prompt': q.question}] %}
+{% endfor %}
+{% for fc in realm_fcs if ns.suggestions|length < 4 %}
+    {% set fc_q = fc.prompt or ('Giải thích khái niệm: ' ~ fc.front) %}
+    {% set ns.suggestions = ns.suggestions + [{'tag': fc.tag or 'KHÁI NIỆM', 'is_weak': false, 'label': fc.front ~ ' — ' ~ fc_q, 'prompt': fc_q}] %}
+{% endfor %}
 
-        <div class="space-y-1 text-xs pt-2">
-            <p class="font-bold uppercase tracking-wider text-slate-400">PHONG CÁCH GIẢI THÍCH</p>
-            <p class="text-slate-300">Ví dụ đời thường, ngắn gọn ({{ data.user.daily_minutes }} phút/ngày · Hệ {{ data.user.rpg_class }})</p>
+<div class="max-w-[1440px] w-full mx-auto px-3 sm:px-5 lg:px-6 py-2.5 sm:py-3.5 flex-1 flex flex-col gap-3 min-h-0">
+    <!-- ===================================================================
+         PRIMARY VIEW: 3-TIER SPLIT AI STUDIO (SUBJECT -> TOPIC -> PROBLEM)
+         =================================================================== -->
+    <div id="split-studio-view" class="flex-1 flex gap-4 min-h-0 relative">
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="gauss-mobile-backdrop" onclick="toggleFolderSidebar(false)"
+             class="fixed inset-0 bg-espresso/25 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+        <!-- ==================== REGION 1: COLLAPSIBLE 3-TIER GLASS SIDEBAR (~280px) ==================== -->
+        <aside id="gauss-folder-sidebar"
+               class="gauss-sidebar-shell glass-panel rounded-[24px] flex flex-col overflow-hidden fixed lg:relative inset-y-20 left-3 z-40 lg:inset-auto lg:z-10 h-[calc(100vh-10rem)] lg:h-[calc(100vh-7.5rem)] lg:min-h-[600px] lg:max-h-[860px] hidden lg:flex">
+            <!-- Sidebar Header -->
+            <div class="px-4 py-3.5 border-b border-espresso/[0.08] bg-ceramic/75 flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-7 h-7 rounded-xl bg-espresso text-[#FFFDF9] flex items-center justify-center shrink-0">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="sb-tag text-terracotta leading-none">CÂY HỌC TẬP 3 TẦNG</p>
+                        <p class="text-xs font-bold text-espresso truncate mt-0.5">Môn học · Chủ đề · Bài toán</p>
+                    </div>
+                </div>
+                <button type="button" id="btn-new-topic" onclick="toggleNewTopicBox()"
+                        class="btn-ceramic px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0">
+                    + Chủ đề
+                </button>
+            </div>
+
+            <!-- Inline Create Topic Form (Subject Selector + Optional New Subject Name + Ceramic Color) -->
+            <form id="new-topic-form" onsubmit="submitCreateTopic(event)"
+                  class="hidden px-3.5 py-3 border-b border-espresso/[0.08] bg-sand/75 space-y-2 shrink-0">
+                <div class="space-y-1">
+                    <label for="new-topic-subject-select" class="sb-tag text-stone block">THUỘC MÔN HỌC</label>
+                    <select id="new-topic-subject-select" onchange="handleNewTopicSubjectSelectChange()"
+                            class="w-full px-2.5 py-1.5 rounded-xl bg-ceramic border border-espresso/15 text-xs text-espresso focus:outline-none focus:border-cobalt"></select>
+                </div>
+                <input id="new-topic-custom-subject-input" type="text" maxlength="80" autocomplete="off"
+                       placeholder="Nhập tên Môn học mới (VD: Vật lý đại cương)..."
+                       class="hidden w-full px-3 py-1.5 rounded-xl bg-ceramic border border-cobalt/40 text-xs text-espresso placeholder:text-stone focus:outline-none focus:border-cobalt">
+                <input id="new-topic-name-input" type="text" maxlength="80" autocomplete="off"
+                       placeholder="Tên chủ đề (VD: Đạo hàm, Tích phân...)"
+                       class="w-full px-3 py-1.5 rounded-xl bg-ceramic border border-espresso/15 text-xs text-espresso placeholder:text-stone focus:outline-none focus:border-terracotta">
+                <div class="flex items-center justify-between gap-2 pt-0.5">
+                    <div class="flex items-center gap-1.5" role="radiogroup" aria-label="Chọn màu gốm">
+                        <button type="button" data-topic-color="#D95D39" onclick="pickNewTopicColor('#D95D39')"
+                                class="w-5 h-5 rounded-full bg-terracotta ring-2 ring-espresso ring-offset-1 transition-all" title="Terracotta"></button>
+                        <button type="button" data-topic-color="#2EAE7D" onclick="pickNewTopicColor('#2EAE7D')"
+                                class="w-5 h-5 rounded-full bg-mint transition-all" title="Mint"></button>
+                        <button type="button" data-topic-color="#3B6EF6" onclick="pickNewTopicColor('#3B6EF6')"
+                                class="w-5 h-5 rounded-full bg-cobalt transition-all" title="Cobalt"></button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="toggleNewTopicBox(false)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-stone hover:text-espresso">Hủy</button>
+                        <button type="submit" class="btn-primary px-3 py-1 rounded-lg text-[11px] font-bold">Tạo</button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Instant Search Bar (Subjects, Topics, Problems) -->
+            <div class="px-3.5 py-2.5 border-b border-espresso/[0.06] shrink-0">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sand/70 border border-espresso/10 focus-within:border-cobalt">
+                    <svg class="w-3.5 h-3.5 text-stone shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 110-15 7.5 7.5 0 010 15z"/>
+                    </svg>
+                    <input id="folder-search-input" type="text" oninput="renderThreeTierTree()"
+                           placeholder="Tìm môn học, chủ đề, bài toán..."
+                           class="flex-1 min-w-0 bg-transparent text-xs text-espresso placeholder:text-stone focus:outline-none">
+                </div>
+            </div>
+
+            <!-- 3-Tier Tree: Môn học -> Chủ đề -> Bài toán -->
+            <div id="folder-tree" class="flex-1 overflow-y-auto px-2.5 py-2.5 space-y-2"></div>
+
+            <!-- Sidebar Footer -->
+            <div class="px-3.5 py-2.5 border-t border-espresso/[0.08] bg-ceramic/70 flex items-center justify-between gap-2 shrink-0 text-xs">
+                <button type="button" onclick="switchStudioMode('classic')"
+                        class="text-[11px] font-semibold text-stone hover:text-terracotta transition-colors">
+                    Mở Chat cổ điển →
+                </button>
+                <span class="sb-tag text-mint">SQLITE WAL</span>
+            </div>
+        </aside>
+
+        <!-- ==================== REGION 2 + 3: MAIN 2-COLUMN WORKSPACE + SINGLE SMART CHAT BAR ==================== -->
+        <div class="flex-1 min-w-0 flex flex-col gap-3 lg:h-[calc(100vh-7.5rem)] lg:min-h-[600px] lg:max-h-[860px]">
+            <!-- Top Breadcrumb Bar: Toggle + Môn học / Chủ đề / Tên bài + RAG Badge + Intent Chip + Verify -->
+            <header class="ceramic-card-static rounded-[20px] px-3.5 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                    <button type="button" id="btn-toggle-sidebar" onclick="toggleFolderSidebar()"
+                            class="btn-ceramic w-8 h-8 rounded-xl shrink-0" title="Đóng/mở cây Môn học" aria-label="Đóng/mở cây Môn học">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16"/>
+                        </svg>
+                    </button>
+
+                    <!-- 3-Level Breadcrumb: Môn học / Chủ đề / Tên bài toán -->
+                    <div class="flex items-center gap-1.5 min-w-0 relative flex-wrap sm:flex-nowrap" id="breadcrumb-root">
+                        <span id="breadcrumb-subject-name"
+                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-ceramic border border-espresso/12 text-[11px] font-bold text-espresso max-w-[140px] truncate shrink-0">
+                            Tự do / Ngoài giáo trình
+                        </span>
+                        <span class="text-stone text-xs shrink-0">/</span>
+                        <button type="button" id="breadcrumb-topic-btn" onclick="toggleBreadcrumbMoveMenu()"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sand/85 border border-espresso/10 hover:border-terracotta text-xs font-bold text-espresso transition-colors max-w-[155px] shrink-0">
+                            <span id="breadcrumb-topic-dot" class="w-2 h-2 rounded-full bg-terracotta shrink-0"></span>
+                            <span id="breadcrumb-topic-name" class="truncate">Tự động phân loại</span>
+                        </button>
+                        <span class="text-stone text-xs shrink-0">/</span>
+                        <span id="breadcrumb-conv-title" class="text-xs sm:text-sm font-serif font-bold text-espresso truncate">Phiên bài mới</span>
+
+                        <!-- Quick Topic Switch Popover -->
+                        <div id="breadcrumb-move-menu"
+                             class="hidden absolute left-0 top-9 z-40 w-64 ceramic-card-static rounded-2xl p-2 shadow-glass space-y-1 border border-espresso/15">
+                            <p class="sb-tag text-stone px-2 py-1">CHUYỂN BÀI SANG CHỦ ĐỀ</p>
+                            <div id="breadcrumb-move-list" class="max-h-56 overflow-y-auto space-y-0.5"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+                    <!-- RAG / General Knowledge Context Badge -->
+                    <span id="rag-context-badge"
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border sb-tag bg-sand/80 text-stone border-espresso/12 max-w-[180px] truncate">
+                        Kiến thức chung
+                    </span>
+
+                    <!-- Transparent AI Intent Chip -->
+                    <span id="smart-intent-chip"
+                          class="hidden px-2.5 py-1 rounded-full border sb-tag">Bài mới</span>
+
+                    <!-- Confidence Badge -->
+                    <span id="split-confidence-badge"
+                          class="hidden px-2.5 py-1 rounded-full border sb-tag"></span>
+
+                    <!-- Active AI Provider Badge -->
+                    <span class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sand/75 border border-espresso/[0.08]">
+                        <span class="w-1.5 h-1.5 rounded-full bg-mint shrink-0"></span>
+                        <span id="gauss-provider-badge" class="font-mono text-[10px] font-bold text-cobalt max-w-[155px] truncate">{{ gauss_provider_label or 'Gia sư Nội Bộ (Offline RAG)' }}</span>
+                    </span>
+
+                    <!-- Independent Verification Button -->
+                    <button type="button" id="btn-verify-solution" onclick="verifyCurrentSolution()" disabled
+                            class="btn-ceramic px-3 py-1.5 rounded-full text-xs font-bold shrink-0">
+                        <svg class="w-3.5 h-3.5 text-mint" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span>Kiểm chứng độc lập</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Mobile 2-Tab Switcher (Lời giải / Giải thích) -->
+            <div class="lg:hidden grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-sand/85 border border-espresso/10 shrink-0">
+                <button type="button" id="mobile-tab-left" onclick="switchMobileSplitTab('left')"
+                        class="py-2 px-3 rounded-xl text-xs font-bold transition-colors bg-espresso text-[#FFFDF9] shadow-ceramic">
+                    Lời giải
+                </button>
+                <button type="button" id="mobile-tab-right" onclick="switchMobileSplitTab('right')"
+                        class="py-2 px-3 rounded-xl text-xs font-semibold transition-colors text-stone hover:text-espresso flex items-center justify-center gap-1.5">
+                    <span>Giải thích</span>
+                    <span id="mobile-right-badge" class="hidden px-1.5 py-0.5 rounded-full bg-terracotta text-[#FFFDF9] font-mono text-[10px]">0</span>
+                </button>
+            </div>
+
+            <!-- 2-Column Split Studio (Desktop lg:grid-cols-12, 6/6) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch flex-1 min-h-0">
+                <!-- ==================== CỘT TRÁI: LỜI GIẢI CHUẨN ==================== -->
+                <section id="split-left-pane"
+                         class="lg:col-span-6 glass-panel rounded-[24px] flex flex-col overflow-hidden min-h-[420px] lg:min-h-0">
+                    <div class="px-4 sm:px-5 py-3 border-b border-espresso/[0.08] bg-ceramic/75 flex items-center justify-between gap-2 shrink-0">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2 h-2 rounded-full bg-terracotta shrink-0"></span>
+                            <h2 class="font-serif text-base sm:text-lg font-bold text-espresso truncate">Lời giải chuẩn</h2>
+                        </div>
+                        <span id="left-ai-source-chip" class="sb-tag text-stone truncate max-w-[180px]">KATEX CLEAN</span>
+                    </div>
+
+                    <div id="split-left-scroll" class="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-4 scroll-smooth">
+                        <!-- Empty State -->
+                        <div id="left-empty-state" class="h-full flex flex-col justify-center gap-4 py-4">
+                            <div class="ceramic-card p-5 space-y-2.5 border-dashed border-espresso/15">
+                                <span class="inline-flex px-2.5 py-0.5 rounded-full bg-espresso text-[#FFFDF9] sb-tag">SPLIT AI STUDIO · 3 TẦNG</span>
+                                <h3 class="font-serif text-lg font-bold text-espresso">Bắt đầu một bài toán mới</h3>
+                                <p class="text-xs sm:text-sm text-stone leading-relaxed">
+                                    Chọn nhanh <strong class="text-espresso">Môn học</strong> ở thanh chat hoặc cây bên trái — Gauss tự tra cứu giáo trình PDF (nếu có), gom vào đúng <strong class="text-espresso">Chủ đề</strong>, trình bày lời giải KaTeX sạch đẹp bên Trái và giải thích chi tiết bên Phải.
+                                </p>
+                                <div class="flex flex-wrap gap-2 pt-1">
+                                    <button type="button" data-solve-sample="Tính đạo hàm của hàm số y = cos(3x)"
+                                            class="ceramic-pressable px-3 py-1.5 rounded-full bg-sand/80 border border-espresso/10 hover:border-terracotta text-xs font-semibold text-espresso">
+                                        Đạo hàm $y = \cos(3x)$
+                                    </button>
+                                    <button type="button" data-solve-sample="Giải phương trình x^2 - 5x + 6 = 0"
+                                            class="ceramic-pressable px-3 py-1.5 rounded-full bg-sand/80 border border-espresso/10 hover:border-terracotta text-xs font-semibold text-espresso">
+                                        PT bậc hai $x^2 - 5x + 6 = 0$
+                                    </button>
+                                </div>
+                            </div>
+
+                            {% if ns.suggestions|length > 0 %}
+                            <div class="space-y-2">
+                                <p class="sb-tag text-stone px-1">GỢI Ý TỪ GIÁO TRÌNH {{ (active_realm.name or 'HIỆN TẠI')|upper }}</p>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    {% for item in ns.suggestions[:4] %}
+                                    <button type="button" data-solve-sample="{{ item.prompt }}"
+                                            class="ceramic-card p-3.5 text-left flex flex-col justify-between gap-1.5 bg-sand/55 hover:border-terracotta">
+                                        <span class="sb-tag {% if item.is_weak %}text-coral{% else %}text-cobalt{% endif %}">{{ item.tag }}</span>
+                                        <span class="text-xs font-semibold text-espresso leading-snug break-words">{{ item.label }}</span>
+                                    </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Loading State -->
+                        <div id="left-loading-state" class="hidden space-y-3 py-2">
+                            <div class="ceramic-card-static p-5 space-y-3 border-cobalt/30">
+                                <p class="sb-tag text-cobalt">AI PIPELINE // PHÂN LOẠI Ý ĐỊNH &amp; LẬP LỜI GIẢI CHUẨN...</p>
+                                <div class="h-2 rounded-full bg-espresso/10 overflow-hidden">
+                                    <div class="h-full bg-terracotta rounded-full w-2/3 animate-pulse"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Block [BÀI CHÍNH] -->
+                        <div id="left-main-block" class="hidden space-y-3.5">
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-espresso text-[#FFFDF9] sb-tag">[BÀI CHÍNH]</span>
+                                <div class="h-px flex-1 bg-espresso/10"></div>
+                            </div>
+
+                            <div class="ceramic-card-static p-4 rounded-2xl bg-sand/70 border border-espresso/10 space-y-1">
+                                <h3 id="left-problem-title" class="font-serif text-base font-bold text-espresso leading-snug"></h3>
+                                <div id="left-problem-summary" class="rich-math-text text-xs sm:text-sm text-stone leading-relaxed"></div>
+                            </div>
+
+                            <div id="left-steps-list" class="space-y-2.5"></div>
+
+                            <div class="ceramic-card-static p-4 rounded-2xl bg-ceramic-elevated border-2 border-espresso/15 border-l-4 border-l-mint space-y-1.5 shadow-ceramic">
+                                <span class="sb-tag text-mint block">ĐÁP ÁN CUỐI CÙNG</span>
+                                <div id="left-final-answer" class="rich-math-text text-base font-bold text-espresso overflow-x-auto"></div>
+                            </div>
+                        </div>
+
+                        <!-- Blocks [VÍ DỤ #1], [VÍ DỤ #2]... -->
+                        <div id="left-examples-container" class="space-y-4"></div>
+                    </div>
+                </section>
+
+                <!-- ==================== CỘT PHẢI: GIẢI THÍCH & HỎI ĐÁP ==================== -->
+                <section id="split-right-pane"
+                         class="hidden lg:flex lg:col-span-6 glass-panel rounded-[24px] flex-col overflow-hidden min-h-[420px] lg:min-h-0">
+                    <div class="px-4 sm:px-5 py-3 border-b border-espresso/[0.08] bg-ceramic/75 flex items-center justify-between gap-2 shrink-0">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2 h-2 rounded-full bg-cobalt shrink-0"></span>
+                            <h2 class="font-serif text-base sm:text-lg font-bold text-espresso truncate">Giải thích &amp; Hỏi đáp</h2>
+                        </div>
+                        <span class="sb-tag text-stone">ĐỒNG BỘ 1-1</span>
+                    </div>
+
+                    <div id="split-right-scroll" class="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-5 scroll-smooth">
+                        <!-- Empty State -->
+                        <div id="right-empty-state" class="h-full flex flex-col justify-center py-4">
+                            <div class="ceramic-card-static p-5 space-y-2.5">
+                                <span class="inline-flex px-2.5 py-0.5 rounded-full bg-cobalt/12 text-cobalt border border-cobalt/25 sb-tag">3 PHẦN TÁCH BẠCH</span>
+                                <h3 class="font-serif text-base font-bold text-espresso">Giải thích trực quan &amp; Lưu theo Môn học</h3>
+                                <ul class="text-xs sm:text-sm text-stone space-y-1.5 leading-relaxed">
+                                    <li><strong class="text-espresso">01 · Giải thích bài chính:</strong> Bản chất từng bước khớp 1-1, định lý, trích dẫn <code class="font-mono text-espresso">[Trang X]</code>, kiểm tra kết quả &amp; lỗi hay mắc.</li>
+                                    <li><strong class="text-espresso">02 · Giải thích ví dụ minh họa:</strong> Tự xuất hiện khi bạn gõ <em>"cho thêm ví dụ"</em>, gắn badge <code class="font-mono text-cobalt">[VÍ DỤ #K]</code> đồng màu.</li>
+                                    <li><strong class="text-espresso">03 · Hỏi đáp thêm về bài này:</strong> Tách riêng mọi câu hỏi đào sâu với chip <code class="font-mono text-terracotta">Liên quan: Bước X</code>.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Loading State -->
+                        <div id="right-loading-state" class="hidden space-y-3 py-2">
+                            <div class="ceramic-card-static p-5 space-y-3 border-cobalt/30">
+                                <p class="sb-tag text-cobalt">AI PIPELINE // ĐANG TRA CỨU [TRANG X] &amp; SOẠN GIẢI THÍCH...</p>
+                                <div class="h-2 rounded-full bg-espresso/10 overflow-hidden">
+                                    <div class="h-full bg-cobalt rounded-full w-3/4 animate-pulse"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Independent Verification Result Box -->
+                        <div id="right-verify-result" class="hidden ceramic-card-static p-4 rounded-2xl space-y-2.5"></div>
+
+                        <!-- 01 · Giải thích bài chính -->
+                        <div id="right-sec-main" class="hidden space-y-3.5">
+                            <div class="flex items-center gap-2.5">
+                                <span class="sb-tag text-espresso shrink-0">01 · Giải thích bài chính</span>
+                                <div class="h-px flex-1 bg-espresso/12"></div>
+                            </div>
+
+                            <div id="right-main-steps-list" class="space-y-2.5"></div>
+
+                            <div class="ceramic-card-static p-3.5 rounded-2xl bg-sand/70 border border-espresso/10 border-l-4 border-l-mint space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="sb-tag text-mint">KIỂM TRA LẠI KẾT QUẢ</span>
+                                    <span id="right-ver-status" class="sb-tag px-2 py-0.5 rounded-full bg-mint/12 text-mint"></span>
+                                </div>
+                                <p id="right-ver-method" class="text-xs font-semibold text-espresso"></p>
+                                <div id="right-ver-math" class="rich-math-text text-xs sm:text-sm text-espresso overflow-x-auto"></div>
+                            </div>
+
+                            <div class="ceramic-card-static p-3.5 rounded-2xl bg-sand/70 border border-espresso/10 border-l-4 border-l-coral space-y-1.5">
+                                <span class="sb-tag text-coral block">LỖI HAY MẮC</span>
+                                <ul id="right-mistakes-list" class="space-y-1.5 text-xs sm:text-sm text-espresso leading-relaxed"></ul>
+                            </div>
+                        </div>
+
+                        <!-- 02 · Giải thích ví dụ minh họa -->
+                        <div id="right-sec-examples" class="hidden space-y-3.5 pt-2 border-t border-espresso/10">
+                            <div class="flex items-center gap-2.5">
+                                <span class="sb-tag text-cobalt shrink-0">02 · Giải thích ví dụ minh họa</span>
+                                <div class="h-px flex-1 bg-cobalt/20"></div>
+                            </div>
+                            <div id="right-examples-container" class="space-y-4"></div>
+                        </div>
+
+                        <!-- 03 · Hỏi đáp thêm về bài này -->
+                        <div id="right-sec-qa" class="hidden space-y-3.5 pt-2 border-t border-espresso/10">
+                            <div class="flex items-center gap-2.5">
+                                <span class="sb-tag text-gold shrink-0">03 · Hỏi đáp thêm về bài này</span>
+                                <div class="h-px flex-1 bg-terracotta/25"></div>
+                            </div>
+                            <div id="right-qa-container" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ==================== REGION 3: SINGLE FLOATING FROSTED-GLASS SMART CHAT BAR ==================== -->
+            <div id="smart-chat-dock" class="shrink-0 space-y-1.5">
+                <!-- Quick Chips Row -->
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="chip-not-understand" onclick="quickFollowupNotUnderstand()" disabled
+                                class="btn-ceramic px-3 py-1 rounded-full text-[11px] font-semibold">
+                            <span>Chưa hiểu bước này</span>
+                        </button>
+                        <button type="button" id="chip-more-example" onclick="quickFollowupAddExample()" disabled
+                                class="btn-ceramic px-3 py-1 rounded-full text-[11px] font-semibold border-cobalt/30 text-cobalt hover:border-cobalt">
+                            <span>Cho thêm ví dụ minh họa</span>
+                        </button>
+                    </div>
+                    <span id="composer-mode-hint" class="sb-tag text-stone hidden sm:inline">CHẾ ĐỘ THÔNG MINH · 1 LƯỢT AI</span>
+                </div>
+
+                <!-- Single Floating Liquid Glass Bar (+ Bài mới + Quick Subject Context + Smart Input + Send) -->
+                <form id="smart-turn-form" onsubmit="submitSmartTurn(event)"
+                      class="glass-panel rounded-[22px] p-2 flex flex-wrap sm:flex-nowrap items-center gap-2 border border-espresso/15 focus-within:border-terracotta shadow-pill transition-colors">
+                    <button type="button" id="btn-force-new-problem" onclick="triggerForceNewProblem()"
+                            class="btn-ceramic px-3 py-2 rounded-2xl text-xs font-bold shrink-0"
+                            title="Bắt đầu một bài toán hoàn toàn mới (force_new_problem)">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        <span>+ Bài mới</span>
+                    </button>
+
+                    <!-- Quick Subject Context Selector (synced with 3-tier Sidebar) -->
+                    <select id="smart-subject-select" onchange="handleComposerSubjectChange()"
+                            aria-label="Chọn ngữ cảnh Môn học đang hỏi"
+                            class="px-2.5 py-2 rounded-xl bg-sand/85 border border-espresso/12 text-xs font-semibold text-espresso max-w-[175px] truncate shrink-0 focus:outline-none focus:border-cobalt"></select>
+
+                    <input id="smart-turn-input" type="text" autocomplete="off"
+                           placeholder="Nhập bài toán mới, hỏi kỹ hơn về một bước, hoặc gõ 'cho thêm ví dụ'..."
+                           class="flex-1 min-w-[180px] bg-transparent px-2.5 py-2 text-sm text-espresso placeholder:text-stone focus:outline-none">
+
+                    <button id="smart-turn-btn" type="submit"
+                            class="btn-primary px-4 sm:px-5 py-2.5 rounded-2xl text-xs font-bold shrink-0">
+                        <span>Gửi</span>
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
         </div>
     </div>
 
-    <div class="lg:col-span-9 p-8 flex flex-col justify-between space-y-6">
-        <div id="chat-history" class="space-y-5 overflow-y-auto max-h-[68vh] pr-2">
-            {% for msg in data.gauss_chat %}
-            {% if msg.role == 'user' %}
-            <div class="flex justify-end">
-                <div class="px-5 py-3 rounded-2xl bg-card border border-white/10 text-sm">{{ msg.text }}</div>
+    <!-- ===================================================================
+         SECONDARY VIEW: CLASSIC GAUSS CHAT (Preserved Backward Compatibility)
+         =================================================================== -->
+    <div id="classic-chat-view" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <aside class="lg:col-span-4 xl:col-span-3 ceramic-card-static rounded-[26px] p-5 sm:p-6 space-y-4 lg:sticky lg:top-24">
+            <div class="flex items-center justify-between pb-3 border-b border-espresso/[0.08]">
+                <p class="sb-tag text-cobalt">CHAT CỔ ĐIỂN</p>
+                <button type="button" onclick="switchStudioMode('split')"
+                        class="btn-ceramic px-3 py-1 rounded-full text-[11px] font-bold">
+                    ← Split Studio
+                </button>
             </div>
-            {% else %}
-            <div class="rpg-card rounded-2xl p-6 space-y-4 max-w-3xl">
-                <p class="text-xs font-bold text-purple-300">✦ Gauss</p>
-                <p class="gauss-msg-body text-sm text-slate-200 leading-relaxed">{{ msg.text }}</p>
-                {% if msg.formula %}
-                <div class="p-4 rounded-xl bg-night/80 text-xs space-y-2 text-gold border border-white/5">
-                    {% for line in msg.formula %}
-                    <div>{{ line }}</div>
+            <div class="space-y-2.5 text-xs" id="gauss-memory-box">
+                <p class="sb-tag text-stone">BỘ NHỚ THEO MÔN</p>
+                {% if gauss_weaknesses %}
+                    {% for w in gauss_weaknesses %}
+                        {% if w.type == 'weakness' %}
+                        <button type="button" data-ask-gauss="{{ w.question }}"
+                                class="ceramic-pressable w-full text-left p-3.5 rounded-2xl bg-sand/65 border border-espresso/[0.08] border-l-4 border-l-coral hover:border-coral hover:bg-ceramic-elevated text-espresso font-medium break-words">
+                            <span class="sb-tag text-coral block mb-1">SAI {{ w.wrong_attempts }} LẦN · {{ w.chapter }}</span>
+                            {{ w.question }}
+                        </button>
+                        {% else %}
+                        <div class="p-3.5 rounded-2xl bg-sand/65 border border-espresso/[0.08] border-l-4 border-l-cobalt text-espresso leading-relaxed break-words">
+                            <span class="sb-tag text-cobalt block mb-1">TRỌNG TÂM · {{ active_realm.name or 'Tự do' }}</span>
+                            {{ w.label }}
+                        </div>
+                        {% endif %}
                     {% endfor %}
-                </div>
+                {% else %}
+                    <div class="p-3.5 rounded-2xl bg-sand/55 border border-espresso/[0.08] text-stone leading-relaxed">
+                        Chưa ghi nhận lỗi sai nào trong <strong class="text-espresso">{{ active_realm.name or 'môn này' }}</strong>.
+                    </div>
                 {% endif %}
             </div>
-            {% endif %}
-            {% endfor %}
+        </aside>
 
-            <div class="rpg-card rounded-2xl p-6 space-y-4 max-w-3xl">
-                <p class="text-xs font-bold text-purple-300">✦ Luyện ngay 3 câu tương tự (Bấm vào từng câu để Gauss giải chi tiết &amp; nhận +15 XP · +10 🪙)</p>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                    <button onclick="askGauss('Giải thích đạo hàm của cos(3x)?')" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold text-left transition-all">
-                        <p class="text-slate-400 font-bold mb-1">DỄ</p>
-                        <p class="font-bold text-white">Đạo hàm của $\cos(3x)$?</p>
-                    </button>
-                    <button onclick="askGauss('Cách tính đạo hàm của sin(x^2 + 1)?')" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold text-left transition-all">
-                        <p class="text-slate-400 font-bold mb-1">VỪA</p>
-                        <p class="font-bold text-white">Đạo hàm của $\sin(x^2 + 1)$?</p>
-                    </button>
-                    <button onclick="askGauss('Đạo hàm của e^(sin 2x)?')" class="p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold text-left transition-all">
-                        <p class="text-slate-400 font-bold mb-1">KHÓ</p>
-                        <p class="font-bold text-white">Đạo hàm của $e^{\sin 2x}$?</p>
-                    </button>
-                </div>
-                <a href="/quiz?realm_id={{ active_realm.id }}" class="inline-block rpg-btn-gold px-5 py-2.5 rounded-xl text-xs">Bắt đầu luyện Quiz · +30 XP</a>
+        <section class="lg:col-span-8 xl:col-span-9 glass-panel rounded-[28px] p-5 sm:p-7 flex flex-col justify-between gap-5 min-h-[72vh]">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-espresso/[0.08]">
+                <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-ceramic border border-espresso/[0.08] shadow-ceramic">
+                    <span class="w-2 h-2 rounded-full bg-mint shrink-0"></span>
+                    <span id="gauss-active-model-header" class="font-mono text-[11px] font-bold text-cobalt">{{ gauss_provider_label or 'Gia sư Nội Bộ (Offline RAG)' }}</span>
+                </span>
+                <span class="font-mono text-[11px] font-bold text-stone">+15 XP · +10 XU / CÂU HỢP LỆ</span>
             </div>
-        </div>
 
-        <form onsubmit="submitGauss(event)" class="flex items-center gap-3 p-2 rounded-2xl bg-dungeon border border-white/15">
-            <input id="gauss-input" type="text" placeholder="Hỏi Gauss bất cứ điều gì (VD: Tích phân từng phần, Đạo hàm cos(3x), Giới hạn lim...)"
-                   class="flex-1 bg-transparent px-4 py-2 text-sm text-white focus:outline-none">
-            <button type="submit" class="px-5 py-2 rounded-xl bg-gold text-night font-bold text-xs">Gửi ➤</button>
-        </form>
+            <div id="chat-history" class="flex-1 space-y-5 overflow-y-auto max-h-[60vh] pr-1">
+                {% for msg in data.gauss_chat %}
+                {% if msg.role == 'user' %}
+                <div class="flex justify-end">
+                    <div class="max-w-2xl px-5 py-3.5 rounded-2xl rounded-tr-sm bg-sand/85 border border-espresso/12 text-sm text-espresso shadow-ceramic">
+                        <p class="leading-relaxed break-words font-medium">{{ msg.text }}</p>
+                    </div>
+                </div>
+                {% else %}
+                <div class="ceramic-card-static rounded-[22px] rounded-tl-sm p-5 space-y-3 max-w-4xl">
+                    <div class="gauss-msg-body rich-math-text text-[15px] text-espresso leading-[1.85] break-words overflow-x-auto">{{ msg.text }}</div>
+                    {% if msg.formula %}
+                    <div class="p-4 rounded-2xl bg-sand/85 border border-espresso/10 border-l-4 border-l-cobalt text-[15px] space-y-2 text-espresso overflow-x-auto">
+                        {% for line in msg.formula %}
+                        <div class="leading-relaxed">{{ line }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+
+            <form onsubmit="submitGauss(event)" class="flex items-center gap-2.5 p-2 rounded-full bg-ceramic border border-espresso/15 focus-within:border-cobalt shadow-ceramic transition-colors">
+                <input id="gauss-input" type="text"
+                       placeholder="Nhập câu hỏi chat cổ điển thuộc {{ active_realm.name or 'Tự do' }}..."
+                       class="flex-1 bg-transparent px-3 py-2 text-sm text-espresso placeholder:text-stone focus:outline-none">
+                <button id="gauss-submit-btn" type="submit" class="btn-primary px-5 py-2.5 rounded-full text-xs shrink-0">
+                    <span>Gửi yêu cầu</span>
+                </button>
+            </form>
+        </section>
     </div>
 </div>
 
-{% if has_local_dompurify %}
-<script src="/static/js/purify.min.js"></script>
-{% else %}
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
-{% endif %}
+<!-- Compact Ceramic Action Modal (Edit/Move Topic, Rename/Move Conversation, Confirm Delete) -->
+<div id="gauss-action-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/30 backdrop-blur-xs p-4">
+    <div class="ceramic-card-static rounded-[24px] w-full max-w-sm p-5 space-y-4 shadow-glass-lg">
+        <div class="flex items-center justify-between gap-2">
+            <h3 id="gauss-modal-title" class="font-serif text-lg font-bold text-espresso">Chỉnh sửa</h3>
+            <button type="button" onclick="closeGaussActionModal()" class="text-stone hover:text-espresso text-sm font-bold">✕</button>
+        </div>
+        <div id="gauss-modal-body" class="space-y-3"></div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-espresso/[0.08]">
+            <button type="button" onclick="closeGaussActionModal()" class="btn-ceramic px-3.5 py-1.5 rounded-xl text-xs font-semibold">Hủy</button>
+            <button type="button" id="gauss-modal-confirm" class="btn-primary px-4 py-1.5 rounded-xl text-xs font-bold">Xác nhận</button>
+        </div>
+    </div>
+</div>
+
 <script>
-const ACTIVE_REALM_ID = "{{ active_realm.id }}";
+const ACTIVE_REALM_ID = {{ (active_realm.id or '') | tojson }};
 const INITIAL_GAUSS_QUESTION = {{ initial_question | tojson }};
+const INITIAL_GAUSS_TREE = {{ gauss_tree | tojson }};
 
-function escapeHtmlFallback(str) {
-    return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-}
+/* =====================================================================
+   3-TIER SPLIT AI STUDIO STATE (SUBJECT -> TOPIC -> CONVERSATION)
+   ===================================================================== */
+const studioState = {
+    mode: 'split',
+    mobileTab: 'left',
+    sidebarOpen: true,
+    busyTurn: false,
+    busyVerify: false,
+    forceNewNext: false,
+    newTopicColor: '#D95D39',
+    subjects: Array.isArray(INITIAL_GAUSS_TREE && INITIAL_GAUSS_TREE.subjects) ? INITIAL_GAUSS_TREE.subjects : [],
+    topics: Array.isArray(INITIAL_GAUSS_TREE && INITIAL_GAUSS_TREE.topics) ? INITIAL_GAUSS_TREE.topics : [],
+    openSubjects: {},
+    openTopics: {},
+    selectedSubjectKey: ACTIVE_REALM_ID ? `realm:${ACTIVE_REALM_ID}` : 'free',
+    selectedTopicId: null,
+    activeConversation: null,
+    selectedStepNo: null,
+    rightUnread: 0
+};
 
-function formatAndSanitizeGaussText(rawText) {
-    const safeBase = (typeof DOMPurify !== 'undefined') ? String(rawText || '') : escapeHtmlFallback(rawText);
-    const formatted = safeBase
-        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*(.*?)\*/g, '<em>$1</em>');
-    if (typeof DOMPurify !== 'undefined') {
-        return DOMPurify.sanitize(formatted, {
-            ALLOWED_TAGS: ['strong', 'em', 'b', 'i', 'code', 'br'],
-            ALLOWED_ATTR: []
-        });
+const EXAMPLE_PALETTES = [
+    {badge: 'bg-cobalt/12 text-cobalt border-cobalt/35', border: 'border-l-cobalt', line: 'bg-cobalt/25'},
+    {badge: 'bg-mint/12 text-mint border-mint/35', border: 'border-l-mint', line: 'bg-mint/25'},
+    {badge: 'bg-terracotta/12 text-gold border-terracotta/35', border: 'border-l-terracotta', line: 'bg-terracotta/25'}
+];
+
+let hoverScrollTimer = null;
+
+function applyTreePayload(treeData) {
+    if (!treeData || typeof treeData !== 'object') return;
+    if (Array.isArray(treeData.subjects)) studioState.subjects = treeData.subjects;
+    if (Array.isArray(treeData.topics)) studioState.topics = treeData.topics;
+    if (studioState.selectedSubjectKey !== 'auto' && !findSubjectByKey(studioState.selectedSubjectKey)) {
+        const firstRealm = studioState.subjects.find((s) => s.type === 'realm');
+        studioState.selectedSubjectKey = firstRealm ? firstRealm.key : 'free';
     }
-    return formatted;
+    populateSubjectSelectors();
 }
+
+function findSubjectByKey(key) {
+    return (studioState.subjects || []).find((s) => s.key === key) || null;
+}
+
+function findTopicById(tid) {
+    return (studioState.topics || []).find((t) => t.id === tid) || null;
+}
+
+function getSelectedSubjectParams(subjectKey) {
+    const k = subjectKey || studioState.selectedSubjectKey;
+    if (!k || k === 'auto') return {realm_id: null, custom_subject_name: null};
+    const subj = findSubjectByKey(k);
+    if (!subj || subj.type === 'free') return {realm_id: null, custom_subject_name: null};
+    if (subj.type === 'realm') return {realm_id: subj.realm_id || subj.id || null, custom_subject_name: null};
+    return {realm_id: null, custom_subject_name: subj.custom_subject_name || subj.name || null};
+}
+
+function syncActiveModelLabel(modelName) {
+    if (!modelName) return;
+    ['gauss-provider-badge', 'gauss-active-model-header'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = modelName;
+    });
+}
+
+function switchStudioMode(targetMode) {
+    studioState.mode = (targetMode === 'classic') ? 'classic' : 'split';
+    const splitView = document.getElementById('split-studio-view');
+    const classicView = document.getElementById('classic-chat-view');
+    if (splitView) splitView.classList.toggle('hidden', studioState.mode !== 'split');
+    if (classicView) classicView.classList.toggle('hidden', studioState.mode !== 'classic');
+}
+
+function toggleFolderSidebar(forceOpen) {
+    const sidebar = document.getElementById('gauss-folder-sidebar');
+    const backdrop = document.getElementById('gauss-mobile-backdrop');
+    if (!sidebar) return;
+
+    const isMobile = window.innerWidth < 1024;
+    if (isMobile) {
+        const willOpen = (typeof forceOpen === 'boolean') ? forceOpen : sidebar.classList.contains('hidden');
+        sidebar.classList.toggle('hidden', !willOpen);
+        sidebar.classList.toggle('flex', willOpen);
+        sidebar.classList.remove('is-collapsed');
+        if (backdrop) backdrop.classList.toggle('hidden', !willOpen);
+        return;
+    }
+
+    const willOpen = (typeof forceOpen === 'boolean') ? forceOpen : !studioState.sidebarOpen;
+    studioState.sidebarOpen = willOpen;
+    sidebar.classList.remove('hidden');
+    sidebar.classList.add('lg:flex');
+    sidebar.classList.toggle('is-collapsed', !willOpen);
+}
+
+function switchMobileSplitTab(tab) {
+    studioState.mobileTab = (tab === 'right') ? 'right' : 'left';
+    const leftPane = document.getElementById('split-left-pane');
+    const rightPane = document.getElementById('split-right-pane');
+    const tabL = document.getElementById('mobile-tab-left');
+    const tabR = document.getElementById('mobile-tab-right');
+    const badgeR = document.getElementById('mobile-right-badge');
+
+    if (leftPane) {
+        leftPane.classList.toggle('hidden', studioState.mobileTab !== 'left');
+        leftPane.classList.add('lg:flex');
+    }
+    if (rightPane) {
+        rightPane.classList.toggle('hidden', studioState.mobileTab !== 'right');
+        rightPane.classList.toggle('flex', studioState.mobileTab === 'right');
+        rightPane.classList.add('lg:flex');
+    }
+    if (tabL) {
+        tabL.className = (studioState.mobileTab === 'left')
+            ? 'py-2 px-3 rounded-xl text-xs font-bold transition-colors bg-espresso text-[#FFFDF9] shadow-ceramic'
+            : 'py-2 px-3 rounded-xl text-xs font-semibold transition-colors text-stone hover:text-espresso';
+    }
+    if (tabR) {
+        tabR.className = (studioState.mobileTab === 'right')
+            ? 'py-2 px-3 rounded-xl text-xs font-bold transition-colors bg-espresso text-[#FFFDF9] shadow-ceramic flex items-center justify-center gap-1.5'
+            : 'py-2 px-3 rounded-xl text-xs font-semibold transition-colors text-stone hover:text-espresso flex items-center justify-center gap-1.5';
+    }
+    if (studioState.mobileTab === 'right' && badgeR) {
+        studioState.rightUnread = 0;
+        badgeR.classList.add('hidden');
+    }
+}
+
+function bumpMobileRightBadge() {
+    if (window.innerWidth >= 1024 || studioState.mobileTab === 'right') return;
+    studioState.rightUnread += 1;
+    const badgeR = document.getElementById('mobile-right-badge');
+    if (badgeR) {
+        badgeR.textContent = String(studioState.rightUnread);
+        badgeR.classList.remove('hidden');
+    }
+}
+
+function populateSubjectSelectors() {
+    const composerSel = document.getElementById('smart-subject-select');
+    if (composerSel) {
+        composerSel.textContent = '';
+        const autoOpt = document.createElement('option');
+        autoOpt.value = 'auto';
+        autoOpt.textContent = 'Tự động chọn môn';
+        composerSel.appendChild(autoOpt);
+
+        (studioState.subjects || []).forEach((s) => {
+            const opt = document.createElement('option');
+            opt.value = s.key;
+            const prefix = s.has_rag ? 'RAG · ' : (s.type === 'custom' ? 'Môn · ' : '');
+            opt.textContent = `${prefix}${s.name}`;
+            composerSel.appendChild(opt);
+        });
+        composerSel.value = studioState.selectedSubjectKey || 'free';
+    }
+
+    const topicSel = document.getElementById('new-topic-subject-select');
+    if (topicSel) {
+        const prev = topicSel.value;
+        topicSel.textContent = '';
+        (studioState.subjects || []).forEach((s) => {
+            const opt = document.createElement('option');
+            opt.value = s.key;
+            opt.textContent = s.has_rag ? `${s.name} (RAG PDF)` : s.name;
+            topicSel.appendChild(opt);
+        });
+        const newOpt = document.createElement('option');
+        newOpt.value = '__new_custom__';
+        newOpt.textContent = '+ Tạo tên Môn học mới...';
+        topicSel.appendChild(newOpt);
+
+        if (prev && Array.from(topicSel.options).some((o) => o.value === prev)) {
+            topicSel.value = prev;
+        } else {
+            const fallbackKey = (studioState.selectedSubjectKey && studioState.selectedSubjectKey !== 'auto')
+                ? studioState.selectedSubjectKey
+                : 'free';
+            topicSel.value = Array.from(topicSel.options).some((o) => o.value === fallbackKey) ? fallbackKey : 'free';
+        }
+    }
+}
+
+function handleComposerSubjectChange() {
+    const sel = document.getElementById('smart-subject-select');
+    if (!sel) return;
+    studioState.selectedSubjectKey = sel.value || 'free';
+    if (studioState.selectedTopicId) {
+        const curTopic = findTopicById(studioState.selectedTopicId);
+        if (curTopic && curTopic.subject_key !== studioState.selectedSubjectKey) {
+            studioState.selectedTopicId = null;
+        }
+    }
+    if (studioState.selectedSubjectKey !== 'auto') {
+        studioState.openSubjects[studioState.selectedSubjectKey] = true;
+    }
+    updateBreadcrumbAndRagBadge();
+    renderThreeTierTree();
+    updateControlsState();
+}
+
+function updateControlsState() {
+    const hasConv = Boolean(studioState.activeConversation && studioState.activeConversation.state);
+    const busy = studioState.busyTurn;
+
+    const inp = document.getElementById('smart-turn-input');
+    const btn = document.getElementById('smart-turn-btn');
+    const newBtn = document.getElementById('btn-force-new-problem');
+    const subjSel = document.getElementById('smart-subject-select');
+    if (inp) inp.disabled = busy;
+    if (btn) btn.disabled = busy;
+    if (newBtn) newBtn.disabled = busy;
+    if (subjSel) subjSel.disabled = busy;
+
+    ['chip-not-understand', 'chip-more-example'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !hasConv || busy;
+    });
+
+    const verifyBtn = document.getElementById('btn-verify-solution');
+    if (verifyBtn) verifyBtn.disabled = !hasConv || busy || studioState.busyVerify;
+
+    const hintEl = document.getElementById('composer-mode-hint');
+    if (hintEl) {
+        if (studioState.forceNewNext || !hasConv) {
+            const targetTopic = findTopicById(studioState.selectedTopicId);
+            const targetSubj = findSubjectByKey(studioState.selectedSubjectKey);
+            if (targetTopic) {
+                hintEl.textContent = `BÀI MỚI -> ${targetTopic.subject_name.toUpperCase()} / ${targetTopic.name.toUpperCase()}`;
+            } else if (targetSubj && studioState.selectedSubjectKey !== 'auto') {
+                hintEl.textContent = `BÀI MỚI -> MÔN: ${targetSubj.name.toUpperCase()}`;
+            } else {
+                hintEl.textContent = 'BÀI MỚI -> TỰ ĐỘNG XẾP MÔN & CHỦ ĐỀ';
+            }
+        } else {
+            hintEl.textContent = 'ĐANG MỞ BÀI · TỰ NHẬN DIỆN HỎI THÊM / VÍ DỤ / BÀI MỚI';
+        }
+    }
+}
+
+function setIntentChip(intent) {
+    const el = document.getElementById('smart-intent-chip');
+    if (!el) return;
+    if (!intent) {
+        el.classList.add('hidden');
+        return;
+    }
+    el.classList.remove(
+        'hidden',
+        'bg-espresso', 'text-[#FFFDF9]', 'border-espresso',
+        'bg-cobalt/12', 'text-cobalt', 'border-cobalt/30',
+        'bg-mint/12', 'text-mint', 'border-mint/30'
+    );
+    if (intent === 'add_example') {
+        el.classList.add('bg-cobalt/12', 'text-cobalt', 'border-cobalt/30');
+        el.textContent = 'Ví dụ bổ sung';
+    } else if (intent === 'explain_followup') {
+        el.classList.add('bg-mint/12', 'text-mint', 'border-mint/30');
+        el.textContent = 'Giải thích thêm';
+    } else {
+        el.classList.add('bg-espresso', 'text-[#FFFDF9]', 'border-espresso');
+        el.textContent = 'Bài mới';
+    }
+}
+
+function applyConfidenceBadge(el, band) {
+    if (!el) return;
+    const lv = String(band || 'medium').toLowerCase();
+    el.classList.remove('hidden', 'bg-mint/12', 'text-mint', 'border-mint/30', 'bg-coral/12', 'text-coral', 'border-coral/35', 'bg-terracotta/12', 'text-gold', 'border-terracotta/35');
+    if (lv === 'high') {
+        el.classList.add('bg-mint/12', 'text-mint', 'border-mint/30');
+        el.textContent = 'TIN CẬY: CAO';
+    } else if (lv === 'low') {
+        el.classList.add('bg-coral/12', 'text-coral', 'border-coral/35');
+        el.textContent = 'TIN CẬY: THẤP';
+    } else {
+        el.classList.add('bg-terracotta/12', 'text-gold', 'border-terracotta/35');
+        el.textContent = 'TIN CẬY: TB';
+    }
+}
+
+function updateBreadcrumbAndRagBadge() {
+    const subjEl = document.getElementById('breadcrumb-subject-name');
+    const dot = document.getElementById('breadcrumb-topic-dot');
+    const tName = document.getElementById('breadcrumb-topic-name');
+    const cTitle = document.getElementById('breadcrumb-conv-title');
+    const ragBadge = document.getElementById('rag-context-badge');
+    if (!subjEl || !dot || !tName || !cTitle || !ragBadge) return;
+
+    let subjectName = 'Tự do / Ngoài giáo trình';
+    let hasRag = false;
+    let ragName = '';
+
+    const conv = studioState.activeConversation;
+    if (conv) {
+        subjectName = conv.subject_name || 'Tự do / Ngoài giáo trình';
+        hasRag = Boolean(conv.has_rag && conv.realm_id);
+        ragName = hasRag ? subjectName : '';
+        dot.style.backgroundColor = conv.topic_color || '#D95D39';
+        tName.textContent = conv.topic_name || 'Chưa phân loại';
+        cTitle.textContent = conv.title || 'Bài toán';
+    } else {
+        const selTopic = findTopicById(studioState.selectedTopicId);
+        const selSubj = findSubjectByKey(studioState.selectedSubjectKey);
+        if (selTopic) {
+            subjectName = selTopic.subject_name || 'Tự do / Ngoài giáo trình';
+            hasRag = Boolean(selTopic.has_rag && selTopic.realm_id);
+            ragName = hasRag ? subjectName : '';
+            dot.style.backgroundColor = selTopic.accent_color || '#D95D39';
+            tName.textContent = selTopic.name;
+            cTitle.textContent = 'Bài mới trong chủ đề này';
+        } else if (selSubj && studioState.selectedSubjectKey !== 'auto') {
+            subjectName = selSubj.name;
+            hasRag = Boolean(selSubj.has_rag);
+            ragName = hasRag ? selSubj.name : '';
+            dot.style.backgroundColor = '#D95D39';
+            tName.textContent = 'Tự động chọn chủ đề';
+            cTitle.textContent = 'Phiên bài mới';
+        } else {
+            subjectName = 'Tự động chọn môn';
+            hasRag = false;
+            dot.style.backgroundColor = '#D95D39';
+            tName.textContent = 'Tự động phân loại';
+            cTitle.textContent = 'Phiên bài mới';
+        }
+    }
+
+    subjEl.textContent = subjectName;
+    ragBadge.classList.remove(
+        'bg-mint/12', 'text-mint', 'border-mint/30',
+        'bg-sand/80', 'text-stone', 'border-espresso/12'
+    );
+    if (hasRag && ragName) {
+        ragBadge.classList.add('bg-mint/12', 'text-mint', 'border-mint/30');
+        ragBadge.textContent = `RAG: ${ragName}`;
+    } else {
+        ragBadge.classList.add('bg-sand/80', 'text-stone', 'border-espresso/12');
+        ragBadge.textContent = 'Kiến thức chung';
+    }
+}
+
+/* =====================================================================
+   3-TIER SIDEBAR TREE RENDER & CRUD ACTIONS
+   ===================================================================== */
+function toggleNewTopicBox(forceShow, presetSubjectKey) {
+    const form = document.getElementById('new-topic-form');
+    if (!form) return;
+    const willShow = (typeof forceShow === 'boolean') ? forceShow : form.classList.contains('hidden');
+    form.classList.toggle('hidden', !willShow);
+    if (willShow) {
+        populateSubjectSelectors();
+        const sel = document.getElementById('new-topic-subject-select');
+        if (sel && presetSubjectKey && Array.from(sel.options).some((o) => o.value === presetSubjectKey)) {
+            sel.value = presetSubjectKey;
+        }
+        handleNewTopicSubjectSelectChange();
+        const inp = document.getElementById('new-topic-name-input');
+        if (inp) {
+            inp.value = '';
+            inp.focus();
+        }
+    }
+}
+
+function handleNewTopicSubjectSelectChange() {
+    const sel = document.getElementById('new-topic-subject-select');
+    const customInp = document.getElementById('new-topic-custom-subject-input');
+    if (!sel || !customInp) return;
+    const isNewCustom = sel.value === '__new_custom__';
+    customInp.classList.toggle('hidden', !isNewCustom);
+    if (isNewCustom) customInp.focus();
+}
+
+function pickNewTopicColor(hex) {
+    studioState.newTopicColor = hex;
+    document.querySelectorAll('[data-topic-color]').forEach((btn) => {
+        const active = btn.dataset.topicColor === hex;
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-espresso', active);
+        btn.classList.toggle('ring-offset-1', active);
+    });
+}
+
+function createBookIconSvg(isRag) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'w-3.5 h-3.5 shrink-0 ' + (isRag ? 'text-cobalt' : 'text-stone'));
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    path.setAttribute('d', 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253');
+    svg.appendChild(path);
+    return svg;
+}
+
+function renderThreeTierTree() {
+    const tree = document.getElementById('folder-tree');
+    if (!tree) return;
+    tree.textContent = '';
+
+    const query = String((document.getElementById('folder-search-input') || {}).value || '').trim().toLowerCase();
+    const subjects = studioState.subjects || [];
+
+    if (subjects.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'p-4 rounded-2xl bg-sand/60 border border-dashed border-espresso/15 text-center space-y-1.5';
+        const p1 = document.createElement('p');
+        p1.className = 'text-xs font-bold text-espresso';
+        p1.textContent = 'Chưa có Môn học hay Chủ đề';
+        const p2 = document.createElement('p');
+        p2.className = 'text-[11px] text-stone leading-relaxed';
+        p2.textContent = 'Nhập bài đầu tiên ở thanh chat hoặc bấm "+ Chủ đề" để khởi tạo.';
+        empty.appendChild(p1);
+        empty.appendChild(p2);
+        tree.appendChild(empty);
+        return;
+    }
+
+    let renderedCount = 0;
+
+    subjects.forEach((subj) => {
+        const subjTopics = Array.isArray(subj.topics) ? subj.topics : [];
+        const subjMatches = !query || String(subj.name || '').toLowerCase().includes(query);
+
+        const filteredTopics = [];
+        subjTopics.forEach((t) => {
+            const convs = Array.isArray(t.conversations) ? t.conversations : [];
+            const tMatches = !query || subjMatches || String(t.name || '').toLowerCase().includes(query);
+            const matchedConvs = query
+                ? convs.filter((c) => String(c.title || '').toLowerCase().includes(query))
+                : convs;
+            if (!query || tMatches || matchedConvs.length > 0) {
+                filteredTopics.push({topic: t, convs: tMatches ? convs : matchedConvs});
+            }
+        });
+
+        if (query && !subjMatches && filteredTopics.length === 0) return;
+        renderedCount += 1;
+
+        const isSubjOpen = query ? true : (studioState.openSubjects[subj.key] !== false);
+        const isSelectedSubj = studioState.selectedSubjectKey === subj.key;
+
+        // Tầng 1 — Môn học
+        const subjBox = document.createElement('div');
+        subjBox.className = 'rounded-2xl transition-colors ' + (
+            isSelectedSubj ? 'bg-ceramic/85 border border-espresso/12 shadow-ceramic' : 'bg-transparent'
+        );
+
+        const subjHeader = document.createElement('div');
+        subjHeader.className = 'group/subj flex items-center gap-1.5 px-2.5 py-2 rounded-xl hover:bg-sand/75 cursor-pointer transition-colors';
+
+        const subjBtn = document.createElement('button');
+        subjBtn.type = 'button';
+        subjBtn.className = 'flex items-center gap-1.5 flex-1 min-w-0 text-left';
+        subjBtn.onclick = () => {
+            studioState.openSubjects[subj.key] = !isSubjOpen;
+            studioState.selectedSubjectKey = subj.key;
+            const composerSel = document.getElementById('smart-subject-select');
+            if (composerSel) composerSel.value = subj.key;
+            if (studioState.selectedTopicId) {
+                const curT = findTopicById(studioState.selectedTopicId);
+                if (curT && curT.subject_key !== subj.key) studioState.selectedTopicId = null;
+            }
+            updateBreadcrumbAndRagBadge();
+            updateControlsState();
+            renderThreeTierTree();
+        };
+
+        const sChev = document.createElement('span');
+        sChev.className = 'text-[10px] text-stone shrink-0 w-3';
+        sChev.textContent = isSubjOpen ? '▾' : '▸';
+
+        const sName = document.createElement('span');
+        sName.className = 'text-xs font-bold text-espresso truncate flex-1';
+        sName.textContent = subj.name;
+
+        const sChip = document.createElement('span');
+        if (subj.has_rag) {
+            sChip.className = 'font-mono text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-mint/15 text-mint border border-mint/30 shrink-0';
+            sChip.textContent = 'RAG PDF';
+        } else if (subj.type === 'custom') {
+            sChip.className = 'font-mono text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-cobalt/12 text-cobalt border border-cobalt/25 shrink-0';
+            sChip.textContent = 'Tự tạo';
+        } else {
+            sChip.className = 'font-mono text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-sand text-stone border border-espresso/10 shrink-0';
+            sChip.textContent = 'Tự do';
+        }
+
+        subjBtn.appendChild(sChev);
+        subjBtn.appendChild(createBookIconSvg(Boolean(subj.has_rag)));
+        subjBtn.appendChild(sName);
+        subjBtn.appendChild(sChip);
+
+        const addTopicInSubjBtn = document.createElement('button');
+        addTopicInSubjBtn.type = 'button';
+        addTopicInSubjBtn.className = 'w-6 h-6 rounded-lg flex items-center justify-center text-stone hover:text-espresso hover:bg-ceramic text-xs font-bold shrink-0';
+        addTopicInSubjBtn.title = `Tạo chủ đề mới trong "${subj.name}"`;
+        addTopicInSubjBtn.textContent = '+';
+        addTopicInSubjBtn.onclick = (ev) => {
+            ev.stopPropagation();
+            studioState.openSubjects[subj.key] = true;
+            toggleNewTopicBox(true, subj.key);
+        };
+
+        subjHeader.appendChild(subjBtn);
+        subjHeader.appendChild(addTopicInSubjBtn);
+        subjBox.appendChild(subjHeader);
+
+        // Tầng 2 — Chủ đề (indented with thin vertical guide line)
+        const subjWrap = document.createElement('div');
+        subjWrap.className = 'folder-children-wrap ' + (isSubjOpen ? '' : 'is-closed');
+        const subjInner = document.createElement('div');
+        subjInner.className = 'folder-children-inner ml-3.5 pl-2 pr-1 gauss-tree-branch space-y-1 ' + (isSubjOpen ? 'pb-2 pt-0.5' : '');
+
+        if (filteredTopics.length === 0) {
+            const emptyT = document.createElement('p');
+            emptyT.className = 'text-[11px] text-stone px-2 py-1 italic';
+            emptyT.textContent = 'Chưa có chủ đề nào';
+            subjInner.appendChild(emptyT);
+        } else {
+            filteredTopics.forEach(({topic, convs}) => {
+                const isTopicOpen = query ? true : (studioState.openTopics[topic.id] !== false);
+                const isSelectedTopic = studioState.selectedTopicId === topic.id && !studioState.activeConversation;
+
+                const topicBox = document.createElement('div');
+                topicBox.className = 'rounded-xl transition-colors ' + (isSelectedTopic ? 'bg-sand/85 border border-terracotta/35' : '');
+
+                const topicHeader = document.createElement('div');
+                topicHeader.className = 'group/topic flex items-center gap-1 px-2 py-1.5 rounded-xl hover:bg-sand/80 cursor-pointer transition-colors';
+
+                const tToggle = document.createElement('button');
+                tToggle.type = 'button';
+                tToggle.className = 'flex items-center gap-1.5 flex-1 min-w-0 text-left';
+                tToggle.onclick = () => {
+                    studioState.openTopics[topic.id] = !isTopicOpen;
+                    studioState.selectedSubjectKey = subj.key;
+                    const composerSel = document.getElementById('smart-subject-select');
+                    if (composerSel) composerSel.value = subj.key;
+                    updateBreadcrumbAndRagBadge();
+                    renderThreeTierTree();
+                };
+
+                const tChev = document.createElement('span');
+                tChev.className = 'text-[9px] text-stone shrink-0';
+                tChev.textContent = isTopicOpen ? '▾' : '▸';
+
+                const dot = document.createElement('span');
+                dot.className = 'w-2 h-2 rounded-full shrink-0';
+                dot.style.backgroundColor = topic.accent_color || '#D95D39';
+
+                const tNameSpan = document.createElement('span');
+                tNameSpan.className = 'text-xs font-semibold text-espresso truncate flex-1';
+                tNameSpan.textContent = topic.name || 'Chưa phân loại';
+
+                const cntSpan = document.createElement('span');
+                cntSpan.className = 'font-mono text-[10px] font-bold text-stone px-1.5 py-0.5 rounded-full bg-sand shrink-0';
+                cntSpan.textContent = String(topic.conversation_count || convs.length);
+
+                tToggle.appendChild(tChev);
+                tToggle.appendChild(dot);
+                tToggle.appendChild(tNameSpan);
+                tToggle.appendChild(cntSpan);
+
+                const tActions = document.createElement('div');
+                tActions.className = 'flex items-center gap-0.5 shrink-0';
+
+                const newProbBtn = document.createElement('button');
+                newProbBtn.type = 'button';
+                newProbBtn.className = 'w-5 h-5 rounded-md flex items-center justify-center text-stone hover:text-espresso hover:bg-ceramic text-xs font-bold';
+                newProbBtn.title = `Hỏi bài mới trong "${topic.name}"`;
+                newProbBtn.textContent = '+';
+                newProbBtn.onclick = (ev) => {
+                    ev.stopPropagation();
+                    selectTopicForNewProblem(topic.id, subj.key);
+                };
+
+                const editTBtn = document.createElement('button');
+                editTBtn.type = 'button';
+                editTBtn.className = 'w-5 h-5 rounded-md flex items-center justify-center text-stone hover:text-cobalt hover:bg-ceramic text-[10px] opacity-75 group-hover/topic:opacity-100';
+                editTBtn.title = 'Đổi tên / màu / chuyển môn';
+                editTBtn.textContent = '✎';
+                editTBtn.onclick = (ev) => {
+                    ev.stopPropagation();
+                    openEditTopicModal(topic);
+                };
+
+                const delTBtn = document.createElement('button');
+                delTBtn.type = 'button';
+                delTBtn.className = 'w-5 h-5 rounded-md flex items-center justify-center text-stone hover:text-coral hover:bg-ceramic text-[10px] opacity-75 group-hover/topic:opacity-100';
+                delTBtn.title = 'Xóa chủ đề';
+                delTBtn.textContent = '✕';
+                delTBtn.onclick = (ev) => {
+                    ev.stopPropagation();
+                    openDeleteTopicModal(topic);
+                };
+
+                tActions.appendChild(newProbBtn);
+                tActions.appendChild(editTBtn);
+                tActions.appendChild(delTBtn);
+
+                topicHeader.appendChild(tToggle);
+                topicHeader.appendChild(tActions);
+                topicBox.appendChild(topicHeader);
+
+                // Tầng 3 — Bài toán (indented under Topic with thin guide line)
+                const convWrap = document.createElement('div');
+                convWrap.className = 'folder-children-wrap ' + (isTopicOpen ? '' : 'is-closed');
+                const convInner = document.createElement('div');
+                convInner.className = 'folder-children-inner ml-3 pl-2 pr-0.5 gauss-tree-branch space-y-0.5 ' + (isTopicOpen ? 'pb-1.5 pt-0.5' : '');
+
+                if (convs.length === 0) {
+                    const emptyC = document.createElement('p');
+                    emptyC.className = 'text-[10px] text-stone px-2 py-0.5 italic';
+                    emptyC.textContent = 'Chưa có bài nào';
+                    convInner.appendChild(emptyC);
+                } else {
+                    convs.forEach((conv) => {
+                        const isActive = studioState.activeConversation && studioState.activeConversation.id === conv.id;
+                        const row = document.createElement('div');
+                        row.className = 'group/conv flex items-center gap-1 px-2 py-1 rounded-lg transition-colors ' + (
+                            isActive
+                                ? 'bg-espresso text-[#FFFDF9] shadow-ceramic'
+                                : 'hover:bg-ceramic/95 text-espresso'
+                        );
+
+                        const openBtn = document.createElement('button');
+                        openBtn.type = 'button';
+                        openBtn.className = 'flex-1 min-w-0 text-left text-[11px] font-medium truncate';
+                        openBtn.textContent = conv.title || 'Bài toán';
+                        openBtn.onclick = () => loadConversation(conv.id);
+
+                        const cBtns = document.createElement('div');
+                        cBtns.className = 'flex items-center gap-0.5 shrink-0';
+
+                        const mvBtn = document.createElement('button');
+                        mvBtn.type = 'button';
+                        mvBtn.className = 'w-5 h-5 rounded flex items-center justify-center text-[10px] ' + (
+                            isActive ? 'text-[#FFFDF9]/80 hover:text-[#FFFDF9]' : 'text-stone hover:text-cobalt opacity-70 group-hover/conv:opacity-100'
+                        );
+                        mvBtn.title = 'Chuyển chủ đề';
+                        mvBtn.textContent = '⇄';
+                        mvBtn.onclick = (ev) => {
+                            ev.stopPropagation();
+                            openMoveConversationModal(conv);
+                        };
+
+                        const renBtn = document.createElement('button');
+                        renBtn.type = 'button';
+                        renBtn.className = 'w-5 h-5 rounded flex items-center justify-center text-[10px] ' + (
+                            isActive ? 'text-[#FFFDF9]/80 hover:text-[#FFFDF9]' : 'text-stone hover:text-terracotta opacity-70 group-hover/conv:opacity-100'
+                        );
+                        renBtn.title = 'Đổi tên bài';
+                        renBtn.textContent = '✎';
+                        renBtn.onclick = (ev) => {
+                            ev.stopPropagation();
+                            openRenameConversationModal(conv);
+                        };
+
+                        const delBtn = document.createElement('button');
+                        delBtn.type = 'button';
+                        delBtn.className = 'w-5 h-5 rounded flex items-center justify-center text-[10px] ' + (
+                            isActive ? 'text-[#FFFDF9]/80 hover:text-coral' : 'text-stone hover:text-coral opacity-70 group-hover/conv:opacity-100'
+                        );
+                        delBtn.title = 'Xóa bài toán';
+                        delBtn.textContent = '✕';
+                        delBtn.onclick = (ev) => {
+                            ev.stopPropagation();
+                            deleteConversation(conv.id);
+                        };
+
+                        cBtns.appendChild(mvBtn);
+                        cBtns.appendChild(renBtn);
+                        cBtns.appendChild(delBtn);
+
+                        row.appendChild(openBtn);
+                        row.appendChild(cBtns);
+                        convInner.appendChild(row);
+                    });
+                }
+
+                convWrap.appendChild(convInner);
+                topicBox.appendChild(convWrap);
+                subjInner.appendChild(topicBox);
+            });
+        }
+
+        subjWrap.appendChild(subjInner);
+        subjBox.appendChild(subjWrap);
+        tree.appendChild(subjBox);
+    });
+
+    if (renderedCount === 0 && query) {
+        const noRes = document.createElement('p');
+        noRes.className = 'text-xs text-stone text-center py-4 italic';
+        noRes.textContent = 'Không tìm thấy môn học, chủ đề hoặc bài toán phù hợp.';
+        tree.appendChild(noRes);
+    }
+}
+
+function selectTopicForNewProblem(topicId, subjectKey) {
+    studioState.selectedTopicId = topicId;
+    if (subjectKey) {
+        studioState.selectedSubjectKey = subjectKey;
+        const composerSel = document.getElementById('smart-subject-select');
+        if (composerSel) composerSel.value = subjectKey;
+        studioState.openSubjects[subjectKey] = true;
+    }
+    studioState.activeConversation = null;
+    studioState.forceNewNext = true;
+    studioState.selectedStepNo = null;
+    studioState.openTopics[topicId] = true;
+    clearTwoColumnDisplay();
+    updateBreadcrumbAndRagBadge();
+    renderThreeTierTree();
+    updateControlsState();
+    if (window.innerWidth < 1024) toggleFolderSidebar(false);
+    const inp = document.getElementById('smart-turn-input');
+    if (inp) inp.focus();
+}
+
+function toggleBreadcrumbMoveMenu(forceClose) {
+    const menu = document.getElementById('breadcrumb-move-menu');
+    const list = document.getElementById('breadcrumb-move-list');
+    if (!menu || !list) return;
+    if (forceClose === true || !studioState.activeConversation) {
+        menu.classList.add('hidden');
+        return;
+    }
+    if (!menu.classList.contains('hidden')) {
+        menu.classList.add('hidden');
+        return;
+    }
+    list.textContent = '';
+    (studioState.topics || []).forEach((t) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isCurrent = studioState.activeConversation && studioState.activeConversation.topic_id === t.id;
+        btn.className = 'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs text-left transition-colors ' + (
+            isCurrent ? 'bg-sand font-bold text-espresso' : 'hover:bg-sand/70 text-espresso'
+        );
+        const d = document.createElement('span');
+        d.className = 'w-2 h-2 rounded-full shrink-0';
+        d.style.backgroundColor = t.accent_color || '#D95D39';
+        const lbl = document.createElement('span');
+        lbl.className = 'truncate flex-1';
+        lbl.textContent = `${t.subject_name} · ${t.name}`;
+        btn.appendChild(d);
+        btn.appendChild(lbl);
+        btn.onclick = () => {
+            menu.classList.add('hidden');
+            if (!isCurrent && studioState.activeConversation) {
+                patchConversation(studioState.activeConversation.id, {topic_id: t.id});
+            }
+        };
+        list.appendChild(btn);
+    });
+    menu.classList.remove('hidden');
+}
+
+/* --- Ceramic Action Modal Helpers (Zero browser prompt/confirm) --- */
+function openGaussActionModal(title, buildBodyFn, onConfirmFn) {
+    const modal = document.getElementById('gauss-action-modal');
+    const titleEl = document.getElementById('gauss-modal-title');
+    const bodyEl = document.getElementById('gauss-modal-body');
+    const confirmBtn = document.getElementById('gauss-modal-confirm');
+    if (!modal || !titleEl || !bodyEl || !confirmBtn) return;
+
+    titleEl.textContent = title;
+    bodyEl.textContent = '';
+    buildBodyFn(bodyEl);
+    confirmBtn.onclick = async () => {
+        await onConfirmFn();
+        closeGaussActionModal();
+    };
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeGaussActionModal() {
+    const modal = document.getElementById('gauss-action-modal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+function openEditTopicModal(topic) {
+    let chosenColor = topic.accent_color || '#D95D39';
+    let nameInput = null;
+    let subjSelect = null;
+    let customSubjInput = null;
+    openGaussActionModal('Sửa chủ đề / Chuyển môn', (body) => {
+        const l1 = document.createElement('label');
+        l1.className = 'sb-tag text-stone block';
+        l1.textContent = 'TÊN CHỦ ĐỀ';
+        nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.maxLength = 80;
+        nameInput.value = topic.name || '';
+        nameInput.className = 'w-full px-3 py-2 rounded-xl bg-sand/70 border border-espresso/15 text-sm text-espresso focus:outline-none focus:border-terracotta';
+        body.appendChild(l1);
+        body.appendChild(nameInput);
+
+        const l2 = document.createElement('label');
+        l2.className = 'sb-tag text-stone block pt-1';
+        l2.textContent = 'THUỘC MÔN HỌC';
+        subjSelect = document.createElement('select');
+        subjSelect.className = 'w-full px-3 py-2 rounded-xl bg-sand/70 border border-espresso/15 text-xs text-espresso focus:outline-none focus:border-cobalt';
+        (studioState.subjects || []).forEach((s) => {
+            const opt = document.createElement('option');
+            opt.value = s.key;
+            opt.textContent = s.has_rag ? `${s.name} (RAG PDF)` : s.name;
+            if (s.key === topic.subject_key) opt.selected = true;
+            subjSelect.appendChild(opt);
+        });
+        const newOpt = document.createElement('option');
+        newOpt.value = '__new_custom__';
+        newOpt.textContent = '+ Chuyển sang Môn tự tạo mới...';
+        subjSelect.appendChild(newOpt);
+
+        customSubjInput = document.createElement('input');
+        customSubjInput.type = 'text';
+        customSubjInput.maxLength = 80;
+        customSubjInput.placeholder = 'Nhập tên Môn học mới...';
+        customSubjInput.className = 'hidden w-full px-3 py-2 rounded-xl bg-sand/70 border border-cobalt/40 text-xs text-espresso focus:outline-none';
+        subjSelect.onchange = () => {
+            customSubjInput.classList.toggle('hidden', subjSelect.value !== '__new_custom__');
+        };
+        body.appendChild(l2);
+        body.appendChild(subjSelect);
+        body.appendChild(customSubjInput);
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 pt-1';
+        const lbl = document.createElement('span');
+        lbl.className = 'sb-tag text-stone';
+        lbl.textContent = 'MÀU GỐM:';
+        row.appendChild(lbl);
+        ['#D95D39', '#2EAE7D', '#3B6EF6'].forEach((hex) => {
+            const cBtn = document.createElement('button');
+            cBtn.type = 'button';
+            cBtn.className = 'w-6 h-6 rounded-full transition-all ' + (chosenColor === hex ? 'ring-2 ring-espresso ring-offset-1' : '');
+            cBtn.style.backgroundColor = hex;
+            cBtn.onclick = () => {
+                chosenColor = hex;
+                row.querySelectorAll('button').forEach((b) => b.classList.remove('ring-2', 'ring-espresso', 'ring-offset-1'));
+                cBtn.classList.add('ring-2', 'ring-espresso', 'ring-offset-1');
+            };
+            row.appendChild(cBtn);
+        });
+        body.appendChild(row);
+    }, async () => {
+        const clean = nameInput ? nameInput.value.trim() : '';
+        if (!clean) return;
+        const payload = {name: clean, accent_color: chosenColor};
+        const chosenKey = subjSelect ? subjSelect.value : topic.subject_key;
+        if (chosenKey === '__new_custom__') {
+            const cname = customSubjInput ? customSubjInput.value.trim() : '';
+            payload.realm_id = null;
+            payload.custom_subject_name = cname || null;
+        } else if (chosenKey !== topic.subject_key) {
+            const sp = getSelectedSubjectParams(chosenKey);
+            payload.realm_id = sp.realm_id;
+            payload.custom_subject_name = sp.custom_subject_name;
+        }
+        await patchTopic(topic.id, payload);
+    });
+}
+
+function openDeleteTopicModal(topic) {
+    let deleteAllCheckbox = null;
+    openGaussActionModal(`Xóa chủ đề "${topic.name}"`, (body) => {
+        const desc = document.createElement('p');
+        desc.className = 'text-xs text-stone leading-relaxed';
+        desc.textContent = 'Mặc định, các bài toán bên trong sẽ được chuyển an toàn sang chủ đề "Chưa phân loại" (không lỗi khóa ngoại).';
+        body.appendChild(desc);
+
+        const lbl = document.createElement('label');
+        lbl.className = 'flex items-center gap-2 text-xs text-coral font-semibold cursor-pointer pt-1';
+        deleteAllCheckbox = document.createElement('input');
+        deleteAllCheckbox.type = 'checkbox';
+        const span = document.createElement('span');
+        span.textContent = 'Xóa luôn toàn bộ bài toán bên trong chủ đề này';
+        lbl.appendChild(deleteAllCheckbox);
+        lbl.appendChild(span);
+        body.appendChild(lbl);
+    }, async () => {
+        const delConvs = Boolean(deleteAllCheckbox && deleteAllCheckbox.checked);
+        await deleteTopic(topic.id, delConvs);
+    });
+}
+
+function openRenameConversationModal(conv) {
+    let titleInput = null;
+    openGaussActionModal('Đổi tiêu đề bài toán', (body) => {
+        titleInput = document.createElement('input');
+        titleInput.type = 'text';
+        titleInput.maxLength = 120;
+        titleInput.value = conv.title || '';
+        titleInput.className = 'w-full px-3 py-2 rounded-xl bg-sand/70 border border-espresso/15 text-sm text-espresso focus:outline-none focus:border-terracotta';
+        body.appendChild(titleInput);
+    }, async () => {
+        const clean = titleInput ? titleInput.value.trim() : '';
+        if (!clean) return;
+        await patchConversation(conv.id, {title: clean});
+    });
+}
+
+function openMoveConversationModal(conv) {
+    let selectEl = null;
+    openGaussActionModal('Chuyển sang chủ đề khác', (body) => {
+        selectEl = document.createElement('select');
+        selectEl.className = 'w-full px-3 py-2 rounded-xl bg-sand/70 border border-espresso/15 text-xs text-espresso focus:outline-none focus:border-cobalt';
+        (studioState.topics || []).forEach((t) => {
+            const opt = document.createElement('option');
+            opt.value = t.id;
+            opt.textContent = `${t.subject_name} / ${t.name}`;
+            if (t.id === conv.topic_id) opt.selected = true;
+            selectEl.appendChild(opt);
+        });
+        body.appendChild(selectEl);
+    }, async () => {
+        const targetId = selectEl ? selectEl.value : '';
+        if (!targetId || targetId === conv.topic_id) return;
+        await patchConversation(conv.id, {topic_id: targetId});
+    });
+}
+
+/* =====================================================================
+   API CALLS (EVERY safeApiFetch WRAPPED IN ITS OWN try/catch)
+   ===================================================================== */
+async function refreshThreeTierTree() {
+    try {
+        const res = await safeApiFetch('/api/gauss/tree', {method: 'GET'});
+        if (res.ok && res.data) {
+            applyTreePayload(res.data);
+            renderThreeTierTree();
+            updateBreadcrumbAndRagBadge();
+        }
+    } catch (err) {
+        console.warn('Refresh tree warning:', err);
+    }
+}
+
+async function submitCreateTopic(e) {
+    e.preventDefault();
+    const inp = document.getElementById('new-topic-name-input');
+    const sel = document.getElementById('new-topic-subject-select');
+    const customInp = document.getElementById('new-topic-custom-subject-input');
+    const clean = inp ? inp.value.trim() : '';
+    if (!clean) return;
+
+    let realmId = null;
+    let customSubject = null;
+    const chosenVal = sel ? sel.value : 'free';
+    if (chosenVal === '__new_custom__') {
+        customSubject = customInp ? customInp.value.trim() : '';
+        if (!customSubject) {
+            showToast('Vui lòng nhập tên Môn học mới.', 'error');
+            return;
+        }
+    } else {
+        const sp = getSelectedSubjectParams(chosenVal);
+        realmId = sp.realm_id;
+        customSubject = sp.custom_subject_name;
+    }
+
+    try {
+        const res = await safeApiFetch('/api/gauss/topics', {
+            method: 'POST',
+            json: {
+                name: clean,
+                accent_color: studioState.newTopicColor,
+                realm_id: realmId,
+                custom_subject_name: customSubject
+            }
+        });
+        if (!res.ok || !res.data || !res.data.topic) {
+            showToast(res.error || 'Không thể tạo chủ đề mới.', 'error');
+            return;
+        }
+        toggleNewTopicBox(false);
+        if (res.data.tree) applyTreePayload(res.data.tree);
+        const created = res.data.topic;
+        studioState.openSubjects[created.subject_key] = true;
+        studioState.openTopics[created.id] = true;
+        studioState.selectedSubjectKey = created.subject_key;
+        populateSubjectSelectors();
+        renderThreeTierTree();
+        updateBreadcrumbAndRagBadge();
+        showToast(`Đã tạo chủ đề "${created.name}" trong ${created.subject_name}!`, 'success');
+    } catch (err) {
+        showToast('Lỗi kết nối khi tạo chủ đề!', 'error');
+    }
+}
+
+async function patchTopic(topicId, payload) {
+    try {
+        const res = await safeApiFetch(`/api/gauss/topics/${encodeURIComponent(topicId)}`, {
+            method: 'PATCH',
+            json: payload
+        });
+        if (!res.ok || !res.data || !res.data.topic) {
+            showToast(res.error || 'Không thể cập nhật chủ đề.', 'error');
+            return;
+        }
+        const updated = res.data.topic;
+        if (res.data.tree) applyTreePayload(res.data.tree);
+        studioState.openSubjects[updated.subject_key] = true;
+        if (studioState.activeConversation && studioState.activeConversation.topic_id === updated.id) {
+            studioState.activeConversation.topic_name = updated.name;
+            studioState.activeConversation.topic_color = updated.accent_color;
+            studioState.activeConversation.realm_id = updated.realm_id;
+            studioState.activeConversation.custom_subject_name = updated.custom_subject_name;
+            studioState.activeConversation.subject_name = updated.subject_name;
+            studioState.activeConversation.subject_key = updated.subject_key;
+            studioState.activeConversation.has_rag = updated.has_rag;
+            studioState.selectedSubjectKey = updated.subject_key;
+            populateSubjectSelectors();
+        }
+        renderThreeTierTree();
+        updateBreadcrumbAndRagBadge();
+        showToast('Đã cập nhật chủ đề!', 'success');
+    } catch (err) {
+        showToast('Lỗi kết nối khi cập nhật chủ đề!', 'error');
+    }
+}
+
+async function deleteTopic(topicId, deleteConversations) {
+    try {
+        const url = `/api/gauss/topics/${encodeURIComponent(topicId)}?delete_conversations=${deleteConversations ? 'true' : 'false'}`;
+        const res = await safeApiFetch(url, {method: 'DELETE'});
+        if (!res.ok || !res.data) {
+            showToast(res.error || 'Không thể xóa chủ đề.', 'error');
+            return;
+        }
+        if (res.data.tree) applyTreePayload(res.data.tree);
+        if (studioState.selectedTopicId === topicId) {
+            studioState.selectedTopicId = null;
+        }
+        if (studioState.activeConversation && studioState.activeConversation.topic_id === topicId) {
+            if (deleteConversations) {
+                studioState.activeConversation = null;
+                clearTwoColumnDisplay();
+            } else if (res.data.moved_to_topic_id) {
+                const movedTopic = findTopicById(res.data.moved_to_topic_id);
+                studioState.activeConversation.topic_id = res.data.moved_to_topic_id;
+                studioState.activeConversation.topic_name = movedTopic ? movedTopic.name : 'Chưa phân loại';
+                studioState.activeConversation.topic_color = movedTopic ? movedTopic.accent_color : '#D95D39';
+            }
+        }
+        renderThreeTierTree();
+        updateBreadcrumbAndRagBadge();
+        updateControlsState();
+        showToast('Đã xóa chủ đề an toàn!', 'success');
+    } catch (err) {
+        showToast('Lỗi kết nối khi xóa chủ đề!', 'error');
+    }
+}
+
+async function loadConversation(convId) {
+    try {
+        const res = await safeApiFetch(`/api/gauss/conversations/${encodeURIComponent(convId)}`, {method: 'GET'});
+        if (!res.ok || !res.data || !res.data.conversation) {
+            showToast(res.error || 'Không thể tải bài toán này.', 'error');
+            return;
+        }
+        const conv = res.data.conversation;
+        studioState.activeConversation = conv;
+        studioState.selectedTopicId = conv.topic_id;
+        studioState.selectedSubjectKey = conv.subject_key || 'free';
+        studioState.forceNewNext = false;
+        studioState.openSubjects[studioState.selectedSubjectKey] = true;
+        studioState.openTopics[conv.topic_id] = true;
+        populateSubjectSelectors();
+        renderFullConversation(conv);
+        renderThreeTierTree();
+        updateBreadcrumbAndRagBadge();
+        updateControlsState();
+        if (window.innerWidth < 1024) toggleFolderSidebar(false);
+    } catch (err) {
+        showToast('Lỗi kết nối khi tải bài toán!', 'error');
+    }
+}
+
+async function patchConversation(convId, payload) {
+    try {
+        const res = await safeApiFetch(`/api/gauss/conversations/${encodeURIComponent(convId)}`, {
+            method: 'PATCH',
+            json: payload
+        });
+        if (!res.ok || !res.data || !res.data.conversation) {
+            showToast(res.error || 'Không thể cập nhật bài toán.', 'error');
+            return;
+        }
+        if (res.data.tree) applyTreePayload(res.data.tree);
+        if (studioState.activeConversation && studioState.activeConversation.id === convId) {
+            studioState.activeConversation = res.data.conversation;
+            studioState.selectedTopicId = res.data.conversation.topic_id;
+            studioState.selectedSubjectKey = res.data.conversation.subject_key || 'free';
+            studioState.openSubjects[studioState.selectedSubjectKey] = true;
+            populateSubjectSelectors();
+        }
+        renderThreeTierTree();
+        updateBreadcrumbAndRagBadge();
+        showToast('Đã cập nhật bài toán!', 'success');
+    } catch (err) {
+        showToast('Lỗi kết nối khi cập nhật bài toán!', 'error');
+    }
+}
+
+async function deleteConversation(convId) {
+    try {
+        const res = await safeApiFetch(`/api/gauss/conversations/${encodeURIComponent(convId)}`, {method: 'DELETE'});
+        if (!res.ok || !res.data) {
+            showToast(res.error || 'Không thể xóa bài toán.', 'error');
+            return;
+        }
+        if (res.data.tree) applyTreePayload(res.data.tree);
+        if (studioState.activeConversation && studioState.activeConversation.id === convId) {
+            studioState.activeConversation = null;
+            clearTwoColumnDisplay();
+        }
+        renderThreeTierTree();
+        updateBreadcrumbAndRagBadge();
+        updateControlsState();
+        showToast('Đã xóa bài toán!', 'success');
+    } catch (err) {
+        showToast('Lỗi kết nối khi xóa bài toán!', 'error');
+    }
+}
+
+/* =====================================================================
+   2-COLUMN RENDER ENGINE (100% XSS SAFE + KATEX RE-RENDER)
+   ===================================================================== */
+function scrollElementInsidePane(paneEl, targetEl, alignCenter = true) {
+    if (!paneEl || !targetEl) return;
+    const paneRect = paneEl.getBoundingClientRect();
+    const targetRect = targetEl.getBoundingClientRect();
+    if (paneRect.height <= 0 || targetRect.height <= 0) return;
+    const relativeTop = (targetRect.top - paneRect.top) + paneEl.scrollTop;
+    const desiredTop = alignCenter
+        ? Math.max(0, relativeTop - (paneEl.clientHeight - targetRect.height) / 3)
+        : Math.max(0, relativeTop - 14);
+    paneEl.scrollTo({top: desiredTop, behavior: 'smooth'});
+}
+
+function clearStepHighlightClass(cls) {
+    document.querySelectorAll('.split-step-card.' + cls).forEach((el) => el.classList.remove(cls));
+}
+
+function highlightSyncedPair(syncKey, cls, scrollOppositeFromPane = null) {
+    if (!syncKey) return;
+    clearStepHighlightClass(cls);
+    document.querySelectorAll(`[data-sync-key="${CSS.escape(syncKey)}"]`).forEach((el) => el.classList.add(cls));
+    if (scrollOppositeFromPane) {
+        const oppPane = document.getElementById((scrollOppositeFromPane === 'left') ? 'split-right-scroll' : 'split-left-scroll');
+        const oppCard = oppPane ? oppPane.querySelector(`[data-sync-key="${CSS.escape(syncKey)}"]`) : null;
+        if (oppPane && oppCard) scrollElementInsidePane(oppPane, oppCard, true);
+    }
+}
+
+function pulseRelatedLeftStep(stepNo) {
+    if (!stepNo) return;
+    const leftPane = document.getElementById('split-left-scroll');
+    const card = leftPane ? leftPane.querySelector(`[data-sync-key="${CSS.escape('main-step-' + stepNo)}"]`) : null;
+    if (!card) return;
+    clearStepHighlightClass('split-step-related');
+    card.classList.add('split-step-related');
+    scrollElementInsidePane(leftPane, card, true);
+    setTimeout(() => card.classList.remove('split-step-related'), 2600);
+}
+
+function buildLeftStepCard(step, syncKey, palette) {
+    const card = document.createElement('article');
+    card.className = 'split-step-card ceramic-card p-3.5 sm:p-4 rounded-2xl cursor-pointer space-y-1.5 border-l-4 ' + (palette ? palette.border : 'border-l-terracotta');
+    card.dataset.syncKey = syncKey;
+    card.dataset.stepNo = String(step.step_no || 1);
+
+    const topRow = document.createElement('div');
+    topRow.className = 'flex items-center gap-2';
+    const badge = document.createElement('span');
+    badge.className = 'sb-tag px-2 py-0.5 rounded-full bg-espresso text-[#FFFDF9] shrink-0';
+    badge.textContent = `BƯỚC ${step.step_no}`;
+    const titleEl = document.createElement('span');
+    titleEl.className = 'text-xs font-bold text-espresso flex-1 truncate';
+    window.renderStudyContent(titleEl, step.title || `Bước ${step.step_no}`);
+    topRow.appendChild(badge);
+    topRow.appendChild(titleEl);
+
+    const mathBody = document.createElement('div');
+    mathBody.className = 'rich-math-text text-[15px] text-espresso leading-relaxed overflow-x-auto pt-1';
+    window.renderStudyContent(mathBody, step.solution_math || '');
+
+    card.appendChild(topRow);
+    card.appendChild(mathBody);
+    return card;
+}
+
+function buildRightStepCard(step, syncKey, palette) {
+    const card = document.createElement('article');
+    card.className = 'split-step-card ceramic-card p-3.5 sm:p-4 rounded-2xl cursor-pointer space-y-2 border-l-4 ' + (palette ? palette.border : 'border-l-cobalt');
+    card.dataset.syncKey = syncKey;
+    card.dataset.stepNo = String(step.step_no || 1);
+
+    const header = document.createElement('div');
+    header.className = 'flex flex-wrap items-center justify-between gap-2';
+    const leftPart = document.createElement('div');
+    leftPart.className = 'flex items-center gap-2 min-w-0';
+    const badge = document.createElement('span');
+    badge.className = 'sb-tag px-2 py-0.5 rounded-full bg-sand border border-espresso/15 text-espresso shrink-0';
+    badge.textContent = `BƯỚC ${step.step_no}`;
+    const title = document.createElement('span');
+    title.className = 'text-xs font-bold text-espresso truncate';
+    window.renderStudyContent(title, step.title || '');
+    leftPart.appendChild(badge);
+    leftPart.appendChild(title);
+
+    const citeChip = document.createElement('span');
+    const citeStr = String(step.citation || 'Kiến thức nền tảng');
+    citeChip.className = citeStr.includes('[Trang')
+        ? 'sb-tag px-2 py-0.5 rounded-full bg-espresso text-[#FFFDF9] shrink-0'
+        : 'sb-tag px-2 py-0.5 rounded-full bg-sand text-stone border border-espresso/10 shrink-0';
+    citeChip.textContent = citeStr;
+    header.appendChild(leftPart);
+    header.appendChild(citeChip);
+
+    const expEl = document.createElement('div');
+    expEl.className = 'rich-math-text text-sm text-espresso leading-relaxed break-words';
+    window.renderStudyContent(expEl, step.explanation || '');
+
+    const ruleRow = document.createElement('div');
+    ruleRow.className = 'pt-2 border-t border-espresso/[0.07] flex flex-wrap items-center gap-1.5 text-xs';
+    const ruleTag = document.createElement('span');
+    ruleTag.className = 'sb-tag text-cobalt shrink-0';
+    ruleTag.textContent = 'ĐỊNH LÝ:';
+    const ruleText = document.createElement('span');
+    ruleText.className = 'rich-math-text text-stone font-medium';
+    window.renderStudyContent(ruleText, step.rule_or_theorem || 'Kiến thức nền tảng');
+    ruleRow.appendChild(ruleTag);
+    ruleRow.appendChild(ruleText);
+
+    card.appendChild(header);
+    card.appendChild(expEl);
+    card.appendChild(ruleRow);
+    return card;
+}
+
+function clearTwoColumnDisplay() {
+    document.getElementById('left-main-block').classList.add('hidden');
+    document.getElementById('right-sec-main').classList.add('hidden');
+    document.getElementById('right-sec-examples').classList.add('hidden');
+    document.getElementById('right-sec-qa').classList.add('hidden');
+    document.getElementById('right-verify-result').classList.add('hidden');
+    document.getElementById('split-confidence-badge').classList.add('hidden');
+    setIntentChip(null);
+    document.getElementById('left-empty-state').classList.remove('hidden');
+    document.getElementById('right-empty-state').classList.remove('hidden');
+    document.getElementById('left-examples-container').textContent = '';
+    document.getElementById('right-examples-container').textContent = '';
+    document.getElementById('right-qa-container').textContent = '';
+}
+
+function renderExampleBlocks(exRecord, exIdx, scrollToNew = false) {
+    const palette = EXAMPLE_PALETTES[(exIdx - 1) % EXAMPLE_PALETTES.length];
+    const leftContainer = document.getElementById('left-examples-container');
+    const leftBlock = document.createElement('div');
+    leftBlock.id = `left-example-${exIdx}`;
+    leftBlock.className = 'space-y-2.5 pt-2';
+
+    const leftDiv = document.createElement('div');
+    leftDiv.className = 'flex items-center gap-2';
+    const leftBadge = document.createElement('span');
+    leftBadge.className = `inline-flex items-center px-2.5 py-0.5 rounded-full border sb-tag shrink-0 ${palette.badge}`;
+    leftBadge.textContent = `[VÍ DỤ #${exIdx}]`;
+    const leftLine = document.createElement('div');
+    leftLine.className = `h-px flex-1 ${palette.line}`;
+    leftDiv.appendChild(leftBadge);
+    leftDiv.appendChild(leftLine);
+    leftBlock.appendChild(leftDiv);
+
+    const probCard = document.createElement('div');
+    probCard.className = `ceramic-card-static p-3.5 rounded-2xl bg-sand/70 border border-espresso/10 border-l-4 ${palette.border} space-y-1`;
+    const tL = document.createElement('h4');
+    tL.className = 'font-serif text-sm sm:text-base font-bold text-espresso';
+    window.renderStudyContent(tL, exRecord.example_title || `Ví dụ minh họa #${exIdx}`);
+    const pL = document.createElement('div');
+    pL.className = 'rich-math-text text-xs sm:text-sm text-espresso leading-relaxed';
+    window.renderStudyContent(pL, exRecord.example_problem || '');
+    probCard.appendChild(tL);
+    probCard.appendChild(pL);
+    leftBlock.appendChild(probCard);
+
+    (exRecord.steps || []).forEach((st, idx) => {
+        const sn = st.step_no || (idx + 1);
+        leftBlock.appendChild(buildLeftStepCard({...st, step_no: sn}, `ex-${exIdx}-step-${sn}`, palette));
+    });
+
+    const ansCard = document.createElement('div');
+    ansCard.className = `ceramic-card-static p-3.5 rounded-2xl bg-ceramic-elevated border border-espresso/15 border-l-4 ${palette.border} space-y-1`;
+    const ansLbl = document.createElement('span');
+    ansLbl.className = 'sb-tag text-mint block';
+    ansLbl.textContent = `ĐÁP ÁN VÍ DỤ #${exIdx}`;
+    const ansVal = document.createElement('div');
+    ansVal.className = 'rich-math-text text-sm font-bold text-espresso overflow-x-auto';
+    window.renderStudyContent(ansVal, exRecord.final_answer || '');
+    ansCard.appendChild(ansLbl);
+    ansCard.appendChild(ansVal);
+    leftBlock.appendChild(ansCard);
+    leftContainer.appendChild(leftBlock);
+
+    // Right Column (02 · Giải thích ví dụ minh họa)
+    document.getElementById('right-sec-examples').classList.remove('hidden');
+    const rightContainer = document.getElementById('right-examples-container');
+    const rightBlock = document.createElement('div');
+    rightBlock.id = `right-example-${exIdx}`;
+    rightBlock.className = 'space-y-2.5';
+
+    const rHead = document.createElement('div');
+    rHead.className = 'flex flex-wrap items-center gap-2';
+    const rBadge = document.createElement('span');
+    rBadge.className = `inline-flex items-center px-2.5 py-0.5 rounded-full border sb-tag shrink-0 ${palette.badge}`;
+    rBadge.textContent = `[VÍ DỤ #${exIdx}]`;
+    const rTitle = document.createElement('h4');
+    rTitle.className = 'font-serif text-sm font-bold text-espresso';
+    window.renderStudyContent(rTitle, exRecord.example_title || `Ví dụ minh họa #${exIdx}`);
+    rHead.appendChild(rBadge);
+    rHead.appendChild(rTitle);
+    rightBlock.appendChild(rHead);
+
+    (exRecord.steps || []).forEach((st, idx) => {
+        const sn = st.step_no || (idx + 1);
+        rightBlock.appendChild(buildRightStepCard({...st, step_no: sn}, `ex-${exIdx}-step-${sn}`, palette));
+    });
+
+    if (exRecord.takeaway) {
+        const tk = document.createElement('div');
+        tk.className = `ceramic-card-static p-3.5 rounded-2xl bg-sand/75 border border-espresso/10 border-l-4 ${palette.border} space-y-1`;
+        const tkL = document.createElement('span');
+        tkL.className = 'sb-tag text-gold block';
+        tkL.textContent = `ĐIỂM CẦN NHỚ · VÍ DỤ #${exIdx}`;
+        const tkT = document.createElement('div');
+        tkT.className = 'rich-math-text text-xs sm:text-sm text-espresso leading-relaxed';
+        window.renderStudyContent(tkT, exRecord.takeaway);
+        tk.appendChild(tkL);
+        tk.appendChild(tkT);
+        rightBlock.appendChild(tk);
+    }
+    rightContainer.appendChild(rightBlock);
+
+    window.renderStudyMath(leftBlock);
+    window.renderStudyMath(rightBlock);
+    if (scrollToNew) {
+        scrollElementInsidePane(document.getElementById('split-left-scroll'), leftBlock, false);
+        scrollElementInsidePane(document.getElementById('split-right-scroll'), rightBlock, false);
+        bumpMobileRightBadge();
+    }
+}
+
+function renderFollowupCard(fuItem, scrollToNew = false) {
+    document.getElementById('right-sec-qa').classList.remove('hidden');
+    const qaContainer = document.getElementById('right-qa-container');
+    const card = document.createElement('article');
+    card.className = 'ceramic-card-static p-4 rounded-2xl space-y-2.5 border-l-4 border-l-terracotta';
+
+    if (fuItem.question) {
+        const qRow = document.createElement('div');
+        qRow.className = 'px-3 py-1.5 rounded-xl bg-sand/85 border border-espresso/[0.08] text-xs font-semibold text-espresso';
+        qRow.textContent = `Bạn hỏi: ${fuItem.question}`;
+        card.appendChild(qRow);
+    }
+
+    const headRow = document.createElement('div');
+    headRow.className = 'flex flex-wrap items-center justify-between gap-2';
+    const titleEl = document.createElement('h4');
+    titleEl.className = 'font-serif text-sm sm:text-base font-bold text-espresso';
+    window.renderStudyContent(titleEl, fuItem.answer_title || 'Giải đáp thêm');
+    headRow.appendChild(titleEl);
+
+    if (fuItem.related_step_no) {
+        const relBtn = document.createElement('button');
+        relBtn.type = 'button';
+        relBtn.className = 'ceramic-pressable px-2.5 py-0.5 rounded-full bg-cobalt/12 text-cobalt border border-cobalt/30 sb-tag';
+        relBtn.textContent = `Liên quan: Bước ${fuItem.related_step_no}`;
+        relBtn.onclick = () => pulseRelatedLeftStep(fuItem.related_step_no);
+        headRow.appendChild(relBtn);
+    }
+    card.appendChild(headRow);
+
+    const bodyEl = document.createElement('div');
+    bodyEl.className = 'rich-math-text text-sm text-espresso leading-relaxed break-words';
+    window.renderStudyContent(bodyEl, fuItem.explanation_text || '');
+    card.appendChild(bodyEl);
+
+    if (fuItem.quick_tip) {
+        const tipRow = document.createElement('div');
+        tipRow.className = 'p-2.5 rounded-xl bg-sand/70 text-xs text-espresso leading-relaxed';
+        const tipTag = document.createElement('span');
+        tipTag.className = 'sb-tag text-mint mr-1.5';
+        tipTag.textContent = 'MẸO NHANH:';
+        const tipTxt = document.createElement('span');
+        tipTxt.className = 'rich-math-text';
+        window.renderStudyContent(tipTxt, fuItem.quick_tip);
+        tipRow.appendChild(tipTag);
+        tipRow.appendChild(tipTxt);
+        card.appendChild(tipRow);
+    }
+
+    const metaRow = document.createElement('div');
+    metaRow.className = 'flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-espresso/[0.07]';
+    const citeSpan = document.createElement('span');
+    citeSpan.className = 'sb-tag text-stone';
+    citeSpan.textContent = `NGUỒN: ${fuItem.citation || 'Kiến thức nền tảng'}`;
+    const srcSpan = document.createElement('span');
+    srcSpan.className = 'sb-tag text-cobalt';
+    srcSpan.textContent = fuItem.ai_source || '';
+    metaRow.appendChild(citeSpan);
+    metaRow.appendChild(srcSpan);
+    card.appendChild(metaRow);
+
+    qaContainer.appendChild(card);
+    window.renderStudyMath(card);
+    if (scrollToNew) {
+        scrollElementInsidePane(document.getElementById('split-right-scroll'), card, false);
+        if (fuItem.related_step_no) pulseRelatedLeftStep(fuItem.related_step_no);
+        bumpMobileRightBadge();
+    }
+}
+
+function renderIndependentVerification(verData, scrollToBox = false) {
+    const box = document.getElementById('right-verify-result');
+    if (!box || !verData) return;
+    box.textContent = '';
+    box.classList.remove('hidden', 'border-l-mint', 'border-l-coral', 'border-l-terracotta');
+
+    const verdict = String(verData.verdict || verData.status || 'verified').toLowerCase();
+    let badgeCls = 'bg-mint/12 text-mint border-mint/30';
+    let badgeTxt = 'ĐÃ KIỂM CHỨNG · CHÍNH XÁC';
+    let borderCls = 'border-l-mint';
+    if (verdict === 'error_found') {
+        badgeCls = 'bg-coral/12 text-coral border-coral/35';
+        badgeTxt = 'PHÁT HIỆN LỖI CẦN SỬA';
+        borderCls = 'border-l-coral';
+    } else if (verdict === 'needs_review') {
+        badgeCls = 'bg-terracotta/12 text-gold border-terracotta/35';
+        badgeTxt = 'CẦN RÀ SOÁT THÊM';
+        borderCls = 'border-l-terracotta';
+    }
+    box.classList.add('border-l-4', borderCls);
+
+    const head = document.createElement('div');
+    head.className = 'flex flex-wrap items-center justify-between gap-2';
+    const vBadge = document.createElement('span');
+    vBadge.className = `px-2.5 py-0.5 rounded-full border sb-tag ${badgeCls}`;
+    vBadge.textContent = badgeTxt;
+    const srcTag = document.createElement('span');
+    srcTag.className = 'sb-tag text-stone';
+    srcTag.textContent = verData.ai_source || '';
+    head.appendChild(vBadge);
+    head.appendChild(srcTag);
+    box.appendChild(head);
+
+    const sumEl = document.createElement('div');
+    sumEl.className = 'rich-math-text text-sm text-espresso font-medium leading-relaxed';
+    window.renderStudyContent(sumEl, verData.summary || '');
+    box.appendChild(sumEl);
+
+    if (verData.independent_check_math) {
+        const chk = document.createElement('div');
+        chk.className = 'p-3 rounded-xl bg-sand/75 border border-espresso/[0.08] rich-math-text text-xs sm:text-sm text-espresso overflow-x-auto';
+        window.renderStudyContent(chk, verData.independent_check_math);
+        box.appendChild(chk);
+    }
+
+    if (Array.isArray(verData.issues) && verData.issues.length > 0) {
+        const list = document.createElement('div');
+        list.className = 'space-y-2 pt-1';
+        verData.issues.forEach((it) => {
+            const row = document.createElement('div');
+            row.className = 'p-2.5 rounded-xl bg-ceramic border border-espresso/10 space-y-1 text-xs';
+            const rHead = document.createElement('div');
+            rHead.className = 'flex items-center gap-2';
+            if (it.step_no) {
+                const jBtn = document.createElement('button');
+                jBtn.type = 'button';
+                jBtn.className = 'sb-tag px-2 py-0.5 rounded-full bg-cobalt/12 text-cobalt hover:bg-cobalt hover:text-[#FFFDF9]';
+                jBtn.textContent = `Bước ${it.step_no}`;
+                jBtn.onclick = () => pulseRelatedLeftStep(it.step_no);
+                rHead.appendChild(jBtn);
+            }
+            const noteEl = document.createElement('div');
+            noteEl.className = 'rich-math-text text-espresso font-semibold';
+            window.renderStudyContent(noteEl, it.note || it.issue || '');
+            row.appendChild(rHead);
+            row.appendChild(noteEl);
+            list.appendChild(row);
+        });
+        box.appendChild(list);
+    }
+
+    window.renderStudyMath(box);
+    if (scrollToBox) {
+        scrollElementInsidePane(document.getElementById('split-right-scroll'), box, false);
+    }
+}
+
+function renderFullConversation(conv) {
+    const st = (conv && conv.state) ? conv.state : {};
+    studioState.selectedStepNo = (Array.isArray(st.steps) && st.steps.length > 0) ? st.steps[0].step_no : null;
+
+    syncActiveModelLabel(st.ai_source);
+    setIntentChip(st.last_intent || 'new_problem');
+    applyConfidenceBadge(document.getElementById('split-confidence-badge'), st.confidence_band);
+
+    document.getElementById('left-empty-state').classList.add('hidden');
+    document.getElementById('right-empty-state').classList.add('hidden');
+    document.getElementById('left-main-block').classList.remove('hidden');
+    document.getElementById('right-sec-main').classList.remove('hidden');
+    document.getElementById('right-sec-examples').classList.add('hidden');
+    document.getElementById('right-sec-qa').classList.add('hidden');
+    document.getElementById('right-verify-result').classList.add('hidden');
+
+    document.getElementById('left-examples-container').textContent = '';
+    document.getElementById('right-examples-container').textContent = '';
+    document.getElementById('right-qa-container').textContent = '';
+
+    document.getElementById('left-ai-source-chip').textContent = st.ai_source || 'KATEX CLEAN';
+    window.renderStudyContent(document.getElementById('left-problem-title'), st.problem_title || conv.title || '');
+    window.renderStudyContent(document.getElementById('left-problem-summary'), st.problem_summary || '');
+    window.renderStudyContent(document.getElementById('left-final-answer'), st.final_answer || '');
+
+    const leftStepsEl = document.getElementById('left-steps-list');
+    const rightStepsEl = document.getElementById('right-main-steps-list');
+    leftStepsEl.textContent = '';
+    rightStepsEl.textContent = '';
+
+    (st.steps || []).forEach((step, idx) => {
+        const sn = step.step_no || (idx + 1);
+        const key = `main-step-${sn}`;
+        leftStepsEl.appendChild(buildLeftStepCard({...step, step_no: sn}, key, null));
+        rightStepsEl.appendChild(buildRightStepCard({...step, step_no: sn}, key, null));
+    });
+
+    const ver = st.verification || {};
+    const verStatusEl = document.getElementById('right-ver-status');
+    const stLow = String(ver.status || 'passed').toLowerCase();
+    verStatusEl.textContent = stLow === 'passed' ? 'HỢP LỆ' : (stLow === 'warning' ? 'LƯU Ý' : 'CHƯA KIỂM TRA');
+    window.renderStudyContent(document.getElementById('right-ver-method'), ver.method || '');
+    window.renderStudyContent(document.getElementById('right-ver-math'), ver.check_math || '');
+
+    const mistakesUl = document.getElementById('right-mistakes-list');
+    mistakesUl.textContent = '';
+    (st.common_mistakes || []).forEach((m) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-start gap-2';
+        const dot = document.createElement('span');
+        dot.className = 'text-coral font-bold mt-0.5';
+        dot.textContent = '•';
+        const txt = document.createElement('span');
+        txt.className = 'rich-math-text flex-1';
+        window.renderStudyContent(txt, m);
+        li.appendChild(dot);
+        li.appendChild(txt);
+        mistakesUl.appendChild(li);
+    });
+
+    (st.examples || []).forEach((ex, i) => {
+        renderExampleBlocks(ex, ex.example_index || (i + 1), false);
+    });
+
+    (st.followups || []).forEach((fu) => {
+        renderFollowupCard(fu, false);
+    });
+
+    if (st.independent_verification) {
+        renderIndependentVerification(st.independent_verification, false);
+    }
+
+    document.getElementById('split-left-scroll').scrollTo({top: 0, behavior: 'smooth'});
+    document.getElementById('split-right-scroll').scrollTo({top: 0, behavior: 'smooth'});
+    window.renderStudyMath(document.getElementById('split-left-scroll'));
+    window.renderStudyMath(document.getElementById('split-right-scroll'));
+}
+
+/* =====================================================================
+   SINGLE SMART CHAT BAR EXECUTION (/api/gauss/smart-turn & /verify-solution)
+   ===================================================================== */
+async function sendSmartTurn(messageText, forceNew = false) {
+    const cleanMsg = String(messageText || '').trim();
+    if (!cleanMsg || studioState.busyTurn) return;
+
+    if (studioState.mode !== 'split') switchStudioMode('split');
+    const effForceNew = Boolean(forceNew || studioState.forceNewNext || !studioState.activeConversation);
+
+    studioState.busyTurn = true;
+    updateControlsState();
+
+    if (effForceNew) {
+        document.getElementById('left-empty-state').classList.add('hidden');
+        document.getElementById('right-empty-state').classList.add('hidden');
+        document.getElementById('left-loading-state').classList.remove('hidden');
+        document.getElementById('right-loading-state').classList.remove('hidden');
+    } else {
+        document.getElementById('right-loading-state').classList.remove('hidden');
+    }
+
+    const subjParams = getSelectedSubjectParams(studioState.selectedSubjectKey);
+    const payload = {
+        message: cleanMsg,
+        conversation_id: effForceNew ? null : (studioState.activeConversation ? studioState.activeConversation.id : null),
+        topic_id: effForceNew ? (studioState.selectedTopicId || null) : null,
+        realm_id: subjParams.realm_id,
+        custom_subject_name: subjParams.custom_subject_name,
+        force_new_problem: effForceNew
+    };
+
+    try {
+        const res = await safeApiFetch('/api/gauss/smart-turn', {
+            method: 'POST',
+            json: payload
+        });
+        document.getElementById('left-loading-state').classList.add('hidden');
+        document.getElementById('right-loading-state').classList.add('hidden');
+
+        if (!res.ok || !res.data || !res.data.conversation) {
+            if (!studioState.activeConversation) {
+                document.getElementById('left-empty-state').classList.remove('hidden');
+                document.getElementById('right-empty-state').classList.remove('hidden');
+            }
+            showToast(res.error || 'Không thể xử lý yêu cầu lúc này.', 'error');
+            return;
+        }
+
+        const data = res.data;
+        const intent = data.intent || 'new_problem';
+        studioState.activeConversation = data.conversation;
+        studioState.selectedTopicId = data.conversation.topic_id;
+        studioState.selectedSubjectKey = data.conversation.subject_key || 'free';
+        studioState.forceNewNext = false;
+        studioState.openSubjects[studioState.selectedSubjectKey] = true;
+        studioState.openTopics[data.conversation.topic_id] = true;
+        if (data.tree) applyTreePayload(data.tree);
+        else if (Array.isArray(data.topics)) studioState.topics = data.topics;
+
+        if (intent === 'new_problem') {
+            renderFullConversation(data.conversation);
+            showToast(`Đã giải & xếp vào "${data.conversation.subject_name} / ${data.conversation.topic_name}"!`, 'success');
+        } else if (intent === 'add_example') {
+            setIntentChip('add_example');
+            const exList = (data.conversation.state && data.conversation.state.examples) || [];
+            const lastEx = exList[exList.length - 1];
+            if (lastEx) {
+                renderExampleBlocks(lastEx, lastEx.example_index || exList.length, true);
+            } else {
+                renderFullConversation(data.conversation);
+            }
+            showToast(`Đã thêm [VÍ DỤ #${exList.length}] đồng bộ sang cả 2 cột!`, 'success');
+        } else {
+            setIntentChip('explain_followup');
+            const fuList = (data.conversation.state && data.conversation.state.followups) || [];
+            const lastFu = fuList[fuList.length - 1];
+            if (lastFu) {
+                renderFollowupCard(lastFu, true);
+            } else {
+                renderFullConversation(data.conversation);
+            }
+            showToast('Đã bổ sung giải thích vào mục 03 · Hỏi đáp thêm!', 'success');
+        }
+
+        populateSubjectSelectors();
+        renderThreeTierTree();
+        updateBreadcrumbAndRagBadge();
+    } catch (err) {
+        document.getElementById('left-loading-state').classList.add('hidden');
+        document.getElementById('right-loading-state').classList.add('hidden');
+        showToast('Lỗi kết nối khi gọi Smart Turn!', 'error');
+    } finally {
+        studioState.busyTurn = false;
+        updateControlsState();
+    }
+}
+
+function submitSmartTurn(e) {
+    e.preventDefault();
+    const inp = document.getElementById('smart-turn-input');
+    if (!inp || !inp.value.trim()) return;
+    const text = inp.value.trim();
+    inp.value = '';
+    sendSmartTurn(text, studioState.forceNewNext);
+}
+
+function triggerForceNewProblem() {
+    const inp = document.getElementById('smart-turn-input');
+    const text = inp ? inp.value.trim() : '';
+    if (text) {
+        inp.value = '';
+        sendSmartTurn(text, true);
+        return;
+    }
+    studioState.activeConversation = null;
+    studioState.forceNewNext = true;
+    studioState.selectedStepNo = null;
+    clearTwoColumnDisplay();
+    updateBreadcrumbAndRagBadge();
+    renderThreeTierTree();
+    updateControlsState();
+    if (inp) inp.focus();
+    showToast('Sẵn sàng nhập bài toán mới!', 'success');
+}
+
+function quickFollowupNotUnderstand() {
+    if (!studioState.activeConversation) return;
+    const hint = studioState.selectedStepNo
+        ? `Mình chưa hiểu rõ Bước ${studioState.selectedStepNo}, hãy giải thích trực quan hơn và chỉ ra lỗi dễ sai.`
+        : 'Mình chưa hiểu rõ bước biến đổi chính của bài này, hãy giải thích chi tiết hơn.';
+    sendSmartTurn(hint, false);
+}
+
+function quickFollowupAddExample() {
+    if (!studioState.activeConversation) return;
+    sendSmartTurn('Cho thêm một ví dụ minh họa tương tự có lời giải từng bước.', false);
+}
+
+async function verifyCurrentSolution() {
+    if (!studioState.activeConversation || studioState.busyVerify) return;
+    studioState.busyVerify = true;
+    updateControlsState();
+
+    const btn = document.getElementById('btn-verify-solution');
+    const origHtml = btn ? btn.innerHTML : '';
+    if (btn) btn.textContent = 'Đang kiểm chứng...';
+
+    try {
+        const res = await safeApiFetch('/api/gauss/verify-solution', {
+            method: 'POST',
+            json: {conversation_id: studioState.activeConversation.id}
+        });
+        if (!res.ok || !res.data) {
+            showToast(res.error || 'Không thể kiểm chứng độc lập lúc này.', 'error');
+            return;
+        }
+        if (res.data.conversation) {
+            studioState.activeConversation = res.data.conversation;
+        }
+        renderIndependentVerification(res.data, true);
+        if (window.innerWidth < 1024) switchMobileSplitTab('right');
+        showToast('Đã hoàn tất & lưu kết quả kiểm chứng độc lập!', 'success');
+    } catch (err) {
+        showToast('Lỗi kết nối khi kiểm chứng độc lập!', 'error');
+    } finally {
+        studioState.busyVerify = false;
+        if (btn && origHtml) btn.innerHTML = origHtml;
+        updateControlsState();
+    }
+}
+
+/* =====================================================================
+   60FPS BIDIRECTIONAL STEP SYNC (EVENT DELEGATION)
+   ===================================================================== */
+function bindSplitSyncEvents() {
+    const leftScroll = document.getElementById('split-left-scroll');
+    const rightScroll = document.getElementById('split-right-scroll');
+    if (!leftScroll || !rightScroll) return;
+
+    function handleHoverIn(e, paneName) {
+        const card = e.target.closest('.split-step-card[data-sync-key]');
+        if (!card) return;
+        const key = card.dataset.syncKey;
+        highlightSyncedPair(key, 'split-step-hover', null);
+        if (hoverScrollTimer) clearTimeout(hoverScrollTimer);
+        hoverScrollTimer = setTimeout(() => {
+            const oppPane = (paneName === 'left') ? rightScroll : leftScroll;
+            const oppCard = oppPane.querySelector(`[data-sync-key="${CSS.escape(key)}"]`);
+            if (oppCard) {
+                const pRect = oppPane.getBoundingClientRect();
+                const cRect = oppCard.getBoundingClientRect();
+                if (cRect.top < pRect.top + 8 || cRect.bottom > pRect.bottom - 8) {
+                    scrollElementInsidePane(oppPane, oppCard, true);
+                }
+            }
+        }, 120);
+    }
+
+    function handleHoverOut(e) {
+        if (!e.target.closest('.split-step-card[data-sync-key]')) return;
+        if (hoverScrollTimer) clearTimeout(hoverScrollTimer);
+        clearStepHighlightClass('split-step-hover');
+    }
+
+    function handleStepClick(e, paneName) {
+        const card = e.target.closest('.split-step-card[data-sync-key]');
+        if (!card) return;
+        const key = card.dataset.syncKey;
+        if (key.startsWith('main-step-')) {
+            studioState.selectedStepNo = parseInt(card.dataset.stepNo || '1', 10) || 1;
+        }
+        highlightSyncedPair(key, 'split-step-active', paneName);
+    }
+
+    leftScroll.addEventListener('mouseover', (e) => handleHoverIn(e, 'left'));
+    leftScroll.addEventListener('mouseout', handleHoverOut);
+    leftScroll.addEventListener('click', (e) => handleStepClick(e, 'left'));
+
+    rightScroll.addEventListener('mouseover', (e) => handleHoverIn(e, 'right'));
+    rightScroll.addEventListener('mouseout', handleHoverOut);
+    rightScroll.addEventListener('click', (e) => handleStepClick(e, 'right'));
+}
+
+/* =====================================================================
+   CLASSIC CHAT FALLBACK (/api/gauss/ask — 100% BACKWARD COMPAT)
+   ===================================================================== */
+let gaussBusy = false;
 
 async function askGauss(qText) {
-    const historyBox = document.getElementById('chat-history');
+    const cleanQ = String(qText || '').trim();
+    if (!cleanQ || gaussBusy) return;
+    gaussBusy = true;
+    const inp = document.getElementById('gauss-input');
+    const btn = document.getElementById('gauss-submit-btn');
+    if (inp) inp.disabled = true;
+    if (btn) btn.disabled = true;
 
-    // Bong bóng người dùng: Dùng .textContent 100% chống XSS
+    const historyBox = document.getElementById('chat-history');
     const uDiv = document.createElement('div');
     uDiv.className = 'flex justify-end';
     const uBubble = document.createElement('div');
-    uBubble.className = 'px-5 py-3 rounded-2xl bg-card border border-gold/40 text-sm';
-    uBubble.textContent = qText;
+    uBubble.className = 'max-w-2xl px-5 py-3.5 rounded-2xl rounded-tr-sm bg-sand/85 border border-espresso/12 text-sm text-espresso font-medium shadow-ceramic break-words';
+    uBubble.textContent = cleanQ;
     uDiv.appendChild(uBubble);
     historyBox.appendChild(uDiv);
-    renderMathInPage(uDiv);
-    historyBox.scrollTop = historyBox.scrollHeight;
+    window.renderStudyMath(uDiv);
 
     try {
-        const res = await fetch('/api/gauss/ask', {
+        const r = await safeApiFetch('/api/gauss/ask', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({question: qText, realm_id: ACTIVE_REALM_ID})
+            json: {question: cleanQ, realm_id: ACTIVE_REALM_ID}
         });
-        const json = await res.json();
-        if (!res.ok || !json.ok) {
-            showToast(json.message || 'Không thể kết nối với Gia sư Gauss.');
+        if (!r.ok || !r.data || !r.data.reply) {
+            showToast(r.error || 'Không thể kết nối với Gia sư Gauss lúc này.', 'error');
             return;
         }
-        if (json.reply) {
-            const r = json.reply;
-            const aDiv = document.createElement('div');
-            aDiv.className = 'rpg-card rounded-2xl p-6 space-y-4 max-w-3xl border-gold/40';
-
-            const headerP = document.createElement('p');
-            headerP.className = 'text-xs font-bold text-purple-300';
-            headerP.textContent = r.ai_warning ? `✦ Gauss (+15 XP · +10 🪙) ${r.ai_warning}` : '✦ Gauss (+15 XP · +10 🪙)';
-
-            const bodyP = document.createElement('p');
-            bodyP.className = 'text-sm text-slate-200 leading-relaxed';
-            bodyP.innerHTML = formatAndSanitizeGaussText(r.text);
-
-            aDiv.appendChild(headerP);
-            aDiv.appendChild(bodyP);
-
-            if (Array.isArray(r.formula) && r.formula.length > 0) {
-                const formulaBox = document.createElement('div');
-                formulaBox.className = 'p-4 rounded-xl bg-night/80 text-xs space-y-2 text-gold border border-white/5';
-                r.formula.forEach(f => {
-                    const fLine = document.createElement('div');
-                    fLine.textContent = f;
-                    formulaBox.appendChild(fLine);
-                });
-                aDiv.appendChild(formulaBox);
-            }
-
-            historyBox.appendChild(aDiv);
-            renderMathInPage(aDiv);
-            historyBox.scrollTop = historyBox.scrollHeight;
-            updateGlobalUserStats(json.user);
-            showToast('🧙‍♂️ Hiền triết Gauss đã giải đáp (+15 XP · +10 🪙)!');
+        const reply = r.data.reply;
+        const aDiv = document.createElement('div');
+        aDiv.className = 'ceramic-card-static rounded-[22px] rounded-tl-sm p-5 space-y-3 max-w-4xl';
+        const bodyP = document.createElement('div');
+        bodyP.className = 'rich-math-text text-[15px] text-espresso leading-[1.85] break-words overflow-x-auto';
+        window.renderStudyContent(bodyP, reply.text || '');
+        aDiv.appendChild(bodyP);
+        if (Array.isArray(reply.formula) && reply.formula.length > 0) {
+            const formulaBox = document.createElement('div');
+            formulaBox.className = 'p-4 rounded-2xl bg-sand/85 border border-espresso/10 border-l-4 border-l-cobalt text-[15px] space-y-2 text-espresso overflow-x-auto';
+            reply.formula.forEach((f) => {
+                const fLine = document.createElement('div');
+                fLine.textContent = f;
+                formulaBox.appendChild(fLine);
+            });
+            aDiv.appendChild(formulaBox);
         }
-    } catch (error) {
-        showToast('⚠️ Lỗi kết nối với Gia sư Gauss. Vui lòng thử lại.');
+        historyBox.appendChild(aDiv);
+        window.renderStudyMath(aDiv);
+        historyBox.scrollTop = historyBox.scrollHeight;
+        if (reply.ai_source) syncActiveModelLabel(reply.ai_source);
+        updateGlobalUserStats(r.data.user);
+        showToast(reply.rewardable !== false ? 'Hiền triết Gauss đã giải đáp (+15 XP · +10 XU)!' : 'Hiền triết Gauss đã phản hồi!', 'success');
+    } catch (err) {
+        showToast('Lỗi kết nối khi trao đổi với Gia sư Gauss!', 'error');
+    } finally {
+        gaussBusy = false;
+        if (inp) inp.disabled = false;
+        if (btn) btn.disabled = false;
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.gauss-msg-body').forEach(el => {
-        el.innerHTML = formatAndSanitizeGaussText(el.textContent);
-    });
-    renderMathInPage(document.getElementById('chat-history'));
-    if (INITIAL_GAUSS_QUESTION) {
-        askGauss(INITIAL_GAUSS_QUESTION);
-    }
-});
-
 function submitGauss(e) {
     e.preventDefault();
+    if (gaussBusy) return;
     const inp = document.getElementById('gauss-input');
-    if (!inp.value.trim()) return;
+    if (!inp || !inp.value.trim()) return;
     const text = inp.value.trim();
     inp.value = '';
     askGauss(text);
 }
+
+/* Global Event Delegation */
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('#breadcrumb-root')) {
+        toggleBreadcrumbMoveMenu(true);
+    }
+    const sampleBtn = e.target.closest('[data-solve-sample]');
+    if (sampleBtn && sampleBtn.dataset.solveSample) {
+        sendSmartTurn(sampleBtn.dataset.solveSample, true);
+        return;
+    }
+    const classicBtn = e.target.closest('[data-ask-gauss]');
+    if (classicBtn && classicBtn.dataset.askGauss) {
+        if (studioState.mode === 'classic') askGauss(classicBtn.dataset.askGauss);
+        else sendSmartTurn(classicBtn.dataset.askGauss, true);
+    }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    bindSplitSyncEvents();
+    populateSubjectSelectors();
+    renderThreeTierTree();
+    updateBreadcrumbAndRagBadge();
+    updateControlsState();
+    document.querySelectorAll('.gauss-msg-body').forEach((el) => window.renderStudyContent(el));
+    window.renderStudyMath(document.getElementById('left-empty-state'));
+    window.renderStudyMath(document.getElementById('chat-history'));
+    window.renderStudyMath(document.getElementById('gauss-memory-box'));
+    if (INITIAL_GAUSS_QUESTION) {
+        sendSmartTurn(INITIAL_GAUSS_QUESTION, true);
+    }
+});
 </script>
 {% endblock %}

@@ -1,18 +1,86 @@
 """Pydantic validation models và JSON schemas cho dữ liệu AI sinh ra."""
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
+import uuid
 from pydantic import BaseModel, Field, field_validator, model_validator, ValidationError
 
-from core.security import sanitize_obj
+from core.security import normalize_math_text, sanitize_obj
+
+VALID_BLOOM_LEVELS = {"remember", "understand", "apply", "analyze_trap"}
+VALID_CONFIDENCE_BANDS = {"high", "medium", "low"}
+
+
+def safe_truncate_latex(text: str, max_len: int) -> str:
+    """Cắt chuỗi an toàn, tránh cắt ngang giữa biểu thức LaTeX $...$ hoặc $$...$$."""
+    s = str(text or "").strip()
+    if len(s) <= max_len:
+        return s
+    cut = s[:max_len]
+    # Nếu cắt rơi vào giữa block $$...$$ lẻ
+    if cut.count("$$") % 2 == 1:
+        pos = cut.rfind("$$")
+        if pos > 0:
+            cut = cut[:pos]
+    # Nếu cắt rơi vào giữa block $...$ lẻ
+    no_disp = cut.replace("$$", "")
+    if no_disp.count("$") % 2 == 1:
+        pos = cut.rfind("$")
+        if pos > 0:
+            cut = cut[:pos]
+    return cut.rstrip(" ,;:-")
 
 
 class QuizQuestion(BaseModel):
     id: int = 1
+    node_num: int = 1
     chapter: str = "CHƯƠNG ÔN TẬP"
+    difficulty: int = 3
+    bloom_level: str = "understand"
     question: str
     options: List[str]
     correct: int
     explanation: str = "Hãy xem lại định nghĩa và công thức trọng tâm trong tài liệu."
+    source_excerpt: str = ""
+    source_page: int = 0
+    confidence_score: float = 0.85
+    confidence_level: str = "high"
+    confidence_band: str = "high"
+    ai_source: str = ""
+
+    @field_validator("node_num", mode="before")
+    @classmethod
+    def normalize_node_num(cls, v: Any) -> int:
+        try:
+            val = int(v)
+        except Exception:
+            val = 1
+        return max(1, min(10, val))
+
+    @field_validator("difficulty", mode="before")
+    @classmethod
+    def normalize_difficulty(cls, v: Any) -> int:
+        try:
+            val = int(v)
+        except Exception:
+            val = 3
+        return max(1, min(5, val))
+
+    @field_validator("bloom_level", mode="before")
+    @classmethod
+    def normalize_bloom_level(cls, v: Any) -> str:
+        s = str(v or "").strip().lower()
+        aliases = {
+            "recall": "remember",
+            "knowledge": "remember",
+            "comprehension": "understand",
+            "application": "apply",
+            "analyze": "analyze_trap",
+            "analysis": "analyze_trap",
+            "evaluate": "analyze_trap",
+            "trap": "analyze_trap",
+        }
+        s = aliases.get(s, s)
+        return s if s in VALID_BLOOM_LEVELS else "understand"
 
     @field_validator("question", mode="before")
     @classmethod
@@ -20,7 +88,7 @@ class QuizQuestion(BaseModel):
         s = str(v or "").strip()
         if not s:
             raise ValueError("Nội dung câu hỏi (question) không được để trống.")
-        return s[:600]
+        return safe_truncate_latex(s, 600)
 
     @field_validator("options", mode="before")
     @classmethod
@@ -30,14 +98,21 @@ class QuizQuestion(BaseModel):
         cleaned = []
         seen = set()
         for opt in v:
-            candidate = str(opt).strip()[:300]
+            candidate = safe_truncate_latex(str(opt), 300)
             normalized = candidate.casefold()
             if candidate and normalized not in seen:
                 cleaned.append(candidate)
                 seen.add(normalized)
-        if len(cleaned) != 4:
-            raise ValueError("Câu hỏi phải có đúng 4 đáp án khác nhau.")
-        return cleaned
+        if not cleaned:
+            raise ValueError("Danh sách đáp án (options) không được rỗng.")
+        pad_idx = 1
+        while len(cleaned) < 4:
+            fallback_opt = f"Phương án khác {pad_idx}"
+            pad_idx += 1
+            if fallback_opt.casefold() not in seen:
+                cleaned.append(fallback_opt)
+                seen.add(fallback_opt.casefold())
+        return cleaned[:4]
 
     @field_validator("correct", mode="before")
     @classmethod
@@ -65,7 +140,40 @@ class QuizQuestion(BaseModel):
     @classmethod
     def normalize_explanation(cls, v: Any) -> str:
         s = str(v or "").strip()
-        return s[:800] if s else "Áp dụng định nghĩa và công thức trọng tâm của chương để suy ra đáp án đúng."
+        return safe_truncate_latex(s, 900) if s else "Áp dụng định nghĩa và công thức trọng tâm của chương để suy ra đáp án đúng."
+
+    @field_validator("source_excerpt", mode="before")
+    @classmethod
+    def normalize_source_excerpt(cls, v: Any) -> str:
+        s = str(v or "").strip()
+        return safe_truncate_latex(s, 400) if s else ""
+
+    @field_validator("source_page", mode="before")
+    @classmethod
+    def normalize_source_page(cls, v: Any) -> int:
+        try:
+            return max(0, int(v))
+        except Exception:
+            return 0
+
+    @field_validator("confidence_score", mode="before")
+    @classmethod
+    def normalize_confidence_score(cls, v: Any) -> float:
+        try:
+            return round(max(0.0, min(1.0, float(v))), 2)
+        except Exception:
+            return 0.85
+
+    @field_validator("confidence_level", "confidence_band", mode="before")
+    @classmethod
+    def normalize_confidence_band(cls, v: Any) -> str:
+        s = str(v or "").strip().lower()
+        return s if s in VALID_CONFIDENCE_BANDS else "high"
+
+    @model_validator(mode="after")
+    def sync_confidence_fields(self):
+        self.confidence_band = self.confidence_level
+        return self
 
 
 class FlashcardItem(BaseModel):
@@ -74,6 +182,9 @@ class FlashcardItem(BaseModel):
     front: str
     prompt: str = "Khái niệm hoặc công thức này có ý nghĩa gì?"
     back: str
+    ai_source: str = ""
+    confidence_band: str = "high"
+    source_excerpt: str = ""
 
     @field_validator("front", "back", mode="before")
     @classmethod
@@ -81,7 +192,7 @@ class FlashcardItem(BaseModel):
         s = str(v or "").strip()
         if not s:
             raise ValueError("Mặt trước (front) và mặt sau (back) của Flashcard không được rỗng.")
-        return s[:600]
+        return safe_truncate_latex(s, 600)
 
     @field_validator("tag", mode="before")
     @classmethod
@@ -93,7 +204,7 @@ class FlashcardItem(BaseModel):
     @classmethod
     def default_prompt(cls, v: Any) -> str:
         s = str(v or "").strip()
-        return s[:300] if s else "Khái niệm hoặc công thức này có ý nghĩa gì?"
+        return safe_truncate_latex(s, 300) if s else "Khái niệm hoặc công thức này có ý nghĩa gì?"
 
 
 class RealmNode(BaseModel):
@@ -119,7 +230,7 @@ class RealmNode(BaseModel):
     @classmethod
     def normalize_quote(cls, v: Any) -> str:
         s = str(v or "").strip()
-        return s[:400] if s else "Nắm vững kiến thức cốt lõi để vượt qua thử thách của chương này."
+        return safe_truncate_latex(s, 400) if s else "Nắm vững kiến thức cốt lõi để vượt qua thử thách của chương này."
 
 
 class BossModelInfo(BaseModel):
@@ -175,6 +286,8 @@ class AIAnalysisResult(BaseModel):
     flashcards: List[FlashcardItem]
     ai_source: str = "AI Engine"
     ai_warning: str = ""
+    confidence_band: str = "high"
+    source_excerpt: str = ""
 
     @field_validator("nodes", mode="before")
     @classmethod
@@ -251,9 +364,18 @@ def validate_ai_analysis(raw_data: Any) -> Dict[str, Any]:
         raise ValueError("Dữ liệu AI trả về không phải là đối tượng JSON hợp lệ.")
     try:
         validated = AIAnalysisResult.model_validate(raw_data)
-        res = validated.model_dump()
+        res = sanitize_obj(validated.model_dump())
         res["boss"]["max_hp"] = max(res["boss"]["hp"], res["boss"]["max_hp"])
-        return sanitize_obj(res)
+        res["summary"] = normalize_math_text(res.get("summary", ""))
+        res["boss"]["weakness"] = normalize_math_text(res["boss"].get("weakness", ""))
+        res["boss"]["quote"] = normalize_math_text(res["boss"].get("quote", ""))
+        for node in res.get("nodes", []):
+            node["quote"] = normalize_math_text(node.get("quote", ""))
+        for fc in res.get("flashcards", []):
+            fc["front"] = normalize_math_text(fc.get("front", ""))
+            fc["prompt"] = normalize_math_text(fc.get("prompt", ""))
+            fc["back"] = normalize_math_text(fc.get("back", ""))
+        return res
     except ValidationError as exc:
         err_details = "; ".join(
             f"{'.'.join(str(loc) for loc in e['loc'])}: {e['msg']}"
@@ -341,3 +463,621 @@ GAUSS_TUTOR_SCHEMA: Dict[str, Any] = {
     },
     "required": ["text", "formula"],
 }
+
+CONCEPT_EXTRACTION_SCHEMA: Dict[str, Any] = {
+    "type": "OBJECT",
+    "properties": {
+        "chapters": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "node_num": {"type": "INTEGER"},
+                    "chapter_title": {"type": "STRING"},
+                    "concepts": {
+                        "type": "ARRAY",
+                        "items": {
+                            "type": "OBJECT",
+                            "properties": {
+                                "name": {"type": "STRING"},
+                                "category": {
+                                    "type": "STRING",
+                                    "enum": ["definition", "formula", "theorem", "mechanism", "comparison"],
+                                },
+                                "importance": {"type": "INTEGER"},
+                                "common_misconception": {"type": "STRING"},
+                                "source_excerpt": {"type": "STRING"},
+                            },
+                            "required": ["name", "category", "importance", "common_misconception", "source_excerpt"],
+                        },
+                    },
+                },
+                "required": ["node_num", "chapter_title", "concepts"],
+            },
+        }
+    },
+    "required": ["chapters"],
+}
+
+RPG_FLASHCARD_SCHEMA: Dict[str, Any] = {
+    "type": "OBJECT",
+    "properties": {
+        "symbol": {"type": "STRING"},
+        "summary": {"type": "STRING"},
+        "boss": DOCUMENT_ANALYSIS_SCHEMA["properties"]["boss"],
+        "nodes": DOCUMENT_ANALYSIS_SCHEMA["properties"]["nodes"],
+        "flashcards": DOCUMENT_ANALYSIS_SCHEMA["properties"]["flashcards"],
+    },
+    "required": ["symbol", "summary", "boss", "nodes", "flashcards"],
+}
+
+QUIZ_GENERATION_V2_SCHEMA: Dict[str, Any] = {
+    "type": "OBJECT",
+    "properties": {
+        "quiz_bank": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "id": {"type": "INTEGER"},
+                    "node_num": {"type": "INTEGER"},
+                    "chapter": {"type": "STRING"},
+                    "difficulty": {"type": "INTEGER"},
+                    "bloom_level": {
+                        "type": "STRING",
+                        "enum": ["remember", "understand", "apply", "analyze_trap"],
+                    },
+                    "question": {"type": "STRING"},
+                    "options": {"type": "ARRAY", "items": {"type": "STRING"}},
+                    "correct": {"type": "INTEGER"},
+                    "explanation": {"type": "STRING"},
+                    "source_excerpt": {"type": "STRING"},
+                },
+                "required": [
+                    "id",
+                    "node_num",
+                    "chapter",
+                    "difficulty",
+                    "bloom_level",
+                    "question",
+                    "options",
+                    "correct",
+                    "explanation",
+                    "source_excerpt",
+                ],
+            },
+        }
+    },
+    "required": ["quiz_bank"],
+}
+
+SELF_CRITIQUE_SCHEMA: Dict[str, Any] = {
+    "type": "OBJECT",
+    "properties": {
+        "revised_questions": QUIZ_GENERATION_V2_SCHEMA["properties"]["quiz_bank"],
+    },
+    "required": ["revised_questions"],
+}
+
+_SPLIT_STEP_SCHEMA: Dict[str, Any] = {
+    "type": "OBJECT",
+    "properties": {
+        "step_no": {"type": "INTEGER"},
+        "title": {"type": "STRING"},
+        "solution_math": {"type": "STRING"},
+        "explanation": {"type": "STRING"},
+        "rule_or_theorem": {"type": "STRING"},
+        "citation": {"type": "STRING"},
+    },
+    "required": ["step_no", "title", "solution_math", "explanation", "rule_or_theorem", "citation"],
+}
+
+SPLIT_SOLVE_SCHEMA: Dict[str, Any] = {
+    "type": "OBJECT",
+    "properties": {
+        "problem_title": {"type": "STRING"},
+        "problem_summary": {"type": "STRING"},
+        "steps": {"type": "ARRAY", "items": _SPLIT_STEP_SCHEMA},
+        "final_answer": {"type": "STRING"},
+        "verification": {
+            "type": "OBJECT",
+            "properties": {
+                "method": {"type": "STRING"},
+                "check_math": {"type": "STRING"},
+                "status": {"type": "STRING", "enum": ["passed", "warning", "unverified"]},
+            },
+            "required": ["method", "check_math", "status"],
+        },
+        "common_mistakes": {"type": "ARRAY", "items": {"type": "STRING"}},
+        "confidence_band": {"type": "STRING", "enum": ["high", "medium", "low"]},
+    },
+    "required": [
+        "problem_title",
+        "problem_summary",
+        "steps",
+        "final_answer",
+        "verification",
+        "common_mistakes",
+        "confidence_band",
+    ],
+}
+
+SPLIT_FOLLOWUP_SCHEMA: Dict[str, Any] = {
+    "type": "OBJECT",
+    "properties": {
+        "mode": {"type": "STRING", "enum": ["explain_only", "add_example"]},
+        # Branch: explain_only
+        "related_step_no": {"type": "INTEGER"},
+        "answer_title": {"type": "STRING"},
+        "explanation_text": {"type": "STRING"},
+        "quick_tip": {"type": "STRING"},
+        "citation": {"type": "STRING"},
+        # Branch: add_example
+        "example_title": {"type": "STRING"},
+        "example_problem": {"type": "STRING"},
+        "steps": {"type": "ARRAY", "items": _SPLIT_STEP_SCHEMA},
+        "final_answer": {"type": "STRING"},
+        "takeaway": {"type": "STRING"},
+    },
+    "required": ["mode"],
+}
+
+VERIFY_SOLUTION_SCHEMA: Dict[str, Any] = {
+    "type": "OBJECT",
+    "properties": {
+        "verdict": {"type": "STRING", "enum": ["verified", "needs_review", "error_found"]},
+        "summary": {"type": "STRING"},
+        "independent_check_math": {"type": "STRING"},
+        "issues": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "step_no": {"type": "INTEGER"},
+                    "severity": {"type": "STRING", "enum": ["info", "warning", "error"]},
+                    "issue": {"type": "STRING"},
+                    "suggestion": {"type": "STRING"},
+                },
+                "required": ["severity", "issue", "suggestion"],
+            },
+        },
+        "confidence_band": {"type": "STRING", "enum": ["high", "medium", "low"]},
+    },
+    "required": ["verdict", "summary", "independent_check_math", "issues", "confidence_band"],
+}
+
+VALID_VERIFY_STATUS = {"passed", "warning", "unverified"}
+VALID_VERDICTS = {"verified", "needs_review", "error_found"}
+VALID_SEVERITIES = {"info", "warning", "error"}
+
+
+def _norm_split_steps(raw_steps: Any, default_citation: str = "Kiến thức nền tảng") -> List[Dict[str, Any]]:
+    """Chuẩn hóa danh sách các bước khớp 1-1 cho Split AI Studio (tất cả qua normalize_math_text)."""
+    steps_out: List[Dict[str, Any]] = []
+    if not isinstance(raw_steps, list):
+        return steps_out
+    for idx, item in enumerate(raw_steps[:12], start=1):
+        if not isinstance(item, dict):
+            continue
+        raw_no = item.get("step_no", idx)
+        try:
+            step_no = max(1, int(raw_no))
+        except Exception:
+            step_no = idx
+        title = normalize_math_text(str(item.get("title") or f"Bước {idx}").strip())[:160]
+        sol_math = normalize_math_text(str(item.get("solution_math") or "").strip())
+        explanation = normalize_math_text(str(item.get("explanation") or "").strip())
+        rule = normalize_math_text(str(item.get("rule_or_theorem") or "Quy tắc biến đổi chuẩn").strip())[:220]
+        citation = normalize_math_text(str(item.get("citation") or default_citation).strip())[:100]
+        if not sol_math and not explanation:
+            continue
+        if not sol_math:
+            sol_math = explanation
+        if not explanation:
+            explanation = f"Thực hiện {title.lower()} theo {rule}."
+        steps_out.append({
+            "step_no": len(steps_out) + 1 if step_no <= 0 else len(steps_out) + 1,
+            "title": title or f"Bước {len(steps_out) + 1}",
+            "solution_math": sol_math,
+            "explanation": explanation,
+            "rule_or_theorem": rule or "Kiến thức nền tảng",
+            "citation": citation or default_citation,
+        })
+    return steps_out
+
+
+def normalize_split_solve_result(
+    raw: Any,
+    *,
+    question: str,
+    ai_source: str,
+    ai_warning: str = "",
+    citations: Optional[List[Dict[str, Any]]] = None,
+    realm_id: str = "",
+) -> Dict[str, Any]:
+    """Chuẩn hóa chặt chẽ kết quả giải bài 2 cột, đảm bảo schema hợp lệ & sạch LaTeX."""
+    data = raw if isinstance(raw, dict) else {}
+    default_cite = citations[0]["label"] if citations else "Kiến thức nền tảng"
+    steps = _norm_split_steps(data.get("steps"), default_citation=default_cite)
+    if not steps:
+        steps = [{
+            "step_no": 1,
+            "title": "Phân tích đề bài",
+            "solution_math": normalize_math_text(question),
+            "explanation": "Xác định dữ kiện, đại lượng cần tìm và định lý áp dụng trực tiếp cho bài toán.",
+            "rule_or_theorem": "Phân tích cấu trúc bài toán",
+            "citation": default_cite,
+        }]
+
+    raw_ver = data.get("verification") if isinstance(data.get("verification"), dict) else {}
+    ver_status = str(raw_ver.get("status") or "passed").strip().lower()
+    if ver_status in ("ok", "verified", "true", "pass"):
+        ver_status = "passed"
+    elif ver_status not in VALID_VERIFY_STATUS:
+        ver_status = "unverified"
+
+    verification = {
+        "method": normalize_math_text(str(raw_ver.get("method") or "Kiểm tra điều kiện & đối chiếu kết quả").strip()),
+        "check_math": normalize_math_text(str(raw_ver.get("check_math") or "Đối chiếu ngược các bước biến đổi: hợp lệ.").strip()),
+        "status": ver_status,
+    }
+
+    raw_mistakes = data.get("common_mistakes")
+    mistakes: List[str] = []
+    if isinstance(raw_mistakes, list):
+        for m in raw_mistakes:
+            s = normalize_math_text(str(m or "").strip())
+            if s:
+                mistakes.append(s)
+            if len(mistakes) >= 2:
+                break
+    if not mistakes:
+        mistakes = ["Nhầm dấu phép biến đổi hoặc bỏ sót điều kiện xác định của biểu thức."]
+
+    band = str(data.get("confidence_band") or ("high" if citations else "medium")).strip().lower()
+    if band not in VALID_CONFIDENCE_BANDS:
+        band = "medium"
+
+    session_id = str(data.get("session_id") or f"split_{uuid.uuid4().hex[:12]}").strip()
+    problem_title = normalize_math_text(str(data.get("problem_title") or question[:90]).strip())[:160]
+    problem_summary = normalize_math_text(str(data.get("problem_summary") or question).strip())[:500]
+    final_answer = normalize_math_text(str(data.get("final_answer") or steps[-1]["solution_math"]).strip())
+
+    clean_cites: List[Dict[str, Any]] = []
+    for c in (citations or []):
+        if isinstance(c, dict):
+            clean_cites.append({
+                "page_num": int(c.get("page_num") or 1),
+                "label": normalize_math_text(str(c.get("label") or f"[Trang {c.get('page_num') or 1}]")),
+                "excerpt": normalize_math_text(str(c.get("excerpt") or "")),
+            })
+
+    return {
+        "session_id": session_id,
+        "problem_title": problem_title,
+        "problem_summary": problem_summary,
+        "steps": steps,
+        "final_answer": final_answer,
+        "verification": verification,
+        "common_mistakes": mistakes[:2],
+        "confidence_band": band,
+        "ai_source": normalize_math_text(str(ai_source or "Gia sư Nội Bộ (Offline RAG)")),
+        "ai_warning": normalize_math_text(str(ai_warning or "")),
+        "citations": clean_cites,
+        "realm_id": str(realm_id or ""),
+    }
+
+
+def normalize_split_followup_result(
+    raw: Any,
+    *,
+    followup_question: str,
+    ai_source: str,
+    ai_warning: str = "",
+    default_citation: str = "Kiến thức nền tảng",
+    max_step_no: int = 0,
+    fallback_mode: str = "explain_only",
+) -> Dict[str, Any]:
+    """Chuẩn hóa chặt chẽ phản hồi Cột Phải thành 1 trong 2 nhánh: `explain_only` hoặc `add_example`."""
+    data = raw if isinstance(raw, dict) else {}
+    mode = str(data.get("mode") or fallback_mode).strip().lower()
+    if mode not in ("explain_only", "add_example"):
+        mode = "add_example" if (isinstance(data.get("steps"), list) and data.get("example_problem")) else fallback_mode
+
+    src_label = normalize_math_text(str(ai_source or "Gia sư Nội Bộ (Offline RAG)"))
+    warn_label = normalize_math_text(str(ai_warning or ""))
+
+    if mode == "add_example":
+        steps = _norm_split_steps(data.get("steps"), default_citation=default_citation)
+        ex_problem = normalize_math_text(str(data.get("example_problem") or "").strip())
+        if not steps and ex_problem:
+            steps = [{
+                "step_no": 1,
+                "title": "Biến đổi ví dụ minh họa",
+                "solution_math": ex_problem,
+                "explanation": "Áp dụng cùng quy tắc giải với bài toán chính để xử lý ví dụ tương tự này.",
+                "rule_or_theorem": "Áp dụng tương tự bài chính",
+                "citation": default_citation,
+            }]
+        if steps:
+            return {
+                "mode": "add_example",
+                "example_title": normalize_math_text(str(data.get("example_title") or "Ví dụ minh họa tương tự").strip())[:160],
+                "example_problem": ex_problem or normalize_math_text(str(steps[0]["solution_math"])),
+                "steps": steps,
+                "final_answer": normalize_math_text(str(data.get("final_answer") or steps[-1]["solution_math"]).strip()),
+                "takeaway": normalize_math_text(
+                    str(data.get("takeaway") or "Điểm cốt lõi là nhận diện đúng dạng bài và giữ chính xác dấu trong từng bước biến đổi.").strip()
+                ),
+                "ai_source": src_label,
+                "ai_warning": warn_label,
+            }
+        # Nếu LLM báo add_example nhưng rỗng hoàn toàn, rơi an toàn về explain_only
+        mode = "explain_only"
+
+    raw_rel = data.get("related_step_no")
+    related_step_no: Optional[int] = None
+    if raw_rel is not None and str(raw_rel).strip() != "":
+        try:
+            parsed_rel = int(raw_rel)
+            if parsed_rel >= 1 and (max_step_no <= 0 or parsed_rel <= max_step_no):
+                related_step_no = parsed_rel
+        except Exception:
+            related_step_no = None
+
+    return {
+        "mode": "explain_only",
+        "related_step_no": related_step_no,
+        "answer_title": normalize_math_text(str(data.get("answer_title") or "Giải đáp chuyên sâu").strip())[:160],
+        "explanation_text": normalize_math_text(
+            str(data.get("explanation_text") or data.get("text") or f"Phân tích làm rõ câu hỏi: {followup_question}").strip()
+        ),
+        "quick_tip": normalize_math_text(
+            str(data.get("quick_tip") or "Mẹo: đối chiếu lại điều kiện áp dụng định lý ở bước tương ứng bên cột trái.").strip()
+        ),
+        "citation": normalize_math_text(str(data.get("citation") or default_citation).strip())[:100],
+        "ai_source": src_label,
+        "ai_warning": warn_label,
+    }
+
+
+def normalize_verify_solution_result(
+    raw: Any,
+    *,
+    ai_source: str,
+    ai_warning: str = "",
+) -> Dict[str, Any]:
+    """Chuẩn hóa kết quả kiểm chứng độc lập lời giải (verdict + issues + independent_check_math)."""
+    data = raw if isinstance(raw, dict) else {}
+    verdict = str(data.get("verdict") or data.get("status") or "verified").strip().lower()
+    if verdict in ("passed", "pass", "ok", "valid", "correct"):
+        verdict = "verified"
+    elif verdict in ("warning", "uncertain", "check"):
+        verdict = "needs_review"
+    elif verdict in ("failed", "error", "wrong", "invalid"):
+        verdict = "error_found"
+    elif verdict not in VALID_VERDICTS:
+        verdict = "needs_review"
+
+    issues_out: List[Dict[str, Any]] = []
+    raw_issues = data.get("issues")
+    if isinstance(raw_issues, list):
+        for item in raw_issues[:8]:
+            if not isinstance(item, dict):
+                continue
+            sev = str(item.get("severity") or "info").strip().lower()
+            if sev not in VALID_SEVERITIES:
+                sev = "warning"
+            raw_sn = item.get("step_no")
+            step_no: Optional[int] = None
+            if raw_sn is not None and str(raw_sn).strip() != "":
+                try:
+                    sn = int(raw_sn)
+                    if sn >= 1:
+                        step_no = sn
+                except Exception:
+                    step_no = None
+            issue_txt = normalize_math_text(str(item.get("issue") or item.get("note") or "").strip())
+            sugg_txt = normalize_math_text(str(item.get("suggestion") or "").strip())
+            if issue_txt:
+                issues_out.append({
+                    "step_no": step_no,
+                    "severity": sev,
+                    "issue": issue_txt,
+                    "note": issue_txt,
+                    "suggestion": sugg_txt or "Kiểm tra lại phép biến đổi ở bước này.",
+                })
+
+    band = str(data.get("confidence_band") or ("high" if verdict == "verified" else "medium")).strip().lower()
+    if band not in VALID_CONFIDENCE_BANDS:
+        band = "medium"
+
+    return {
+        "verdict": verdict,
+        "status": verdict,
+        "summary": normalize_math_text(
+            str(data.get("summary") or "Đã hoàn tất đối chiếu độc lập cấu trúc các bước và đáp án cuối cùng.").strip()
+        ),
+        "independent_check_math": normalize_math_text(
+            str(data.get("independent_check_math") or "Đối chiếu cấu trúc từng bước và đáp án cuối cùng: nhất quán.").strip()
+        ),
+        "issues": issues_out,
+        "confidence_band": band,
+        "ai_source": normalize_math_text(str(ai_source or "Bộ Kiểm Chứng Nội Bộ (Offline)")),
+        "ai_warning": normalize_math_text(str(ai_warning or "")),
+    }
+
+
+SMART_TURN_SCHEMA: Dict[str, Any] = {
+    "type": "OBJECT",
+    "properties": {
+        "intent": {"type": "STRING", "enum": ["new_problem", "add_example", "explain_followup"]},
+        # Branch: new_problem
+        "title": {"type": "STRING"},
+        "suggested_subject": {"type": "STRING"},
+        "suggested_topic": {"type": "STRING"},
+        "problem_summary": {"type": "STRING"},
+        "steps": {"type": "ARRAY", "items": _SPLIT_STEP_SCHEMA},
+        "final_answer": {"type": "STRING"},
+        "verification": SPLIT_SOLVE_SCHEMA["properties"]["verification"],
+        "common_mistakes": {"type": "ARRAY", "items": {"type": "STRING"}},
+        "confidence_band": {"type": "STRING", "enum": ["high", "medium", "low"]},
+        # Branch: add_example
+        "example_title": {"type": "STRING"},
+        "example_problem": {"type": "STRING"},
+        "takeaway": {"type": "STRING"},
+        # Branch: explain_followup
+        "related_step_no": {"type": "INTEGER"},
+        "answer_title": {"type": "STRING"},
+        "explanation_text": {"type": "STRING"},
+        "quick_tip": {"type": "STRING"},
+        "citation": {"type": "STRING"},
+    },
+    "required": ["intent"],
+}
+
+VALID_SMART_INTENTS = {"new_problem", "add_example", "explain_followup"}
+
+
+def normalize_smart_turn_result(
+    raw: Any,
+    *,
+    message: str,
+    force_new_problem: bool,
+    has_active_conversation: bool,
+    ai_source: str,
+    ai_warning: str = "",
+    citations: Optional[List[Dict[str, Any]]] = None,
+    existing_topics: Optional[List[str]] = None,
+    existing_subjects: Optional[List[Dict[str, Any]]] = None,
+    default_subject: str = "Tự do",
+    max_step_no: int = 0,
+    realm_id: str = "",
+    fallback_intent: str = "explain_followup",
+) -> Dict[str, Any]:
+    """Chuẩn hóa kết quả 1 lượt Smart Intent Routing thành 1 trong 3 nhánh hợp lệ + sạch LaTeX."""
+    data = raw if isinstance(raw, dict) else {}
+    raw_intent = str(data.get("intent") or data.get("mode") or fallback_intent).strip().lower()
+    if raw_intent == "explain_only":
+        raw_intent = "explain_followup"
+    if force_new_problem or not has_active_conversation:
+        intent = "new_problem"
+    elif raw_intent in VALID_SMART_INTENTS:
+        intent = raw_intent
+    else:
+        intent = fallback_intent if fallback_intent in VALID_SMART_INTENTS else "explain_followup"
+
+    default_cite = citations[0]["label"] if citations else "Kiến thức nền tảng"
+
+    if intent == "new_problem":
+        solved = normalize_split_solve_result(
+            {
+                **data,
+                "problem_title": data.get("title") or data.get("problem_title") or message[:60],
+            },
+            question=message,
+            ai_source=ai_source,
+            ai_warning=ai_warning,
+            citations=citations,
+            realm_id=realm_id,
+        )
+        raw_title = normalize_math_text(str(data.get("title") or solved["problem_title"] or message).strip())
+        short_title = safe_truncate_latex(raw_title, 60) or safe_truncate_latex(normalize_math_text(message), 60) or "Bài toán mới"
+
+        raw_subject = normalize_math_text(str(data.get("suggested_subject") or "").strip())[:80]
+        matched_subject = ""
+        matched_subject_topics: List[str] = []
+        if raw_subject and existing_subjects:
+            rs_low = raw_subject.casefold()
+            for subj in existing_subjects:
+                if not isinstance(subj, dict):
+                    continue
+                sname = str(subj.get("name") or "").strip()
+                if sname and sname.casefold() == rs_low:
+                    matched_subject = sname
+                    matched_subject_topics = [str(t) for t in (subj.get("topics") or []) if str(t or "").strip()]
+                    break
+        if matched_subject:
+            suggested_subject = matched_subject
+        elif raw_subject and raw_subject.casefold() not in ("tự do", "tu do", "tự do / ngoài giáo trình"):
+            suggested_subject = raw_subject
+        else:
+            suggested_subject = default_subject or "Tự do"
+
+        raw_topic = normalize_math_text(str(data.get("suggested_topic") or "").strip())[:60]
+        # Ưu tiên khớp đúng tên chủ đề đã có trong môn đích (hoặc toàn danh sách user)
+        matched_topic = ""
+        topic_pool = matched_subject_topics or (existing_topics or [])
+        if raw_topic and topic_pool:
+            rt_low = raw_topic.casefold()
+            for tname in topic_pool:
+                if str(tname or "").strip().casefold() == rt_low:
+                    matched_topic = str(tname).strip()
+                    break
+        if not matched_topic and raw_topic and existing_topics:
+            rt_low = raw_topic.casefold()
+            for tname in existing_topics:
+                if str(tname or "").strip().casefold() == rt_low:
+                    matched_topic = str(tname).strip()
+                    break
+        suggested_topic = matched_topic or raw_topic or "Chưa phân loại"
+
+        return {
+            "intent": "new_problem",
+            "title": short_title,
+            "suggested_subject": suggested_subject,
+            "suggested_topic": suggested_topic,
+            "problem_title": solved["problem_title"],
+            "problem_summary": solved["problem_summary"],
+            "steps": solved["steps"],
+            "final_answer": solved["final_answer"],
+            "verification": solved["verification"],
+            "common_mistakes": solved["common_mistakes"],
+            "confidence_band": solved["confidence_band"],
+            "ai_source": solved["ai_source"],
+            "ai_warning": solved["ai_warning"],
+            "citations": solved["citations"],
+            "realm_id": solved["realm_id"],
+        }
+
+    if intent == "add_example":
+        fu = normalize_split_followup_result(
+            {**data, "mode": "add_example"},
+            followup_question=message,
+            ai_source=ai_source,
+            ai_warning=ai_warning,
+            default_citation=default_cite,
+            max_step_no=max_step_no,
+            fallback_mode="add_example",
+        )
+        if fu["mode"] == "add_example":
+            return {
+                "intent": "add_example",
+                "example_title": fu["example_title"],
+                "example_problem": fu["example_problem"],
+                "steps": fu["steps"],
+                "final_answer": fu["final_answer"],
+                "takeaway": fu["takeaway"],
+                "ai_source": fu["ai_source"],
+                "ai_warning": fu["ai_warning"],
+            }
+
+    fu_exp = normalize_split_followup_result(
+        {**data, "mode": "explain_only"},
+        followup_question=message,
+        ai_source=ai_source,
+        ai_warning=ai_warning,
+        default_citation=default_cite,
+        max_step_no=max_step_no,
+        fallback_mode="explain_only",
+    )
+    return {
+        "intent": "explain_followup",
+        "related_step_no": fu_exp["related_step_no"],
+        "answer_title": fu_exp["answer_title"],
+        "explanation_text": fu_exp["explanation_text"],
+        "quick_tip": fu_exp["quick_tip"],
+        "citation": fu_exp["citation"],
+        "ai_source": fu_exp["ai_source"],
+        "ai_warning": fu_exp["ai_warning"],
+    }

@@ -1,184 +1,364 @@
 {% extends "base.html" %}
+{% from "components/ai_states.html" import ai_empty_state, ai_error_box %}
 {% block content %}
-<div class="max-w-6xl w-full mx-auto px-8 py-7 space-y-6">
-    <div class="rpg-card rounded-2xl p-6 flex flex-col lg:flex-row items-center gap-6">
-        <div id="titan-avatar" class="w-32 h-32 rounded-full bg-gradient-to-br from-purple-300 via-xp to-indigo-950 shadow-xp-glow border-2 border-purple-300/40 flex items-center justify-center text-5xl font-serif text-white shrink-0 boss-float transition-transform">
-            $\infty$
+<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-4 sm:py-6 space-y-7">
+    <!-- Top Frosted Liquid Glass Raid Command Strip -->
+    <header class="glass-panel rounded-full px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-pill">
+        <div class="flex items-center gap-2.5">
+            <span class="w-2 h-2 rounded-full bg-coral"></span>
+            <span class="sb-tag text-espresso">CHIẾN DỊCH HỢP LỰC TUẦN {{ data.calendar_meta.week_number }}</span>
+            <span class="hidden sm:inline text-stone">· Tổ đội {{ data.accounts|length }} học viên cùng công phá Titan Ôn Thi</span>
         </div>
-        <div class="flex-1 space-y-2.5 w-full">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-hp/20 text-rose-300 border border-hp/30">RAID NHÓM LỚP · TRƯỚC NGÀY THI</span>
-                <button onclick="resetTitanRaid()" class="text-xs text-slate-400 hover:text-gold">↻ Triệu hồi lại Titan (100k HP)</button>
-            </div>
-            <h1 class="font-serif text-4xl font-bold text-white">Titan Ôn Thi Cuối Kỳ</h1>
-            <p class="text-xs text-slate-300">Nhóm K67 cùng upload 3 giáo trình · Boss tổng hợp 8 chương</p>
+        <div class="flex items-center gap-2">
+            <a href="/arena" class="btn-ceramic px-3.5 py-1 rounded-full font-semibold">Bảng xếp hạng</a>
+            <button type="button" onclick="resetTitanRaid()" class="btn-primary px-3.5 py-1 rounded-full font-mono text-[11px]">↻ Triệu hồi lại</button>
+        </div>
+    </header>
 
-            {% set hp_pct = (data.raid_boss.hp / data.raid_boss.max_hp * 100)|int %}
-            {% set dealt_pct = 100 - hp_pct %}
-            <div class="h-4 bg-night rounded-full overflow-hidden flex items-center border border-white/10 p-0.5">
-                <div id="raid-hp-bar" class="h-full bg-gradient-to-r from-xp to-pink-400 rounded-full transition-all duration-500" style="width: {{ hp_pct }}%"></div>
+    <!-- Top Contrasting Espresso Raid Colossus Stage (#1E1916) -->
+    <section class="boss-stage-espresso rounded-[28px] overflow-hidden relative">
+        <div class="px-6 py-3.5 bg-white/[0.04] border-b border-white/12 flex flex-wrap items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-2 sb-tag text-[#F0C28A]">
+                <span class="w-1.5 h-1.5 rounded-full bg-coral"></span>
+                RAID COLOSSUS · TITAN ÔN THI (100.000 HP)
+            </span>
+            <span class="sb-tag text-[#FAF6F0]/70">CO-OP // {{ data.accounts|length }} ACTIVE</span>
+        </div>
+
+        <div class="p-6 sm:p-8 flex flex-col lg:flex-row items-center gap-7">
+            <!-- Sculpted Astrolabe Bronze & Coral Titan Crest -->
+            <div id="titan-avatar" class="boss-float shrink-0 w-44 h-40 rounded-3xl bg-white/[0.04] border border-white/10 flex items-center justify-center relative">
+                <div class="absolute inset-2.5 rounded-2xl border border-[#F0C28A]/15 pointer-events-none"></div>
+                <svg class="w-36 h-32" viewBox="0 0 220 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="110" cy="95" rx="86" ry="26" transform="rotate(-18 110 95)" stroke="#F0C28A" stroke-width="1.5" stroke-dasharray="6 4"/>
+                    <ellipse cx="110" cy="95" rx="86" ry="26" transform="rotate(18 110 95)" stroke="#E86A4A" stroke-width="1.5" stroke-opacity="0.8"/>
+                    <polygon points="110,16 158,64 146,134 110,164 74,134 62,64" fill="#2F2520" stroke="#FDE6C4" stroke-width="1.75"/>
+                    <polygon points="110,32 142,68 134,124 110,148 86,124 78,68" fill="#181310" stroke="#F0C28A" stroke-width="1.5"/>
+                    <polygon points="88,76 104,82 94,88" fill="#FDE6C4"/>
+                    <polygon points="132,76 116,82 126,88" fill="#FDE6C4"/>
+                    <path d="M95 110C95 103 103 103 110 110C117 117 125 117 125 110C125 103 117 103 110 110C103 117 95 117 95 110Z" stroke="#E86A4A" stroke-width="2.2"/>
+                </svg>
             </div>
-            <p id="raid-hp-text" class="text-xs font-bold text-slate-300">
-                HP {{ "{:,}".format(data.raid_boss.hp).replace(",", ".") }} / {{ "{:,}".format(data.raid_boss.max_hp).replace(",", ".") }} · đã gây {{ dealt_pct }}%
-            </p>
-            <div class="flex flex-wrap gap-2 pt-1 text-xs font-bold">
-                <span class="px-3 py-1 rounded-lg bg-night border border-white/5">Thi sau 4 ngày</span>
-                <span class="px-3 py-1 rounded-lg bg-night border border-white/5">{{ data.accounts|length }}/{{ data.accounts|length }} thành viên đã tham gia</span>
-                <span class="px-3 py-1 rounded-lg bg-gold/15 text-gold">Đang cầm: {{ data.user.full_name }}</span>
+
+            <div class="flex-1 space-y-4 w-full">
+                <div>
+                    <h1 class="font-serif text-3xl sm:text-4xl font-bold text-[#FAF6F0] tracking-tight">Titan Ôn Thi Cuối Kỳ</h1>
+                    {% set ns_ch = namespace(total=0) %}
+                    {% for r in data.realms %}{% set ns_ch.total = ns_ch.total + (r.nodes|length) %}{% endfor %}
+                    <p class="text-xs sm:text-[13px] text-[#FAF6F0]/70 mt-1">Tổ đội hợp lực công phá tổng hợp {{ data.realms|length }} giáo trình · {{ ns_ch.total }} chương học.</p>
+                </div>
+
+                {% set raid_max_hp = data.raid_boss.max_hp or 1 %}
+                {% set hp_pct = ((data.raid_boss.hp or 0) / raid_max_hp * 100)|int %}
+                {% set dealt_pct = 100 - hp_pct %}
+                <div class="space-y-2">
+                    <div class="h-4 rounded-full bg-black/40 border border-white/12 relative overflow-hidden">
+                        <div id="raid-hp-bar" class="h-full bg-coral rounded-full transition-all duration-500 ease-tactile" style="width: {{ hp_pct }}%"></div>
+                        <div class="hp-segmented-dark absolute inset-0 pointer-events-none"></div>
+                    </div>
+                    <p id="raid-hp-text" class="font-mono text-xs font-bold text-[#FAF6F0]">
+                        HP {{ "{:,}".format(data.raid_boss.hp).replace(",", ".") }} / {{ "{:,}".format(data.raid_boss.max_hp).replace(",", ".") }} · ĐÃ GÂY {{ dealt_pct }}%
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap gap-2 pt-0.5 text-xs font-mono">
+                    <span class="px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[#FAF6F0]/80">TUẦN {{ data.calendar_meta.week_number }}</span>
+                    <span class="px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[#FAF6F0]">{{ data.accounts|length }}/{{ data.accounts|length }} THÀNH VIÊN</span>
+                    <span class="px-3 py-1 rounded-full bg-[#F0C28A]/15 border border-[#F0C28A]/35 text-[#F0C28A] font-bold">ACTIVE: {{ data.user.full_name }}</span>
+                </div>
             </div>
         </div>
-    </div>
+    </section>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="rpg-card rounded-2xl p-6 space-y-4 text-xs">
-            <div class="flex items-center justify-between">
-                <h2 class="font-bold uppercase tracking-wider text-slate-400">ĐÓNG GÓP SÁT THƯƠNG</h2>
-                <span class="text-[10px] text-gold">Live SQLite</span>
+    <!-- 3-Column Sunlit Ceramic Raid Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        <!-- Col 1 (4/12): Party Damage Contributions -->
+        <section class="lg:col-span-4 ceramic-card rounded-3xl p-6 space-y-4 text-xs">
+            <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3">
+                <h2 class="sb-tag text-espresso">ĐÓNG GÓP SÁT THƯƠNG</h2>
+                <span class="sb-tag text-stone">LIVE DB</span>
             </div>
-            <div id="raid-contrib-list" class="space-y-3.5">
+            <div id="raid-contrib-list" class="space-y-4">
                 {% set max_dmg = (data.accounts | map(attribute='raid_damage') | max) or 15000 %}
                 {% for acc in data.accounts | sort(attribute='raid_damage', reverse=True) %}
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
-                        <div class="flex items-center gap-2">
-                            <span class="w-6 h-6 rounded-full bg-card text-white font-bold text-[11px] flex items-center justify-center {{ acc.frame_id }}">{{ acc.avatar_icon }}</span>
-                            <span class="font-bold {% if acc.id == data.user.id %}text-gold{% else %}text-white{% endif %}">{{ acc.name }}</span>
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-full bg-espresso text-[#FFFDF9] font-bold text-[11px] flex items-center justify-center {{ acc.frame_id }}">{{ acc.avatar_icon }}</span>
+                            <span class="font-bold {% if acc.id == data.user.id %}text-terracotta{% else %}text-espresso{% endif %}">{{ acc.name }}</span>
                         </div>
-                        <span class="font-mono font-bold {% if loop.index == 1 %}text-gold{% else %}text-slate-200{% endif %}">
+                        <span class="font-mono font-bold {% if loop.index == 1 %}text-terracotta{% else %}text-stone{% endif %}">
                             {{ "%.1f"|format(acc.raid_damage / 1000) }}k
                         </span>
                     </div>
-                    <div class="h-2 bg-night rounded-full overflow-hidden">
-                        <div class="h-full bg-gold rounded-full transition-all duration-500" style="width: {{ (acc.raid_damage / max_dmg * 100)|int }}%"></div>
+                    <div class="h-1.5 rounded-full bg-espresso/10 overflow-hidden">
+                        <div class="h-full bg-terracotta rounded-full transition-all duration-500 ease-tactile" style="width: {{ (acc.raid_damage / max_dmg * 100)|int }}%"></div>
                     </div>
                 </div>
                 {% endfor %}
             </div>
-        </div>
+        </section>
 
-        <div class="rpg-card rounded-2xl p-6 space-y-3 text-xs">
-            <h2 class="font-bold uppercase tracking-wider text-slate-400">NHẬT KÝ TRẬN</h2>
-            <div id="raid-logs-box" class="space-y-2">
+        <!-- Col 2 (3/12): Combat Feed -->
+        <section class="lg:col-span-3 ceramic-card rounded-3xl p-6 space-y-4 text-xs">
+            <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3">
+                <h2 class="sb-tag text-espresso">NHẬT KÝ TRẬN</h2>
+                <span class="sb-tag text-stone">FEED</span>
+            </div>
+            <div id="raid-logs-box" class="divide-y divide-espresso/[0.08]">
                 {% for log in data.raid_boss.logs %}
-                <p class="py-1.5 border-b border-white/5 last:border-none">
-                    <strong class="text-gold">{{ log.actor }}</strong> {{ log.action }} · <span class="font-mono text-rose-300">{{ log.dmg }}</span>
+                <p class="py-2.5 first:pt-0 last:pb-0 leading-relaxed text-stone">
+                    <strong class="text-espresso">{{ log.actor }}</strong> {{ log.action }} · <span class="font-mono text-coral font-bold">{{ log.dmg }}</span>
                 </p>
+                {% else %}
+                <p class="text-stone">Chưa có đòn hợp kích nào trong vòng này.</p>
                 {% endfor %}
             </div>
-        </div>
+        </section>
 
-        <div class="rpg-card rounded-2xl p-6 space-y-4 flex flex-col justify-between">
+        <!-- Col 3 (5/12): Co-op Strike Ceramic Console -->
+        <section class="lg:col-span-5 ceramic-card rounded-3xl p-6 space-y-5 flex flex-col justify-between">
             <div class="space-y-4">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">PHẦN THƯỞNG KHI HẠ TITAN</h2>
-                <div class="flex flex-wrap gap-2 text-xs font-bold">
-                    <span class="px-3 py-1.5 rounded-full bg-gold/15 text-gold border border-gold/30">+800 XP mỗi người</span>
-                    <span class="px-3 py-1.5 rounded-full bg-gold/15 text-gold border border-gold/30">Huy hiệu Titan</span>
-                    <span class="px-3 py-1.5 rounded-full bg-gold/15 text-gold border border-gold/30">Khung avatar Raid</span>
+                <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3">
+                    <h2 class="sb-tag text-terracotta">ĐÒN HỢP KÍCH TỔ ĐỘI</h2>
+                    <span class="px-2.5 py-0.5 rounded-full bg-coral/12 text-coral font-mono text-[11px] font-bold">-1.380 HP / HIT</span>
                 </div>
 
-                <div id="coop-battle-box" class="p-4 rounded-2xl bg-night/80 border border-xp/40 space-y-3 text-xs">
-                    <div class="flex justify-between items-center">
-                        <span class="text-purple-300 font-bold">⚡ ĐÒN HỢP KÍCH TỔ ĐỘI</span>
-                        <span class="text-gold font-mono">-1.380 HP / câu đúng</span>
-                    </div>
-                    <p id="raid-q-text" class="text-sm font-bold text-white"></p>
-                    <div id="raid-q-opts" class="grid grid-cols-2 gap-2"></div>
+                <div class="flex flex-wrap gap-1.5 text-[11px] font-mono">
+                    <span class="px-2.5 py-1 rounded-full bg-sand border border-terracotta/30 text-gold font-bold">+800 XP / THÀNH VIÊN</span>
+                    <span class="px-2.5 py-1 rounded-full bg-sand border border-espresso/10 text-espresso">HUY HIỆU TITAN</span>
+                    <span class="px-2.5 py-1 rounded-full bg-cobalt/10 border border-cobalt/30 text-cobalt font-bold">KHUNG RAID</span>
                 </div>
+
+                {% if not data.quiz_bank or data.quiz_bank|length == 0 %}
+                    {{ ai_empty_state(
+                        title="Chưa có câu hỏi để tấn công Titan",
+                        desc="Tải giáo trình tại Sảnh chính để mở kho câu hỏi hợp kích cùng tổ đội.",
+                        cta_href="/dashboard",
+                        cta_label="Về Sảnh chính tải giáo trình"
+                    ) }}
+                {% else %}
+                <div id="coop-battle-box" class="p-4 sm:p-5 rounded-2xl bg-sand/60 border border-espresso/10 space-y-3.5 text-xs transition-colors">
+                    <p id="raid-q-text" class="rich-math-text text-sm font-bold text-espresso leading-relaxed min-w-0 break-words overflow-x-auto max-w-full"></p>
+                    <div id="raid-q-opts" class="grid grid-cols-1 gap-2.5"></div>
+                </div>
+                {% endif %}
+
+                {{ ai_error_box(box_id="raid-error-box", title_id="raid-error-title", msg_id="raid-error-msg", retry_onclick="") }}
             </div>
 
-            <div class="space-y-2">
-                <button onclick="triggerQuickRaidCombo()" class="rpg-btn-gold w-full py-3.5 rounded-xl text-sm">
-                    🎯 Tập Trung Giải Câu Hỏi Tấn Công Titan
+            <div class="space-y-2 pt-1">
+                <button type="button" onclick="triggerQuickRaidCombo()" class="btn-primary w-full py-3 rounded-full text-xs sm:text-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M2 12h2m16 0h2"/></svg>
+                    <span>Tập trung giải câu hỏi tấn công Titan</span>
                 </button>
-                <p class="text-xs text-slate-400 text-center">Mỗi câu đúng của bạn là sát thương cho cả nhóm</p>
+                <p class="text-[11px] text-stone text-center">Mỗi câu trả lời đúng của bạn trừ trực tiếp vào máu tổng của Titan.</p>
             </div>
-        </div>
+        </section>
     </div>
 </div>
 
 <script>
 const RAID_QUESTIONS = {{ data.quiz_bank | tojson }};
+const CURRENT_USER_ID = {{ data.user.id | tojson }};
 let rqIdx = 0;
+let raidBusy = false;
 
-function renderRaidQuestion() {
-    if (!RAID_QUESTIONS || RAID_QUESTIONS.length === 0) {
-        document.getElementById('raid-q-text').textContent = 'Chưa có câu hỏi nào! Hãy tải giáo trình lên ở Sảnh chính.';
-        return;
-    }
-    const q = RAID_QUESTIONS[rqIdx % RAID_QUESTIONS.length];
-    document.getElementById('raid-q-text').textContent = q.question;
-    const box = document.getElementById('raid-q-opts');
-    box.textContent = '';
-    q.options.forEach((opt, i) => {
-        const btn = document.createElement('button');
-        btn.className = 'p-2.5 rounded-xl bg-dungeon border border-white/10 hover:border-gold font-bold text-white text-left transition-all';
-        btn.textContent = opt;
-        btn.onclick = () => sendRaidStrike(q.id, i);
-        box.appendChild(btn);
-    });
-    renderMathInPage(document.getElementById('coop-battle-box'));
-}
-
-async function sendRaidStrike(questionId, selectedIndex) {
-    const res = await fetch('/api/raid/attack', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({question_id: questionId, selected_index: selectedIndex, teammate_assist: true})
-    });
-    const json = await res.json();
-    showToast(json.message);
-    if (!json.ok) return;
-
-    const av = document.getElementById('titan-avatar');
-    av.classList.add('scale-90');
-    setTimeout(() => av.classList.remove('scale-90'), 220);
-
-    const rb = json.raid_boss;
-    const hpPct = Math.round((rb.hp / rb.max_hp) * 100);
-    document.getElementById('raid-hp-bar').style.width = hpPct + '%';
-    document.getElementById('raid-hp-text').textContent = `HP ${rb.hp.toLocaleString('vi-VN')} / ${rb.max_hp.toLocaleString('vi-VN')} · đã gây ${100 - hpPct}%`;
-
+function renderRaidLogs(logs) {
     const logsBox = document.getElementById('raid-logs-box');
+    if (!logsBox) return;
     logsBox.textContent = '';
-    rb.logs.forEach(l => {
+    (logs || []).forEach(l => {
         const p = document.createElement('p');
-        p.className = 'py-1.5 border-b border-white/5 last:border-none';
+        p.className = 'py-2.5 first:pt-0 last:pb-0 leading-relaxed text-stone';
         const strong = document.createElement('strong');
-        strong.className = 'text-gold';
-        strong.textContent = l.actor;
+        strong.className = 'text-espresso';
+        strong.textContent = l.actor || '';
         const dmgSpan = document.createElement('span');
-        dmgSpan.className = 'font-mono text-rose-300';
-        dmgSpan.textContent = l.dmg;
+        dmgSpan.className = 'font-mono text-coral font-bold';
+        dmgSpan.textContent = l.dmg || '';
         p.appendChild(strong);
-        p.appendChild(document.createTextNode(` ${l.action} · `));
+        p.appendChild(document.createTextNode(` ${l.action || ''} · `));
         p.appendChild(dmgSpan);
         logsBox.appendChild(p);
     });
+}
 
-    updateGlobalUserStats(json.user);
-    rqIdx++;
-    renderRaidQuestion();
+function renderRaidContributors(leaderboard) {
+    const listBox = document.getElementById('raid-contrib-list');
+    if (!listBox || !Array.isArray(leaderboard)) return;
+    listBox.textContent = '';
+    const sorted = [...leaderboard].sort((a, b) => (Number(b.raid_damage) || 0) - (Number(a.raid_damage) || 0));
+    const rawMax = sorted.reduce((m, acc) => Math.max(m, Number(acc.raid_damage) || 0), 0);
+    const maxDmg = rawMax > 0 ? rawMax : 15000;
+
+    sorted.forEach((acc, idx) => {
+        const rowWrap = document.createElement('div');
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-center justify-between mb-1.5';
+
+        const leftGroup = document.createElement('div');
+        leftGroup.className = 'flex items-center gap-2.5';
+
+        const safeFrame = String(acc.frame_id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+        const avSpan = document.createElement('span');
+        avSpan.className = `w-7 h-7 rounded-full bg-espresso text-[#FFFDF9] font-bold text-[11px] flex items-center justify-center ${safeFrame}`.trim();
+        avSpan.textContent = acc.avatar_icon || 'SB';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = (acc.id === CURRENT_USER_ID) ? 'font-bold text-terracotta' : 'font-bold text-espresso';
+        nameSpan.textContent = acc.name || '';
+
+        leftGroup.appendChild(avSpan);
+        leftGroup.appendChild(nameSpan);
+
+        const dmgVal = Number(acc.raid_damage) || 0;
+        const valSpan = document.createElement('span');
+        valSpan.className = (idx === 0) ? 'font-mono font-bold text-terracotta' : 'font-mono font-bold text-stone';
+        valSpan.textContent = `${(dmgVal / 1000).toFixed(1)}k`;
+
+        topRow.appendChild(leftGroup);
+        topRow.appendChild(valSpan);
+
+        const barOuter = document.createElement('div');
+        barOuter.className = 'h-1.5 rounded-full bg-espresso/10 overflow-hidden';
+        const barInner = document.createElement('div');
+        barInner.className = 'h-full bg-terracotta rounded-full transition-all duration-500 ease-tactile';
+        barInner.style.width = `${Math.min(100, Math.floor((dmgVal / maxDmg) * 100))}%`;
+        barOuter.appendChild(barInner);
+
+        rowWrap.appendChild(topRow);
+        rowWrap.appendChild(barOuter);
+        listBox.appendChild(rowWrap);
+    });
+}
+
+function updateRaidBossHp(rb) {
+    if (!rb) return;
+    const maxHp = Math.max(1, Number(rb.max_hp) || 1);
+    const curHp = Math.max(0, Number(rb.hp) || 0);
+    const hpPct = Math.round((curHp / maxHp) * 100);
+    document.getElementById('raid-hp-bar').style.width = hpPct + '%';
+    document.getElementById('raid-hp-text').textContent = `HP ${curHp.toLocaleString('vi-VN')} / ${(rb.max_hp || 0).toLocaleString('vi-VN')} · ĐÃ GÂY ${100 - hpPct}%`;
+}
+
+function renderRaidQuestion() {
+    const qTextEl = document.getElementById('raid-q-text');
+    const box = document.getElementById('raid-q-opts');
+    if (!qTextEl || !box) return;
+    if (!RAID_QUESTIONS || RAID_QUESTIONS.length === 0) return;
+
+    const q = RAID_QUESTIONS[rqIdx % RAID_QUESTIONS.length];
+    window.renderStudyContent(qTextEl, q.question);
+    box.textContent = '';
+    const labels = ['A', 'B', 'C', 'D'];
+    q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ceramic-pressable group p-3.5 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta hover:bg-ceramic-elevated font-medium text-espresso text-left min-w-0 flex items-start gap-2.5 shadow-ceramic';
+
+        const badge = document.createElement('span');
+        badge.className = 'w-6 h-6 rounded-lg bg-sand border border-espresso/12 group-hover:bg-espresso group-hover:text-[#FFFDF9] font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors';
+        badge.textContent = labels[i] || String(i + 1);
+
+        const txt = document.createElement('span');
+        txt.className = 'rich-math-text min-w-0 break-words overflow-x-auto flex-1';
+        window.renderStudyContent(txt, opt);
+
+        btn.appendChild(badge);
+        btn.appendChild(txt);
+        btn.onclick = () => sendRaidStrike(q.id, i);
+        box.appendChild(btn);
+    });
+    window.renderStudyMath(document.getElementById('coop-battle-box'));
+}
+
+async function sendRaidStrike(questionId, selectedIndex) {
+    if (raidBusy) return;
+    raidBusy = true;
+    const errBox = document.getElementById('raid-error-box');
+    const errMsg = document.getElementById('raid-error-msg');
+    if (errBox) errBox.classList.add('hidden');
+
+    try {
+        const r = await safeApiFetch('/api/raid/attack', {
+            method: 'POST',
+            json: {question_id: questionId, selected_index: selectedIndex, teammate_assist: true}
+        });
+        raidBusy = false;
+
+        if (!r.ok || !r.data) {
+            const msg = r.error || 'Không thể gửi đòn hợp kích lúc này!';
+            if (errMsg) errMsg.textContent = msg;
+            if (errBox) errBox.classList.remove('hidden');
+            showToast(msg, 'error');
+            return;
+        }
+
+        const json = r.data;
+        showToast(json.message, json.correct ? 'success' : 'error');
+
+        const av = document.getElementById('titan-avatar');
+        if (av && json.correct) {
+            av.classList.remove('boss-hit-shake');
+            void av.offsetWidth;
+            av.classList.add('boss-hit-shake');
+            setTimeout(() => av.classList.remove('boss-hit-shake'), 420);
+        }
+
+        if (json.raid_boss) {
+            updateRaidBossHp(json.raid_boss);
+            renderRaidLogs(json.raid_boss.logs);
+        }
+        if (Array.isArray(json.leaderboard)) {
+            renderRaidContributors(json.leaderboard);
+        }
+
+        updateGlobalUserStats(json.user);
+        rqIdx++;
+        renderRaidQuestion();
+    } catch (err) {
+        raidBusy = false;
+        showToast('Lỗi kết nối khi gửi đòn hợp kích!', 'error');
+    }
 }
 
 function triggerQuickRaidCombo() {
     const box = document.getElementById('coop-battle-box');
     if (box) {
         box.scrollIntoView({behavior: 'smooth', block: 'center'});
-        box.classList.add('ring-2', 'ring-gold');
-        setTimeout(() => box.classList.remove('ring-2', 'ring-gold'), 1200);
+        box.classList.add('border-terracotta');
+        setTimeout(() => box.classList.remove('border-terracotta'), 1200);
     }
-    showToast('🎯 Chọn đáp án đúng trong khung Đòn Hợp Kích Tổ Đội để gây sát thương cho Titan!');
+    showToast('Chọn đáp án đúng trong khung Đòn Hợp Kích Tổ Đội để gây sát thương cho Titan!');
 }
 
 async function resetTitanRaid() {
-    const res = await fetch('/api/raid/reset', {method: 'POST'});
-    const json = await res.json();
-    showToast(json.message);
-    if (json.ok && json.raid_boss) {
-        const rb = json.raid_boss;
-        const hpPct = Math.round((rb.hp / rb.max_hp) * 100);
-        document.getElementById('raid-hp-bar').style.width = hpPct + '%';
-        document.getElementById('raid-hp-text').textContent = `HP ${rb.hp.toLocaleString('vi-VN')} / ${rb.max_hp.toLocaleString('vi-VN')} · đã gây ${100 - hpPct}%`;
+    if (raidBusy) return;
+    raidBusy = true;
+
+    try {
+        const r = await safeApiFetch('/api/raid/reset', {method: 'POST'});
+        raidBusy = false;
+
+        if (!r.ok || !r.data) {
+            showToast(r.error || 'Không thể triệu hồi lại Titan lúc này!', 'error');
+            return;
+        }
+
+        const json = r.data;
+        showToast(json.message || 'Đã triệu hồi lại Titan!', 'success');
+        if (json.raid_boss) {
+            updateRaidBossHp(json.raid_boss);
+            renderRaidLogs(json.raid_boss.logs);
+            if (Array.isArray(json.leaderboard)) {
+                renderRaidContributors(json.leaderboard);
+            }
+        }
+    } catch (err) {
+        raidBusy = false;
+        showToast('Lỗi kết nối khi triệu hồi lại Titan!', 'error');
     }
 }
 

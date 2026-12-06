@@ -1,0 +1,55 @@
+<!-- Modal 1: Account Switcher & Creation (Sunlit Ceramic & Liquid Glass) -->
+<div id="account-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-espresso/35 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-glass-lg space-y-5">
+        <div class="flex items-start justify-between border-b border-espresso/[0.08] pb-4">
+            <div>
+                <p class="sb-tag text-terracotta mb-1">HỒ SƠ HỌC VIÊN · PHIÊN COOKIE ĐỘC LẬP</p>
+                <h2 class="font-serif text-2xl font-bold text-espresso">Chuyển hoặc Tạo Tài Khoản</h2>
+                <p class="text-xs text-stone mt-0.5">{% if data.dev_mode %}Chế độ DEV đang bật: bấm vào tài khoản để chuyển nhanh.{% else %}Để bảo mật, hãy đăng nhập bằng mật khẩu tại /login hoặc tạo tài khoản mới bên dưới.{% endif %}</p>
+            </div>
+            <button type="button" onclick="closeAccountModal()" aria-label="Đóng"
+                    class="w-8 h-8 rounded-full bg-ceramic border border-espresso/10 hover:border-terracotta text-stone hover:text-espresso flex items-center justify-center transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+            {% for acc in data.accounts %}
+            <div data-switch-acc="{{ acc.id }}"
+                 class="ceramic-pressable p-3.5 rounded-2xl cursor-pointer flex items-center justify-between {% if acc.id == data.user.id %}bg-ceramic-elevated border-2 border-terracotta shadow-ceramic{% else %}bg-ceramic border border-espresso/10 hover:border-espresso/25{% endif %}">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-7 text-xs font-mono font-bold text-terracotta shrink-0">#{{ acc.rank }}</span>
+                    <span {% if acc.id == data.user.id %}id="modal-active-avatar"{% endif %} class="w-9 h-9 rounded-full bg-espresso text-[#FFFDF9] text-xs font-bold flex items-center justify-center shrink-0 {{ acc.frame_id }}">{{ acc.avatar_icon }}</span>
+                    <div class="min-w-0">
+                        <p class="font-semibold text-sm text-espresso truncate">
+                            {{ acc.full_name }}
+                            {% if acc.id == data.user.id %}<span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-espresso text-[#FFFDF9] ml-1 font-bold">ACTIVE</span>{% endif %}
+                        </p>
+                        <p class="font-mono text-[11px] text-stone truncate">LV.{{ acc.level }} ({{ acc.current_level_xp }}/{{ acc.xp_next }} XP) · {{ acc.daily_minutes }}m/ngày</p>
+                    </div>
+                </div>
+                <div class="text-right font-mono text-xs shrink-0">
+                    <p class="font-bold text-espresso">{{ acc.total_xp }} XP</p>
+                    <p class="font-bold text-terracotta">{{ acc.gold }} XU</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <form onsubmit="createNewAccount(event)" class="p-4 sm:p-5 rounded-2xl bg-ceramic border border-espresso/10 space-y-3 shadow-ceramic">
+            <p class="sb-tag text-terracotta">+ Tạo tài khoản mới vào Database</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <input id="new-acc-name" type="text" placeholder="Tên nhân vật (VD: Khoa)" required
+                       class="px-3.5 py-2.5 rounded-xl bg-sand/70 border border-espresso/12 text-espresso placeholder:text-stone focus:border-cobalt focus:bg-ceramic-elevated focus:outline-none">
+                <input id="new-acc-pass" type="password" minlength="6" placeholder="Mật khẩu (>=6 ký tự)" value="studyboss123" required
+                       class="px-3.5 py-2.5 rounded-xl bg-sand/70 border border-espresso/12 text-espresso placeholder:text-stone focus:border-cobalt focus:bg-ceramic-elevated focus:outline-none">
+                <select id="new-acc-class" class="px-3.5 py-2.5 rounded-xl bg-sand/70 border border-espresso/12 text-espresso focus:border-cobalt focus:bg-ceramic-elevated focus:outline-none">
+                    <option value="Chiến binh">Chiến binh</option>
+                    <option value="Pháp sư">Pháp sư</option>
+                    <option value="Hộ vệ">Hộ vệ</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-primary w-full py-2.5 rounded-full text-xs">Tạo &amp; Đăng nhập ngay (LV.10 · 1.500 XU)</button>
+        </form>
+    </div>
+</div>

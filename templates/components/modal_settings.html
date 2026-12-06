@@ -1,0 +1,197 @@
+<!-- Modal 3: Settings, Study Schedule, AI Provider & Sunlit Ceramic Design System -->
+<div id="settings-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-espresso/35 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-glass-lg overflow-hidden">
+        <div class="px-6 py-5 bg-ceramic/80 border-b border-espresso/[0.08] flex items-center justify-between">
+            <div>
+                <p class="sb-tag text-terracotta mb-0.5">HỆ THỐNG · CẤU HÌNH CÁ NHÂN</p>
+                <h2 class="font-serif text-2xl font-bold text-espresso">Cài đặt Thời gian học, AI &amp; Hệ thống Thiết kế</h2>
+                <p class="text-xs text-stone">Điều chỉnh thời lượng học mỗi ngày, giờ nhắc học, chất liệu gốm/kính và trạng thái AI cục bộ</p>
+            </div>
+            <button type="button" onclick="closeSettingsModal()" aria-label="Đóng"
+                    class="w-8 h-8 rounded-full bg-ceramic border border-espresso/10 hover:border-terracotta text-stone hover:text-espresso flex items-center justify-center transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="px-6 pt-3 bg-ceramic/60 border-b border-espresso/[0.08] flex gap-6 text-xs font-semibold">
+            <button type="button" onclick="switchSettingsTab('general')" id="tab-btn-general" class="pb-3 px-1 border-b-2 border-terracotta text-espresso font-bold">Thời gian học &amp; Cài đặt</button>
+            <button type="button" onclick="switchSettingsTab('design')" id="tab-btn-design" class="pb-3 px-1 border-b-2 border-transparent text-stone hover:text-espresso">Design System v3.1</button>
+            <button type="button" onclick="switchSettingsTab('shortcuts')" id="tab-btn-shortcuts" class="pb-3 px-1 border-b-2 border-transparent text-stone hover:text-espresso">Lối tắt 21 màn hình</button>
+        </div>
+
+        <div class="p-6 overflow-y-auto space-y-6 flex-1 bg-sand/75">
+            <div id="settings-tab-general" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="ceramic-card p-5 space-y-4">
+                        <h3 class="sb-tag text-terracotta">01 · THỜI GIAN HỌC &amp; LỐI CHƠI</h3>
+
+                        <div class="space-y-2 text-xs">
+                            <label class="block text-stone font-medium">Thời gian học mỗi ngày (phút):</label>
+                            <div class="grid grid-cols-4 gap-2">
+                                {% for mins in [5, 15, 30, 60] %}
+                                <button type="button" data-modal-min="{{ mins }}" id="modal-min-{{ mins }}"
+                                        class="py-2 rounded-lg font-mono font-bold border transition-colors {% if data.user.daily_minutes == mins %}bg-espresso text-[#FFFDF9] border-espresso{% else %}bg-ceramic text-stone border-espresso/15 hover:border-terracotta hover:text-espresso{% endif %}">
+                                    {{ mins }}'
+                                </button>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 text-xs">
+                            <div>
+                                <label class="block text-stone font-medium mb-1">Giờ nhắc học mỗi tối:</label>
+                                <input type="time" id="modal-reminder-time" value="{{ data.user.reminder_time }}"
+                                       class="w-full px-3 py-2 rounded-xl bg-sand/70 border border-espresso/15 focus:border-cobalt text-espresso font-mono font-bold focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-stone font-medium mb-1">Hệ nhân vật RPG:</label>
+                                <select id="modal-rpg-class" class="w-full px-3 py-2 rounded-xl bg-sand/70 border border-espresso/15 focus:border-cobalt text-espresso font-semibold focus:outline-none">
+                                    <option value="Chiến binh" {% if data.user.rpg_class == 'Chiến binh' %}selected{% endif %}>Chiến binh</option>
+                                    <option value="Pháp sư" {% if data.user.rpg_class == 'Pháp sư' %}selected{% endif %}>Pháp sư</option>
+                                    <option value="Hộ vệ" {% if data.user.rpg_class == 'Hộ vệ' %}selected{% endif %}>Hộ vệ</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="text-xs">
+                            <label class="block text-stone font-medium mb-1">Mục tiêu học tập chính:</label>
+                            <select id="modal-goal" class="w-full px-3 py-2 rounded-xl bg-sand/70 border border-espresso/15 focus:border-cobalt text-espresso font-semibold focus:outline-none">
+                                <option value="high_score" {% if data.user.goal == 'high_score' %}selected{% endif %}>Thi đạt điểm cao (Ưu tiên Boss &amp; đề thi thử)</option>
+                                <option value="deep_understand" {% if data.user.goal == 'deep_understand' %}selected{% endif %}>Hiểu sâu kiến thức (Nhiều giải thích của AI hơn)</option>
+                                <option value="quick_review" {% if data.user.goal == 'quick_review' %}selected{% endif %}>Ôn nhanh trước thi (Flashcard &amp; câu đố sét đánh)</option>
+                            </select>
+                        </div>
+
+                        <button type="button" onclick="saveModalStudyPreferences()" class="btn-primary w-full py-2.5 rounded-full text-xs">
+                            Lưu Thời gian học &amp; Lối chơi vào SQLite
+                        </button>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="ceramic-card p-5 space-y-3">
+                            <h3 class="sb-tag text-terracotta">02 · CHỦ ĐỀ GỐM &amp; KÍNH (4 CERAMIC THEMES)</h3>
+                            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                                <button type="button" onclick="setAppTheme('night')" class="ceramic-pressable p-3 rounded-2xl border {% if data.user.theme_id == 'night' or not data.user.theme_id %}border-terracotta bg-ceramic-elevated shadow-ceramic{% else %}border-espresso/10 bg-sand/60 hover:border-terracotta/60{% endif %} text-left">
+                                    <p class="font-semibold text-espresso">Sunlit Ceramic</p>
+                                    <p class="font-mono text-[10px] text-stone mt-0.5">#F6F1E9 · Nắng chiều ấm</p>
+                                </button>
+                                <button type="button" onclick="setAppTheme('sunset')" class="ceramic-pressable p-3 rounded-2xl border {% if data.user.theme_id == 'sunset' %}border-terracotta bg-ceramic-elevated shadow-ceramic{% else %}border-espresso/10 bg-sand/60 hover:border-terracotta/60{% endif %} text-left">
+                                    <p class="font-semibold text-espresso">Apricot Dusk</p>
+                                    <p class="font-mono text-[10px] text-stone mt-0.5">#F8EFE6 · Hoàng hôn mơ</p>
+                                </button>
+                                <button type="button" onclick="setAppTheme('emerald')" class="ceramic-pressable p-3 rounded-2xl border {% if data.user.theme_id == 'emerald' %}border-terracotta bg-ceramic-elevated shadow-ceramic{% else %}border-espresso/10 bg-sand/60 hover:border-terracotta/60{% endif %} text-left">
+                                    <p class="font-semibold text-espresso">Celadon Porcelain</p>
+                                    <p class="font-mono text-[10px] text-stone mt-0.5">#EFF4EF · Sứ thanh ngọc</p>
+                                </button>
+                                <button type="button" onclick="setAppTheme('void')" class="ceramic-pressable p-3 rounded-2xl border {% if data.user.theme_id == 'void' %}border-terracotta bg-ceramic-elevated shadow-ceramic{% else %}border-espresso/10 bg-sand/60 hover:border-terracotta/60{% endif %} text-left">
+                                    <p class="font-semibold text-espresso">Warm Obsidian</p>
+                                    <p class="font-mono text-[10px] text-stone mt-0.5">#161412 · Đá tối dịu</p>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="ceramic-card p-5 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="sb-tag text-terracotta">03 · AI PDF &amp; GIA SƯ GAUSS</h3>
+                                <span id="api-key-status-badge" class="px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold border {% if ai_status and ai_status.active %}bg-mint/12 border-mint/40 text-mint{% else %}bg-sand border-espresso/12 text-stone{% endif %}">
+                                    {% if ai_status and ai_status.active %}AI ACTIVE{% else %}OFFLINE RAG{% endif %}
+                                </span>
+                            </div>
+                            <p id="ai-provider-label" class="font-mono text-[11px] text-cobalt font-bold break-words">
+                                {% if ai_status and ai_status.active %}{{ ai_status.display }} · Model: {{ ai_status.model }}{% else %}Offline RAG{% if ai_status and ai_status.reason %} ({{ ai_status.reason }}){% endif %}{% endif %}
+                            </p>
+                            <p class="text-[11px] text-stone leading-relaxed">
+                                Cấu hình trong file <code class="font-mono text-espresso">.env</code> qua <code class="font-mono text-espresso">AI_PROVIDER</code> (auto | gemini | openai_compatible | ollama). API key chỉ đọc trên server, không bao giờ xuất hiện trong HTML.
+                            </p>
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <a href="/onboarding" class="btn-ceramic px-3.5 py-1.5 rounded-full text-xs font-semibold">Chọn lối chơi</a>
+                                <a href="/calendar" class="btn-ceramic px-3.5 py-1.5 rounded-full text-xs font-semibold">Quản lý Lịch học</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if data.user.is_admin %}
+                <div class="p-4 rounded-2xl bg-coral/10 border border-coral/35 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="text-xs">
+                        <p class="font-semibold text-espresso">Quản trị viên: Khôi phục Database gốc (Reset SQLite)</p>
+                        <p class="text-stone mt-0.5">Chỉ Admin mới thấy nút này. Đặt lại toàn bộ dữ liệu mẫu về mặc định ban đầu.</p>
+                    </div>
+                    <button type="button" onclick="resetAppData()" class="px-4 py-2 rounded-full bg-coral text-[#FFFDF9] text-xs font-bold hover:opacity-90 shrink-0">Reset SQLite DB</button>
+                </div>
+                {% endif %}
+            </div>
+
+            <div id="settings-tab-design" class="hidden space-y-5">
+                <div class="ceramic-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <p class="sb-tag text-stone">STUDYBOSS DESIGN SYSTEM · v3.1</p>
+                        <h3 class="font-serif text-3xl font-bold text-espresso mt-1">Sunlit Ceramic &amp; <span class="text-terracotta">Liquid Glass</span></h3>
+                    </div>
+                    <p class="text-xs text-stone max-w-md leading-relaxed">
+                        Nền cát ấm nắng chiều (#F6F1E9), gốm mờ (#FCF9F4), kính mờ phản quang blur(18px) và mực Espresso (#1F1A17). Ba sắc nhấn kỷ luật: Coral (#E86A4A), Mint (#2EAE7D) và Cobalt (#3B6EF6).
+                    </p>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="ceramic-card p-5 space-y-4">
+                        <h4 class="sb-tag text-stone">BẢNG MÀU (Bấm để copy HEX)</h4>
+                        <div class="grid grid-cols-4 gap-2.5 text-[11px]">
+                            <div onclick="copyColor('#F6F1E9')" class="cursor-pointer"><div class="h-10 rounded-xl bg-[#F6F1E9] border border-espresso/15 mb-1"></div>Sand<span class="block font-mono text-[10px] text-stone">#F6F1E9</span></div>
+                            <div onclick="copyColor('#FCF9F4')" class="cursor-pointer"><div class="h-10 rounded-xl bg-[#FCF9F4] border border-espresso/15 mb-1"></div>Ceramic<span class="block font-mono text-[10px] text-stone">#FCF9F4</span></div>
+                            <div onclick="copyColor('#1F1A17')" class="cursor-pointer"><div class="h-10 rounded-xl bg-[#1F1A17] mb-1"></div>Espresso<span class="block font-mono text-[10px] text-stone">#1F1A17</span></div>
+                            <div onclick="copyColor('#D95D39')" class="cursor-pointer"><div class="h-10 rounded-xl bg-[#D95D39] mb-1"></div>Terracotta<span class="block font-mono text-[10px] text-stone">#D95D39</span></div>
+                            <div onclick="copyColor('#E86A4A')" class="cursor-pointer"><div class="h-10 rounded-xl bg-[#E86A4A] mb-1"></div>Coral<span class="block font-mono text-[10px] text-stone">#E86A4A</span></div>
+                            <div onclick="copyColor('#2EAE7D')" class="cursor-pointer"><div class="h-10 rounded-xl bg-[#2EAE7D] mb-1"></div>Mint<span class="block font-mono text-[10px] text-stone">#2EAE7D</span></div>
+                            <div onclick="copyColor('#3B6EF6')" class="cursor-pointer"><div class="h-10 rounded-xl bg-[#3B6EF6] mb-1"></div>Cobalt<span class="block font-mono text-[10px] text-stone">#3B6EF6</span></div>
+                            <div onclick="copyColor('#6E645C')" class="cursor-pointer"><div class="h-10 rounded-xl bg-[#6E645C] mb-1"></div>Stone<span class="block font-mono text-[10px] text-stone">#6E645C</span></div>
+                        </div>
+                    </div>
+                    <div class="ceramic-card p-5 space-y-3">
+                        <h4 class="sb-tag text-stone">TYPOGRAPHY &amp; KATEX</h4>
+                        <div><p class="font-serif text-2xl font-bold text-espresso">Philosopher Display</p><p class="text-xs text-stone">Tiêu đề biên tập · tracking -0.025em</p></div>
+                        <div><p class="font-mono text-xs text-terracotta">LV.12 · SRS // HÔM NAY · HP 560/1000</p><p class="text-xs text-stone">JetBrains Mono · tabular-nums</p></div>
+                        <div><p class="font-semibold text-sm text-espresso">$\int_0^\pi x\sin(x)\,dx = \pi$</p></div>
+                    </div>
+                    <div class="ceramic-card p-5 space-y-3 text-xs">
+                        <h4 class="sb-tag text-stone">CERAMIC PRIMITIVES</h4>
+                        <div class="flex gap-2.5 pt-1">
+                            <span class="btn-primary px-4 py-1.5 rounded-full text-xs">Vào trận</span>
+                            <span class="btn-ceramic px-4 py-1.5 rounded-full text-xs font-semibold">Ôn lại</span>
+                        </div>
+                        <div class="pt-1"><p class="font-mono text-[10px] mb-1 text-stone">HP BOSS · 60%</p><div class="h-2 rounded-full bg-espresso/10 relative overflow-hidden"><div class="h-full bg-coral rounded-full w-3/5"></div><div class="hp-segmented absolute inset-0"></div></div></div>
+                        <div><p class="font-mono text-[10px] mb-1 text-stone">TIẾN ĐỘ · 75%</p><div class="h-2 rounded-full bg-espresso/10 overflow-hidden"><div class="h-full bg-mint rounded-full w-3/4"></div></div></div>
+                        <div class="pt-1">
+                            <a href="/design-system" class="sb-tag text-cobalt hover:text-terracotta transition-colors">MỞ TRANG DESIGN SYSTEM ĐẦY ĐỦ →</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="settings-tab-shortcuts" class="hidden space-y-4">
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 text-xs font-medium">
+                    <a href="/landing" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">01</span>Trang chủ (Landing)</a>
+                    <a href="/login" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">02</span>Cổng Đăng nhập</a>
+                    <a href="/onboarding" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">03</span>Chọn lối chơi &amp; Giờ học</a>
+                    <a href="/dashboard" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">04</span>Sảnh chính</a>
+                    <a href="/map" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">05</span>Bản đồ hành trình</a>
+                    <a href="/realm" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">06</span>Chi tiết Vùng đất</a>
+                    <a href="/quiz" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">07</span>Làm Quiz Toán KaTeX</a>
+                    <a href="/boss" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">08</span>Đánh Boss Pha 1</a>
+                    <a href="/boss-phase2" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">09</span>Đánh Boss Pha 2</a>
+                    <a href="/flashcard" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">10</span>Flashcard SRS</a>
+                    <a href="/calendar" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">11</span>Lịch hành trình</a>
+                    <a href="/stats" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">12</span>Sổ tay chiến tích</a>
+                    <a href="/shop" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">13</span>Cửa hàng 4 Tab</a>
+                    <a href="/quests" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">14</span>Bảng nhiệm vụ</a>
+                    <a href="/arena" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">15</span>Đấu trường &amp; Xếp hạng</a>
+                    <a href="/raid" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">16</span>Raid Titan Ôn Thi</a>
+                    <a href="/adaptive" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">17</span>Độ khó thích ứng</a>
+                    <a href="/gauss" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">18</span>Gia sư AI Gauss</a>
+                    <a href="/weekly-summary" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">19</span>Tổng kết tuần {{ data.calendar_meta.week_number }}</a>
+                    <a href="/notifications" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">20</span>Thông báo {{ data.user.reminder_time }}</a>
+                    <a href="/design-system" class="ceramic-pressable p-3 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta text-espresso shadow-ceramic"><span class="font-mono text-[10px] text-stone block">21</span>Design System v3.1</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

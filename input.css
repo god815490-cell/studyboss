@@ -2,38 +2,1114 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   STUDYBOSS 3.1 — SUNLIT CERAMIC & LIQUID GLASS DESIGN SYSTEM (100% OFFLINE)
+   Warm Sand Canvas (#F6F1E9) · Afternoon Sunlight (#FDE6C4 -> #F8C9A0)
+   Matte Ceramic (#FCF9F4) · Liquid Glass (blur 18px) · Espresso Ink (#1F1A17)
+   Disciplined Ceramic Accents: Coral #E86A4A · Mint #2EAE7D · Cobalt #3B6EF6
+   ========================================================================== */
+
 @font-face {
   font-family: 'Philosopher';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: local('Philosopher Bold'), url('/static/fonts/Philosopher-Bold.woff2') format('woff2');
+  src: url('/static/fonts/Philosopher-Bold.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+2000-206F, U+20AB, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: 'Be Vietnam Pro';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: local('Be Vietnam Pro'), url('/static/fonts/BeVietnamPro-Regular.woff2') format('woff2');
+  src: url('/static/fonts/BeVietnamPro-Regular.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+2000-206F, U+20AB, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/static/fonts/BeVietnamPro-Regular.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+2000-206F, U+20AB, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: 'Be Vietnam Pro';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: local('Be Vietnam Pro SemiBold'), url('/static/fonts/BeVietnamPro-SemiBold.woff2') format('woff2');
+  src: url('/static/fonts/BeVietnamPro-SemiBold.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+2000-206F, U+20AB, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: 'Be Vietnam Pro';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: local('Be Vietnam Pro Bold'), url('/static/fonts/BeVietnamPro-Bold.woff2') format('woff2');
+  src: url('/static/fonts/BeVietnamPro-Bold.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+2000-206F, U+20AB, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: 'JetBrains Mono';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: local('JetBrains Mono Bold'), url('/static/fonts/JetBrainsMono-Bold.woff2') format('woff2');
+  src: url('/static/fonts/JetBrainsMono-Bold.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+2000-206F, U+20AB, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* --- Design Tokens: 4 Synchronized Ceramic & Glass Themes (Zero Purple/Neon) --- */
+/* Default (`night` backend key): Sunlit Ceramic & Liquid Glass (flagship warm light) */
+:root,
+body[data-theme="night"] {
+  --sb-canvas: #F6F1E9;
+  --sb-canvas-rgb: 246 241 233;
+  --sb-recessed: #EDE5D8;
+  --sb-recessed-rgb: 237 229 216;
+  --sb-surface: #FCF9F4;
+  --sb-surface-rgb: 252 249 244;
+  --sb-elevated: #FFFDF9;
+  --sb-elevated-rgb: 255 253 249;
+
+  --sb-ink: #1F1A17;
+  --sb-ink-rgb: 31 26 23;
+  --sb-muted: #6E645C;
+  --sb-muted-rgb: 110 100 92;
+
+  /* Terracotta copper accent for text/badges (>= 4.5:1 on #F6F1E9 & #FCF9F4) */
+  --sb-accent: #B84624;
+  --sb-accent-rgb: 184 70 36;
+  --sb-terracotta: #D95D39;
+
+  /* Primary CTA: Espresso -> Terracotta hover */
+  --sb-cta-bg: #1F1A17;
+  --sb-cta-fg: #FFFDF9;
+  --sb-cta-hover: #D95D39;
+
+  /* 3 Disciplined Ceramic Indicator Accents */
+  --sb-coral: #E86A4A;
+  --sb-mint: #2EAE7D;
+  --sb-cobalt: #3B6EF6;
+
+  /* Legacy aliases kept synced */
+  --sb-gold: #B84624;
+  --sb-correct: #2EAE7D;
+  --sb-hp: #E86A4A;
+  --sb-ivory: #1F1A17;
+
+  /* Liquid Glass & Matte Ceramic material properties */
+  --sb-glass-bg: rgba(255, 252, 247, 0.76);
+  --sb-glass-border: rgba(255, 255, 255, 0.90);
+  --sb-glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.94), inset 0 -1px 0 rgba(138, 108, 82, 0.04);
+  --sb-glass-shadow: 0 16px 38px -16px rgba(92, 67, 46, 0.13), 0 3px 10px -2px rgba(92, 67, 46, 0.05);
+
+  --sb-ceramic-border: rgba(31, 26, 23, 0.08);
+  --sb-ceramic-border-hover: rgba(31, 26, 23, 0.16);
+  --sb-ceramic-inset: inset 0 1px 0 #ffffff;
+  --sb-ceramic-shadow: 0 6px 18px -10px rgba(92, 67, 46, 0.11), 0 1px 2px rgba(31, 26, 23, 0.04);
+  --sb-ceramic-shadow-hover: 0 16px 30px -14px rgba(92, 67, 46, 0.16), 0 2px 6px rgba(31, 26, 23, 0.05);
+
+  /* Soft Diagonal Afternoon Sunlight gradients (top-right warm peach glow) */
+  --sb-sun-1: rgba(253, 232, 200, 0.88);
+  --sb-sun-2: rgba(248, 204, 166, 0.42);
+  --sb-sun-3: rgba(252, 224, 188, 0.30);
+  --sb-sun-ambient: rgba(247, 208, 174, 0.20);
+
+  --sb-scrollbar-thumb: rgba(31, 26, 23, 0.18);
+  --sb-scrollbar-thumb-hover: rgba(217, 93, 57, 0.65);
+  color-scheme: light;
+}
+
+/* Sunset: Apricot Dusk Ceramic (Warmer Golden-Hour Glow) */
+body[data-theme="sunset"] {
+  --sb-canvas: #F8EFE6;
+  --sb-canvas-rgb: 248 239 230;
+  --sb-recessed: #EFE2D4;
+  --sb-recessed-rgb: 239 226 212;
+  --sb-surface: #FDF8F3;
+  --sb-surface-rgb: 253 248 243;
+  --sb-elevated: #FFFDFB;
+  --sb-elevated-rgb: 255 253 251;
+
+  --sb-ink: #221916;
+  --sb-ink-rgb: 34 25 22;
+  --sb-muted: #726158;
+  --sb-muted-rgb: 114 97 88;
+  --sb-accent: #C04A26;
+  --sb-accent-rgb: 192 74 38;
+
+  --sb-glass-bg: rgba(255, 250, 245, 0.74);
+  --sb-glass-border: rgba(255, 255, 255, 0.86);
+  --sb-sun-1: rgba(253, 220, 186, 0.90);
+  --sb-sun-2: rgba(246, 184, 146, 0.50);
+  --sb-sun-3: rgba(250, 205, 168, 0.30);
+  --sb-sun-ambient: rgba(244, 179, 144, 0.24);
+  color-scheme: light;
+}
+
+/* Emerald: Celadon Porcelain (Sunlit Sage Morning Ceramic) */
+body[data-theme="emerald"] {
+  --sb-canvas: #EFF4EF;
+  --sb-canvas-rgb: 239 244 239;
+  --sb-recessed: #E2ECE3;
+  --sb-recessed-rgb: 226 236 227;
+  --sb-surface: #F9FCF9;
+  --sb-surface-rgb: 249 252 249;
+  --sb-elevated: #FFFFFF;
+  --sb-elevated-rgb: 255 255 255;
+
+  --sb-ink: #18211C;
+  --sb-ink-rgb: 24 33 28;
+  --sb-muted: #58675F;
+  --sb-muted-rgb: 88 103 95;
+  --sb-accent: #1F835E;
+  --sb-accent-rgb: 31 131 94;
+  --sb-cta-bg: #18211C;
+  --sb-cta-hover: #2EAE7D;
+
+  --sb-glass-bg: rgba(249, 253, 249, 0.74);
+  --sb-glass-border: rgba(255, 255, 255, 0.88);
+  --sb-glass-shadow: 0 12px 32px -12px rgba(24, 52, 38, 0.11), 0 2px 6px -1px rgba(24, 52, 38, 0.04);
+  --sb-ceramic-border: rgba(24, 33, 28, 0.08);
+  --sb-ceramic-border-hover: rgba(24, 33, 28, 0.18);
+  --sb-sun-1: rgba(235, 244, 214, 0.85);
+  --sb-sun-2: rgba(203, 232, 210, 0.48);
+  --sb-sun-3: rgba(226, 242, 216, 0.30);
+  --sb-sun-ambient: rgba(196, 228, 206, 0.24);
+  color-scheme: light;
+}
+
+/* Void: Warm Obsidian Stoneware (Clean Dark Ceramic Option, Zero Neon/Purple) */
+body[data-theme="void"] {
+  --sb-canvas: #161412;
+  --sb-canvas-rgb: 22 20 18;
+  --sb-recessed: #110F0E;
+  --sb-recessed-rgb: 17 15 14;
+  --sb-surface: #1F1C19;
+  --sb-surface-rgb: 31 28 25;
+  --sb-elevated: #282420;
+  --sb-elevated-rgb: 40 36 32;
+
+  --sb-ink: #F6F1E9;
+  --sb-ink-rgb: 246 241 233;
+  --sb-muted: #ABA097;
+  --sb-muted-rgb: 171 160 151;
+  --sb-accent: #ED8B68;
+  --sb-accent-rgb: 237 139 104;
+
+  --sb-cta-bg: #F6F1E9;
+  --sb-cta-fg: #1F1A17;
+  --sb-cta-hover: #D95D39;
+
+  --sb-glass-bg: rgba(31, 28, 25, 0.78);
+  --sb-glass-border: rgba(255, 248, 240, 0.13);
+  --sb-glass-inset: inset 0 1px 0 rgba(255, 250, 244, 0.08);
+  --sb-glass-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.45);
+  --sb-ceramic-border: rgba(255, 248, 240, 0.09);
+  --sb-ceramic-border-hover: rgba(255, 248, 240, 0.20);
+  --sb-ceramic-inset: inset 0 1px 0 rgba(255, 250, 244, 0.07);
+  --sb-ceramic-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.36);
+  --sb-ceramic-shadow-hover: 0 16px 32px -12px rgba(0, 0, 0, 0.50);
+
+  --sb-sun-1: rgba(248, 201, 160, 0.14);
+  --sb-sun-2: rgba(217, 93, 57, 0.08);
+  --sb-sun-3: rgba(253, 230, 196, 0.06);
+  --sb-sun-ambient: rgba(248, 201, 160, 0.05);
+
+  --sb-scrollbar-thumb: rgba(246, 241, 233, 0.18);
+  --sb-scrollbar-thumb-hover: rgba(232, 106, 74, 0.7);
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   60FPS CROSS-DOCUMENT VIEW TRANSITIONS API (100% Offline, Pure CSS)
+   ========================================================================== */
+@view-transition {
+  navigation: auto;
+}
+
+.sb-floating-nav {
+  view-transition-name: main-nav;
+}
+
+.sb-mobile-dock {
+  view-transition-name: mobile-dock;
+}
+
+::view-transition-group(main-nav),
+::view-transition-group(mobile-dock) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(main-nav),
+::view-transition-new(main-nav),
+::view-transition-old(mobile-dock),
+::view-transition-new(mobile-dock) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@keyframes sbViewOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.988);
+    filter: blur(3.5px);
+  }
+}
+
+@keyframes sbViewIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(1.008);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+::view-transition-old(root) {
+  animation: sbViewOut 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: sbViewIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* JS Fallback Exit/Enter Transition & Staggered Rise Entrance */
+#app-main {
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 220ms ease;
+  will-change: opacity, transform;
+}
+
+html.sb-page-leaving #app-main {
+  opacity: 0;
+  transform: scale(0.988);
+  filter: blur(3.5px);
+  pointer-events: none;
+}
+
+@keyframes sbFallbackEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html.sb-page-entering #app-main {
+  animation: sbFallbackEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sbStaggerRise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sb-rise-item {
+  animation: sbStaggerRise 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--sb-rise-delay, 0ms);
+}
+
+/* ==========================================================================
+   BASE CANVAS: Warm Sand + Soft Diagonal Afternoon Sunlight + 0.022 Grain
+   ========================================================================== */
+@layer base {
+  html {
+    background-color: #F6F1E9;
+    color-scheme: light;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--sb-canvas);
+    background-image:
+      radial-gradient(ellipse 58% 48% at 94% -2%, var(--sb-sun-1) 0%, var(--sb-sun-2) 42%, transparent 76%),
+      radial-gradient(ellipse 68% 36% at 74% 16%, var(--sb-sun-3) 0%, transparent 70%),
+      radial-gradient(ellipse 52% 46% at 6% 96%, var(--sb-sun-ambient) 0%, transparent 72%);
+    background-attachment: fixed;
+    color: var(--sb-ink);
+    font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.28s ease, color 0.22s ease;
+  }
+
+  /* Tactile inline SVG paper/ceramic film grain (opacity 0.022, 100% offline) */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.022;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  h1, h2, h3, .font-serif {
+    letter-spacing: -0.025em;
+  }
+
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* WCAG AA accessible focus ring */
+  :focus-visible {
+    outline: 2px solid var(--sb-cobalt);
+    outline-offset: 2px;
+  }
+
+  /* Warm ceramic scrollbars */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--sb-canvas);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--sb-scrollbar-thumb);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--sb-scrollbar-thumb-hover);
+  }
+}
+
+/* ==========================================================================
+   KATEX MATH RENDERING (WCAG AA >= 4.5:1 · Crisp Vietnamese + Math Harmony)
+   ========================================================================== */
+.katex {
+  font-size: 1.15em;
+  font-weight: 500;
+  color: inherit;
+  text-rendering: optimizeLegibility;
+}
+.katex .text,
+.katex .mord.text {
+  font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-weight: 500;
+}
+.katex-display {
+  margin: 0.75rem 0;
+  padding: 0.85rem 1.1rem;
+  border-radius: 12px;
+  background-color: rgba(31, 26, 23, 0.04);
+  border: 1px solid rgba(31, 26, 23, 0.09);
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  color: var(--sb-ink);
+}
+.katex-display > .katex {
+  display: inline-block;
+  max-width: 100%;
+  white-space: nowrap;
+}
+body[data-theme="void"] .katex-display {
+  background-color: rgba(255, 248, 240, 0.06);
+  border-color: rgba(255, 248, 240, 0.14);
+  color: #FAF6F0;
+}
+.rich-math-text,
+.rich-math-text.leading-relaxed,
+.rich-math-text.leading-snug,
+p:has(.katex) {
+  line-height: 1.75;
+}
+.rich-math-text .katex {
+  padding: 0 0.12em;
+}
+/* Đảm bảo công thức trên thẻ sáng luôn dùng mực đậm tương phản cao (không rơi về xám nhạt) */
+.text-stone .katex {
+  color: var(--sb-ink);
+}
+
+/* ==========================================================================
+   CORE SURFACE PRIMITIVES: LIQUID GLASS & MATTE CERAMIC
+   ========================================================================== */
+
+/* Liquid Glass Panel (Frosted Afternoon Sunlight Glass) */
+.glass-panel {
+  background: var(--sb-glass-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid var(--sb-glass-border);
+  box-shadow: var(--sb-glass-inset), var(--sb-glass-shadow);
+}
+
+/* Matte Ceramic Card (Soft-Elevated Ceramic Surface, -2px Hover, Zero Scale) */
+.ceramic-card {
+  background-color: var(--sb-surface);
+  border: 1px solid var(--sb-ceramic-border);
+  box-shadow: var(--sb-ceramic-inset), var(--sb-ceramic-shadow);
+  border-radius: 20px;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease;
+}
+
+.ceramic-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--sb-ceramic-border-hover);
+  box-shadow: var(--sb-ceramic-inset), var(--sb-ceramic-shadow-hover);
+}
+
+.ceramic-card-static {
+  background-color: var(--sb-surface);
+  border: 1px solid var(--sb-ceramic-border);
+  box-shadow: var(--sb-ceramic-inset), var(--sb-ceramic-shadow);
+  border-radius: 20px;
+}
+
+/* Thin SVG Progress Ring Arc */
+.sb-ring-arc {
+  transition: stroke-dashoffset 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Backward-compatible card primitives seamlessly styled as Matte Ceramic */
+.rpg-card {
+  background-color: var(--sb-surface);
+  border: 1px solid var(--sb-ceramic-border);
+  box-shadow: var(--sb-ceramic-inset), var(--sb-ceramic-shadow);
+  border-radius: 14px;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease;
+}
+
+.rpg-card-elevated {
+  background-color: var(--sb-elevated);
+  border: 1px solid var(--sb-ceramic-border-hover);
+  box-shadow: var(--sb-ceramic-inset), var(--sb-ceramic-shadow-hover);
+  border-radius: 14px;
+}
+
+.rpg-card-chamfer {
+  position: relative;
+  background-color: var(--sb-surface);
+  border: 1px solid var(--sb-ceramic-border);
+  box-shadow: var(--sb-ceramic-inset), var(--sb-ceramic-shadow);
+  border-radius: 16px;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================================
+   DISCIPLINED CTA BUTTONS: Espresso (#1F1A17) -> Terracotta (#D95D39)
+   ========================================================================== */
+.btn-primary,
+.rpg-btn-gold,
+.rpg-btn-chamfer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--sb-cta-bg);
+  color: var(--sb-cta-fg);
+  font-weight: 700;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  box-shadow: 0 6px 16px -8px rgba(31, 26, 23, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.18s ease;
+  cursor: pointer;
+}
+
+.btn-primary:hover:not(:disabled),
+.rpg-btn-gold:hover:not(:disabled),
+.rpg-btn-chamfer:hover:not(:disabled) {
+  background-color: var(--sb-cta-hover);
+  color: #FFFDF9;
+  box-shadow: 0 10px 22px -8px rgba(217, 93, 57, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.btn-primary:active:not(:disabled),
+.rpg-btn-gold:active:not(:disabled),
+.rpg-btn-chamfer:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 3px 10px -4px rgba(217, 93, 57, 0.35);
+}
+
+.btn-primary:disabled,
+.rpg-btn-gold:disabled,
+.rpg-btn-chamfer:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Secondary Matte Ceramic Outline Button */
+.btn-ceramic,
+.rpg-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background-color: var(--sb-surface);
+  border: 1px solid var(--sb-ceramic-border-hover);
+  border-radius: 10px;
+  color: var(--sb-ink);
+  box-shadow: var(--sb-ceramic-inset), 0 2px 6px -3px rgba(92, 67, 46, 0.08);
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s ease,
+    color 0.16s ease;
+  cursor: pointer;
+}
+
+.btn-ceramic:hover:not(:disabled),
+.rpg-btn-outline:hover:not(:disabled) {
+  background-color: var(--sb-elevated);
+  border-color: var(--sb-terracotta);
+  color: var(--sb-accent);
+}
+
+.btn-ceramic:active:not(:disabled),
+.rpg-btn-outline:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-ceramic:disabled,
+.rpg-btn-outline:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Floating Nav Pill Link States */
+.nav-pill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.42rem 0.78rem;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sb-muted);
+  transition:
+    background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.nav-pill-link:hover {
+  color: var(--sb-ink);
+  background-color: rgba(31, 26, 23, 0.06);
+}
+
+body[data-theme="void"] .nav-pill-link:hover {
+  background-color: rgba(255, 248, 240, 0.08);
+}
+
+.nav-pill-link-active {
+  background-color: var(--sb-cta-bg);
+  color: var(--sb-cta-fg);
+  box-shadow: 0 4px 12px -4px rgba(31, 26, 23, 0.28);
+}
+
+.nav-pill-link-active:hover {
+  background-color: var(--sb-cta-bg);
+  color: var(--sb-cta-fg);
+}
+
+/* Technical Monospace Eyebrow / Label */
+.sb-tag {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   LIGHT-THEME HAIRLINE BRIDGE FOR EXISTING CHILD TEMPLATES & MODALS
+   (Maps legacy border-white/* hairlines to crisp warm espresso hairlines
+    on light ceramic themes while preserving dark mode `void` hairlines)
+   ========================================================================== */
+body:not([data-theme="void"]) .border-white\/10 {
+  border-color: rgba(31, 26, 23, 0.09);
+}
+body:not([data-theme="void"]) .border-white\/15 {
+  border-color: rgba(31, 26, 23, 0.13);
+}
+body:not([data-theme="void"]) .border-white\/20 {
+  border-color: rgba(31, 26, 23, 0.18);
+}
+body:not([data-theme="void"]) .border-white\/25 {
+  border-color: rgba(31, 26, 23, 0.22);
+}
+body:not([data-theme="void"]) .divide-white\/10 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(31, 26, 23, 0.09);
+}
+body:not([data-theme="void"]) .text-white\/25 {
+  color: rgba(31, 26, 23, 0.28);
+}
+body:not([data-theme="void"]) .bg-gold.text-night {
+  color: #FFFDF9;
+}
+
+/* --- Avatar Rank Frames (Crisp 2px Ceramic Ring, Zero Neon Blur) --- */
+.frame_gold {
+  border: 2px solid #D95D39;
+}
+.frame_fire {
+  border: 2px solid #E86A4A;
+}
+.frame_ice {
+  border: 2px solid #3B6EF6;
+}
+.frame_raid {
+  border: 2px solid #2EAE7D;
+}
+
+/* --- Physical Combat Motion & Hit-Shake --- */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+.boss-float {
+  animation: floatSlow 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes bossHitShake {
+  0% { transform: translate3d(0, 0, 0); filter: brightness(1); }
+  16% { transform: translate3d(-11px, 2px, 0); filter: brightness(1.22); }
+  36% { transform: translate3d(10px, -2px, 0); filter: brightness(1.12); }
+  56% { transform: translate3d(-7px, 1px, 0); filter: brightness(1.05); }
+  78% { transform: translate3d(4px, 0, 0); filter: brightness(1); }
+  100% { transform: translate3d(0, 0, 0); filter: brightness(1); }
+}
+.boss-hit-shake {
+  animation: bossHitShake 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dmgPopBezier {
+  0% { opacity: 0; transform: translateY(14px); }
+  28% { opacity: 1; transform: translateY(-8px); }
+  75% { opacity: 1; transform: translateY(-14px); }
+  100% { opacity: 0; transform: translateY(-22px); }
+}
+.boss-dmg-popup {
+  transition:
+    opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  text-shadow: 0 2px 6px rgba(31, 26, 23, 0.25);
+}
+.boss-dmg-active {
+  animation: dmgPopBezier 0.88s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* --- Segmented Ceramic HP / Progress Overlay --- */
+.hp-segmented {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(10% - 2px),
+    rgba(252, 249, 244, 0.55) calc(10% - 2px),
+    rgba(252, 249, 244, 0.55) 10%
+  );
+}
+body[data-theme="void"] .hp-segmented {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(10% - 2px),
+    rgba(22, 20, 18, 0.72) calc(10% - 2px),
+    rgba(22, 20, 18, 0.72) 10%
+  );
+}
+
+/* --- Corner Brackets (Dropzone Frame) --- */
+.sb-corner-brackets {
+  position: relative;
+  border-radius: 16px;
+  background-image:
+    linear-gradient(to right, var(--sb-terracotta) 2px, transparent 2px),
+    linear-gradient(to bottom, var(--sb-terracotta) 2px, transparent 2px),
+    linear-gradient(to left, var(--sb-terracotta) 2px, transparent 2px),
+    linear-gradient(to bottom, var(--sb-terracotta) 2px, transparent 2px),
+    linear-gradient(to right, var(--sb-terracotta) 2px, transparent 2px),
+    linear-gradient(to top, var(--sb-terracotta) 2px, transparent 2px),
+    linear-gradient(to left, var(--sb-terracotta) 2px, transparent 2px),
+    linear-gradient(to top, var(--sb-terracotta) 2px, transparent 2px);
+  background-repeat: no-repeat;
+  background-size: 14px 14px;
+  background-position:
+    top left, top left,
+    top right, top right,
+    bottom left, bottom left,
+    bottom right, bottom right;
+}
+
+/* --- 3D Flashcard Flip Mechanics & Stacked Ceramic Deck (60fps GPU) --- */
+.fc-deck-stack {
+  position: relative;
+  padding-bottom: 26px;
+}
+.fc-deck-layer-2,
+.fc-deck-layer-3 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 24px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+}
+.fc-deck-layer-2 {
+  top: 13px;
+  bottom: 12px;
+  background-color: var(--sb-surface);
+  border: 1px solid var(--sb-ceramic-border-hover);
+  box-shadow: var(--sb-ceramic-inset), var(--sb-ceramic-shadow);
+  transform: translate3d(0, 0, 0) scale(0.968);
+  z-index: 1;
+}
+.fc-deck-layer-3 {
+  top: 26px;
+  bottom: 0;
+  background-color: var(--sb-recessed);
+  border: 1px solid var(--sb-ceramic-border);
+  box-shadow: var(--sb-ceramic-shadow);
+  transform: translate3d(0, 0, 0) scale(0.936);
+  opacity: 0.90;
+  z-index: 0;
+}
+.fc-deck-stack:hover .fc-deck-layer-2 {
+  transform: translate3d(0, 3px, 0) scale(0.974);
+}
+.fc-deck-stack:hover .fc-deck-layer-3 {
+  transform: translate3d(0, 6px, 0) scale(0.944);
+}
+.fc-deck-stack.is-dealing .fc-deck-layer-2 {
+  transform: translate3d(0, -4px, 0) scale(0.985);
+}
+.fc-deck-stack.is-dealing .fc-deck-layer-3 {
+  transform: translate3d(0, -3px, 0) scale(0.958);
+}
+
+.fc-perspective {
+  position: relative;
+  z-index: 2;
+  perspective: 1400px;
+}
+.fc-flip-inner {
+  position: relative;
+  width: 100%;
+  min-height: 344px;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fc-flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+.fc-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(0deg) translateZ(0.1px);
+}
+.fc-face-back {
+  transform: rotateY(180deg) translateZ(0.1px);
+}
+
+/* --- Ceramic Node Graph Grid --- */
+.sb-tactical-grid {
+  background-image:
+    linear-gradient(to right, rgba(31, 26, 23, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(31, 26, 23, 0.045) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+body[data-theme="void"] .sb-tactical-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 248, 240, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 248, 240, 0.045) 1px, transparent 1px);
+}
+
+/* --- High-Contrast Frosted Dark Espresso Boss Arena Stage (#1E1916) --- */
+.boss-stage-espresso {
+  background-color: #1E1916;
+  background-image:
+    radial-gradient(ellipse 68% 58% at 50% 18%, rgba(232, 106, 74, 0.18) 0%, rgba(217, 155, 86, 0.10) 42%, transparent 74%),
+    radial-gradient(circle 48% at 88% 88%, rgba(248, 201, 160, 0.09) 0%, transparent 70%),
+    linear-gradient(165deg, rgba(38, 31, 27, 0.94) 0%, rgba(30, 25, 22, 0.97) 58%, rgba(23, 19, 16, 0.98) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(138%);
+  backdrop-filter: blur(18px) saturate(138%);
+  border: 1px solid rgba(255, 248, 240, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 244, 0.22),
+    inset 0 0 0 1px rgba(255, 246, 236, 0.05),
+    0 24px 52px -18px rgba(31, 26, 23, 0.42),
+    0 4px 14px -2px rgba(31, 26, 23, 0.16);
+  color: #FAF6F0;
+}
+
+.boss-stage-espresso .katex {
+  color: #FAF6F0;
+}
+.boss-stage-espresso .katex-display {
+  background-color: rgba(255, 248, 240, 0.08);
+  border-color: rgba(255, 248, 240, 0.18);
+  color: #FAF6F0;
+}
+
+/* 60fps GPU-Composited Segmented Boss HP Gauge */
+.boss-hp-fill {
+  transform-origin: left center;
+  will-change: transform, width;
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.boss-hp-trail {
+  transform-origin: left center;
+  will-change: transform, width;
+  transition:
+    transform 740ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
+    width 740ms cubic-bezier(0.22, 1, 0.36, 1) 140ms;
+}
+
+.hp-segmented-dark {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(10% - 2px),
+    rgba(20, 16, 14, 0.76) calc(10% - 2px),
+    rgba(20, 16, 14, 0.76) 10%
+  );
+}
+
+/* --- Layered Matte Ceramic Stack for Landing Preview (Ref Images 1 & 2) --- */
+.ceramic-stack {
+  position: relative;
+}
+.ceramic-stack-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+  pointer-events: none;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+}
+.ceramic-stack-back-2 {
+  background-color: var(--sb-recessed);
+  border: 1px solid var(--sb-ceramic-border);
+  box-shadow: var(--sb-ceramic-shadow);
+  transform: translate(16px, 16px);
+  opacity: 0.72;
+}
+.ceramic-stack-back-1 {
+  background-color: var(--sb-surface);
+  border: 1px solid var(--sb-ceramic-border);
+  box-shadow: var(--sb-ceramic-inset), var(--sb-ceramic-shadow);
+  transform: translate(8px, 8px);
+  opacity: 0.90;
+}
+.ceramic-stack:hover .ceramic-stack-back-2 {
+  transform: translate(20px, 20px);
+}
+.ceramic-stack:hover .ceramic-stack-back-1 {
+  transform: translate(10px, 10px);
+}
+
+.hero-stack-3d {
+  position: relative;
+}
+.hero-card-float-a {
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hero-stack-3d:hover .hero-card-float-a {
+  transform: translateY(-2px);
+}
+.hero-card-float-b {
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hero-stack-3d:hover .hero-card-float-b {
+  transform: translateY(-3px);
+}
+
+/* --- Progressive Disclosure Panel (Quiz Explanation & Citation) --- */
+.quiz-reveal-panel {
+  transition:
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease,
+    background-color 0.22s ease;
+}
+
+/* --- Spring Pressable Card / Interactive Option --- */
+.ceramic-pressable {
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.18s ease;
+}
+.ceramic-pressable:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+.ceramic-pressable:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* --- Split AI Studio: 60fps 2-Column Sync Highlight & Pulse --- */
+.split-step-card {
+  transition:
+    border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, box-shadow;
+}
+.split-step-card.split-step-hover {
+  border-color: rgba(217, 93, 57, 0.55) !important;
+  box-shadow: 0 0 0 2px rgba(217, 93, 57, 0.16), var(--sb-ceramic-shadow-hover);
+  background-color: var(--sb-elevated);
+}
+.split-step-card.split-step-active {
+  border-color: #D95D39 !important;
+  box-shadow: 0 0 0 3px rgba(217, 93, 57, 0.22), var(--sb-ceramic-shadow-hover);
+  background-color: var(--sb-elevated);
+}
+@keyframes splitRelatedPulse {
+  0% { box-shadow: 0 0 0 0 rgba(59, 110, 246, 0.45), var(--sb-ceramic-shadow); }
+  55% { box-shadow: 0 0 0 7px rgba(59, 110, 246, 0.14), var(--sb-ceramic-shadow-hover); }
+  100% { box-shadow: 0 0 0 2px rgba(59, 110, 246, 0.26), var(--sb-ceramic-shadow); }
+}
+.split-step-card.split-step-related {
+  border-color: #3B6EF6 !important;
+  animation: splitRelatedPulse 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* --- Collapsible Glass 3-Tier Tree Sidebar (~280px, 60fps GPU-friendly transition) --- */
+.gauss-sidebar-shell {
+  width: 280px;
+  min-width: 280px;
+  transition:
+    width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    min-width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    margin 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: width, opacity;
+}
+.gauss-sidebar-shell.is-collapsed {
+  width: 0 !important;
+  min-width: 0 !important;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+.folder-children-wrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+.folder-children-wrap.is-closed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.folder-children-inner {
+  overflow: hidden;
+}
+.gauss-tree-branch {
+  border-left: 1px solid rgba(31, 26, 23, 0.12);
+}
+body[data-theme="void"] .gauss-tree-branch {
+  border-left-color: rgba(255, 248, 240, 0.14);
+}
+
+/* ==========================================================================
+   ACCESSIBILITY: RESPECT PREFERS-REDUCED-MOTION
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .sb-rise-item,
+  .boss-float,
+  .boss-hit-shake,
+  .boss-dmg-active,
+  html.sb-page-entering #app-main {
+    animation: none !important;
+  }
+  #app-main,
+  .ceramic-card,
+  .ceramic-pressable,
+  .ceramic-stack-layer,
+  .sb-ring-arc,
+  .rpg-card,
+  .btn-primary,
+  .rpg-btn-gold,
+  .rpg-btn-chamfer,
+  .btn-ceramic,
+  .rpg-btn-outline,
+  .boss-hp-fill,
+  .boss-hp-trail,
+  .hero-card-float-a,
+  .hero-card-float-b,
+  .fc-flip-inner,
+  .fc-deck-layer-2,
+  .fc-deck-layer-3,
+  .quiz-reveal-panel {
+    transition: none !important;
+  }
+  .ceramic-card:hover,
+  .ceramic-pressable:hover,
+  .ceramic-stack:hover .ceramic-stack-back-1,
+  .ceramic-stack:hover .ceramic-stack-back-2,
+  .hero-stack-3d:hover .hero-card-float-a,
+  .hero-stack-3d:hover .hero-card-float-b {
+    transform: none !important;
+  }
+  html.sb-page-leaving #app-main {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
 }

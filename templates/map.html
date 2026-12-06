@@ -1,177 +1,436 @@
 {% extends "base.html" %}
+{% from "components/ai_states.html" import ai_empty_state, realm_switcher %}
 {% block content %}
-<div class="max-w-6xl w-full mx-auto px-8 py-7 flex-1 flex flex-col justify-between relative overflow-hidden">
-    <div class="flex flex-wrap items-center justify-between gap-4 relative z-20">
-        <div>
-            <p class="text-xs text-slate-400">Vương quốc {{ active_realm.name }} · {{ active_realm.pages }} trang</p>
-            <h1 class="font-serif text-4xl font-bold text-white">Bản đồ hành trình</h1>
-        </div>
-        <div class="flex flex-wrap gap-2 text-xs">
-            {% for r in data.realms %}
-            <a href="/map?realm_id={{ r.id }}"
-               class="px-4 py-1.5 rounded-full transition-all {% if r.id == active_realm.id %}bg-gold/20 text-gold font-bold border border-gold shadow-gold-glow{% else %}bg-card text-slate-300 hover:text-white border border-white/10{% endif %}">
-                {{ r.symbol }} {{ r.name }}
-            </a>
-            {% endfor %}
-        </div>
-    </div>
-
-    <div class="relative my-auto py-8 min-h-[520px] flex flex-col justify-between">
-        <div class="pointer-events-none absolute left-[8%] bottom-[8%] w-72 h-72 rounded-full bg-emerald-500/20 blur-[70px]"></div>
-        <div class="pointer-events-none absolute left-[42%] bottom-[6%] w-80 h-80 rounded-full bg-amber-500/25 blur-[80px]"></div>
-        <div class="pointer-events-none absolute right-[6%] bottom-[15%] w-72 h-72 rounded-full bg-purple-600/20 blur-[75px]"></div>
-
-        <div id="map-popover" class="rpg-card rounded-2xl p-5 max-w-sm mx-auto border-gold/50 shadow-2xl space-y-2.5 relative z-20 transition-all">
-            <div class="flex items-center justify-between">
-                <p id="pop-area" class="text-[11px] font-bold uppercase tracking-wider text-gold">ẢI 3 · ĐẦM LẦY TÍCH PHÂN</p>
-                <span id="pop-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gold/20 text-gold">Đang ở đây</span>
+<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-4 sm:py-6 flex-1 flex flex-col justify-between gap-6">
+    <!-- Top Sunlit Ceramic Header & Realm Switcher -->
+    <section class="ceramic-card rounded-3xl p-6 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="space-y-1.5">
+                <p class="sb-tag text-terracotta flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-terracotta"></span>
+                    <span>BẢN ĐỒ NODE GỐM · {{ active_realm.pages }} TRANG</span>
+                </p>
+                <h1 class="font-serif text-3xl sm:text-4xl font-bold text-espresso tracking-tight leading-tight">
+                    Bản đồ hành trình: <span class="text-terracotta">{{ active_realm.name }}</span>
+                </h1>
             </div>
-            <h2 id="pop-title" class="font-serif text-2xl font-bold text-white">Hydra Tích Phân đang chờ</h2>
-            <p id="pop-meta" class="text-xs text-slate-400">24 câu quiz · 12 flashcard · Boss 3 đầu</p>
-            <p id="pop-quote" class="p-3 rounded-xl bg-night/80 border border-white/5 text-xs italic text-slate-300"></p>
-            <div class="flex items-center gap-2.5 pt-1">
-                <a id="pop-btn-enter" href="/realm?id={{ active_realm.id }}" class="rpg-btn-gold px-5 py-2 rounded-xl text-xs">Tiến vào ải</a>
-                <a id="pop-btn-boss" href="/boss?boss_id=hydra" class="rpg-btn-outline px-4 py-2 rounded-xl text-xs font-semibold">⚔️ Đánh Boss ải này</a>
-                <button id="pop-btn-unlock" onclick="unlockSelectedNode()" class="hidden px-3.5 py-2 rounded-xl bg-xp/25 border border-xp text-purple-200 text-xs font-bold hover:bg-xp/40">
-                    🔓 Mở khóa ải
+            <div class="flex flex-wrap items-center gap-2">
+                {{ realm_switcher(data.realms, active_realm.id, "/map", "realm_id") }}
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-espresso/[0.08] text-xs">
+            <div class="p-3.5 rounded-2xl bg-sand/70 border border-espresso/[0.06] flex items-center justify-between gap-2">
+                <span class="sb-tag text-stone">SỐ CHƯƠNG THỰC TẾ</span>
+                <span id="map-total-chapters" class="font-mono text-sm font-bold text-espresso">{{ active_realm.nodes|length }} ẢI</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-sand/70 border border-espresso/[0.06] flex items-center justify-between gap-2">
+                <span class="sb-tag text-stone">ĐÃ CHINH PHỤC</span>
+                <span id="map-done-chapters" class="font-mono text-sm font-bold text-mint">{{ active_realm.chapters_done }}/{{ active_realm.chapters_total }}</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-sand/70 border border-espresso/[0.06] flex items-center justify-between gap-2">
+                <span class="sb-tag text-stone">TIẾN ĐỘ VÙNG ĐẤT</span>
+                <span id="map-realm-progress" class="font-mono text-sm font-bold text-terracotta">{{ active_realm.progress }}%</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-sand/70 border border-espresso/[0.06] flex items-center justify-between gap-2">
+                <span class="sb-tag text-stone">BOSS TIẾP THEO</span>
+                <span class="font-mono text-xs font-bold text-espresso truncate max-w-[145px]">{{ active_realm.next_boss }}</span>
+            </div>
+        </div>
+    </section>
+
+    {% set total_nodes = active_realm.nodes|length %}
+    {% set wave_tops = [68, 28, 62, 26, 58, 24, 64, 28, 56, 26, 62, 28] %}
+    {% set margin_x = 12 if total_nodes <= 4 else (9 if total_nodes <= 6 else 6) %}
+    {% set ns = namespace(pts=[], init_node=None) %}
+    {% for node in active_realm.nodes %}
+        {% if ns.init_node is none or node.status == 'current' %}
+            {% set ns.init_node = node %}
+        {% endif %}
+        {% if total_nodes == 1 %}
+            {% set x_pct = 50.0 %}
+            {% set y_pct = 50.0 %}
+        {% else %}
+            {% set x_pct = (margin_x + loop.index0 * (100.0 - 2 * margin_x) / (total_nodes - 1)) | round(1) %}
+            {% set y_pct = wave_tops[loop.index0 % (wave_tops|length)] %}
+        {% endif %}
+        {% set ns.pts = ns.pts + [{'x': x_pct, 'y': y_pct, 'status': node.status}] %}
+    {% endfor %}
+
+    <!-- Minimalist Warm Sand / Cream Node Map Canvas with Thin Curved Bezier Connectors & Elevated Ceramic Nodes -->
+    <section class="ceramic-card-static sb-tactical-grid rounded-3xl relative flex-1 min-h-[520px] p-5 sm:p-7 flex flex-col justify-between overflow-hidden"
+             style="background-image: radial-gradient(ellipse 65% 55% at 88% 8%, rgba(253, 230, 196, 0.55) 0%, transparent 72%), linear-gradient(to right, rgba(31, 26, 23, 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(31, 26, 23, 0.04) 1px, transparent 1px); background-size: 100% 100%, 40px 40px, 40px 40px;">
+        <!-- Subtle Coordinates Strip -->
+        <div class="flex items-center justify-between sb-tag text-stone pointer-events-none relative z-10">
+            <span id="map-sector-tag">[ SECTOR_MAP // {{ total_nodes }} CHƯƠNG ]</span>
+            <span>CURVED CERAMIC GRAPH · 40PX</span>
+        </div>
+
+        {% if total_nodes == 0 %}
+        <div class="max-w-lg w-full mx-auto my-auto relative z-20">
+            {{ ai_empty_state(
+                title="Chưa có ải nào trên bản đồ",
+                desc="Tải giáo trình PDF, DOCX, TXT hoặc MD tại Sảnh chính để AI tự động phân tích chương học và dựng bản đồ node gốm.",
+                cta_href="/dashboard",
+                cta_label="Về Sảnh chính tải giáo trình"
+            ) }}
+        </div>
+        {% else %}
+        <!-- Floating Liquid Glass Node Briefing Card -->
+        <div id="map-popover" class="glass-panel rounded-3xl shadow-glass-lg max-w-xl w-full mx-auto p-5 sm:p-6 space-y-3.5 relative z-20 mt-2">
+            <div class="flex items-center justify-between gap-2 border-b border-espresso/[0.08] pb-2.5">
+                <p id="pop-area" class="sb-tag text-terracotta">{{ ns.init_node.area }}</p>
+                <span id="pop-badge" class="px-2.5 py-0.5 rounded-full sb-tag bg-espresso text-[#FFFDF9]">ACTIVE_NODE</span>
+            </div>
+            <div>
+                <h2 id="pop-title" class="font-serif text-xl sm:text-2xl font-bold text-espresso">{{ ns.init_node.boss_name }} đang chờ</h2>
+                <p id="pop-meta" class="font-mono text-[11px] text-stone mt-0.5">{{ ns.init_node.quiz_count }} câu quiz · {{ ns.init_node.fc_count }} flashcard · Boss: {{ ns.init_node.boss_name }}</p>
+            </div>
+            <p id="pop-quote" class="p-3.5 rounded-2xl bg-ceramic/90 border border-espresso/[0.08] border-l-4 border-l-terracotta text-xs text-espresso/90 leading-relaxed break-words">"{{ ns.init_node.quote }}"</p>
+            <div class="flex flex-wrap items-center gap-2.5 pt-0.5">
+                <a id="pop-btn-enter" href="/realm?id={{ active_realm.id }}" class="btn-primary group px-5 py-2.5 rounded-full text-xs">
+                    <span>Tiến vào ải</span>
+                    <svg class="w-3.5 h-3.5 transition-transform duration-200 ease-tactile group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+                </a>
+                <a id="pop-btn-boss" href="/boss?boss_id={{ ns.init_node.boss_id }}&amp;realm_id={{ active_realm.id }}" class="btn-ceramic px-4 py-2.5 rounded-full text-xs font-semibold">
+                    <svg class="w-3.5 h-3.5 text-coral" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>
+                    <span>Đánh Boss ải này</span>
+                </a>
+                <button id="pop-btn-unlock" type="button" onclick="unlockSelectedNode()"
+                        class="hidden ceramic-pressable inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-cobalt/12 border border-cobalt/40 text-cobalt hover:bg-cobalt hover:text-[#FFFDF9] text-xs font-mono font-bold">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V7a4 4 0 017.5-1.8"/></svg>
+                    <span>MỞ KHÓA ẢI</span>
                 </button>
             </div>
         </div>
 
-        <div class="relative w-full h-[250px] mt-4">
-            <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1000 250" preserveAspectRatio="none">
-                <defs>
-                    <marker id="arrow-gold" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#f5c542"/>
-                    </marker>
-                    <marker id="arrow-muted" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#8b5cf6" opacity="0.6"/>
-                    </marker>
-                </defs>
-                <path d="M 85 185 C 135 140, 185 115, 235 110" fill="none" stroke="#f5c542" stroke-width="3" stroke-dasharray="6 7" marker-end="url(#arrow-gold)" opacity="0.85"/>
-                <path d="M 265 112 C 315 110, 355 140, 395 162" fill="none" stroke="#f5c542" stroke-width="3" stroke-dasharray="6 7" marker-end="url(#arrow-gold)" opacity="0.85"/>
-                <path d="M 425 168 C 470 195, 515 170, 555 125" fill="none" stroke="#f5c542" stroke-width="3.5" stroke-dasharray="5 6" marker-end="url(#arrow-gold)"/>
-                <path d="M 595 100 C 645 65, 695 85, 735 122" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-dasharray="5 7" marker-end="url(#arrow-muted)" opacity="0.55"/>
-                <path d="M 765 135 C 815 165, 865 135, 905 88" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-dasharray="5 7" marker-end="url(#arrow-muted)" opacity="0.55"/>
-            </svg>
+        <!-- Scrollable Dynamic Curved Node Graph (1..N Chapters) -->
+        <div class="w-full overflow-x-auto pb-3 mt-4 relative z-10">
+            <div id="map-graph-canvas" class="relative h-[265px]" style="min-width: {{ [total_nodes * 160, 640]|max }}px;">
+                <svg id="map-paths-svg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1000 265" preserveAspectRatio="none">
+                    <defs>
+                        <marker id="arrow-terracotta" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#D95D39"/>
+                        </marker>
+                        <marker id="arrow-stone" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#6E645C" opacity="0.55"/>
+                        </marker>
+                    </defs>
+                    <g id="map-paths-group">
+                        {% for i in range(total_nodes - 1) %}
+                        {% set p1 = ns.pts[i] %}
+                        {% set p2 = ns.pts[i + 1] %}
+                        {% set x1 = p1.x * 10.0 %}
+                        {% set y1 = p1.y * 2.65 %}
+                        {% set x2 = p2.x * 10.0 %}
+                        {% set y2 = p2.y * 2.65 %}
+                        {% set sx = (x1 + (x2 - x1) * 0.12) | round(1) %}
+                        {% set sy = y1 | round(1) %}
+                        {% set ex = (x2 - (x2 - x1) * 0.12) | round(1) %}
+                        {% set ey = y2 | round(1) %}
+                        {% set mx = ((sx + ex) / 2.0) | round(1) %}
+                        {% set is_lit = ('done' in p1.status) or (p2.status in ['current', 'done', 'boss_done']) %}
+                        <path d="M {{ sx }} {{ sy }} C {{ mx }} {{ sy }}, {{ mx }} {{ ey }}, {{ ex }} {{ ey }}"
+                              fill="none"
+                              stroke="{{ '#D95D39' if is_lit else 'rgba(110, 100, 92, 0.42)' }}"
+                              stroke-width="{{ '2' if is_lit else '1.5' }}"
+                              stroke-linecap="round"
+                              stroke-dasharray="{{ 'none' if is_lit else '5 5' }}"
+                              marker-end="{{ 'url(#arrow-terracotta)' if is_lit else 'url(#arrow-stone)' }}"/>
+                        {% endfor %}
+                    </g>
+                </svg>
 
-            {% set coords = [
-                ('left-[5%] top-[62%]', '1'),
-                ('left-[21%] top-[32%]', '2'),
-                ('left-[38%] top-[54%]', '3'),
-                ('left-[54%] top-[28%]', '4'),
-                ('left-[72%] top-[42%]', '5'),
-                ('left-[88%] top-[16%]', '6')
-            ] %}
+                <div id="map-nodes-layer" class="absolute inset-0">
+                    {% for node in active_realm.nodes %}
+                    {% set pt = ns.pts[loop.index0] %}
+                    <button type="button"
+                            data-map-node-idx="{{ loop.index0 }}"
+                            id="map-node-{{ loop.index0 }}"
+                            style="left: {{ pt.x }}%; top: {{ pt.y }}%;"
+                            class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2 cursor-pointer group z-10 focus:outline-none">
 
-            {% for node in active_realm.nodes %}
-            {% set pos_class = coords[loop.index0][0] if loop.index0 < coords|length else 'left-[50%] top-[50%]' %}
-            <div data-map-node-idx="{{ loop.index0 }}"
-                 id="map-node-{{ loop.index0 }}"
-                 class="absolute {{ pos_class }} -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2 cursor-pointer group z-10">
+                        {% if node.status == 'done' or node.status == 'boss_done' %}
+                        <span class="w-[52px] h-[52px] rounded-2xl bg-ceramic-elevated border-2 border-mint text-mint font-mono font-bold text-sm flex items-center justify-center shadow-ceramic-hover group-hover:-translate-y-0.5 transition-all duration-200 ease-tactile">
+                            {% if node.status == 'boss_done' %}
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            {% else %}
+                            {{ "%02d"|format(node.num) }}
+                            {% endif %}
+                        </span>
+                        <span class="px-2.5 py-1 rounded-full bg-ceramic-elevated border border-mint/35 text-[11px] font-semibold text-espresso group-hover:border-mint group-hover:text-mint max-w-[140px] text-center truncate shadow-ceramic transition-colors">
+                            Ch.{{ node.num }} · {{ node.name }}
+                        </span>
 
-                {% if node.status == 'done' %}
-                <div class="w-14 h-14 rounded-full bg-gradient-to-b from-emerald-300 to-correct text-night font-bold text-lg flex items-center justify-center shadow-[0_0_32px_#34d399] group-hover:scale-110 transition-transform">
-                    {{ node.num }}
+                        {% elif node.status == 'current' %}
+                        <span class="w-[58px] h-[58px] rounded-2xl bg-espresso text-[#FFFDF9] border-2 border-terracotta ring-4 ring-terracotta/15 font-mono font-bold text-base flex items-center justify-center shadow-glass-lg group-hover:-translate-y-0.5 transition-all duration-200 ease-tactile">
+                            {{ "%02d"|format(node.num) }}
+                        </span>
+                        <span class="px-3 py-1 rounded-full bg-espresso text-[#FFFDF9] text-[11px] font-bold max-w-[145px] text-center truncate shadow-ceramic">
+                            Ch.{{ node.num }} · {{ node.name }}
+                        </span>
+
+                        {% elif node.status == 'boss_locked' %}
+                        <span class="w-[52px] h-[52px] rounded-2xl bg-ceramic-elevated border border-dashed border-coral/65 text-coral font-mono font-bold text-[11px] flex items-center justify-center shadow-ceramic group-hover:border-coral group-hover:-translate-y-0.5 transition-all duration-200 ease-tactile">
+                            BOSS
+                        </span>
+                        <span class="px-2.5 py-1 rounded-full bg-ceramic border border-espresso/10 text-[11px] font-medium text-stone group-hover:text-espresso max-w-[140px] text-center truncate shadow-ceramic transition-colors">
+                            Ch.{{ node.num }} · {{ node.name }}
+                        </span>
+
+                        {% else %}
+                        <span class="w-[52px] h-[52px] rounded-2xl bg-ceramic border border-espresso/12 text-stone flex items-center justify-center shadow-ceramic group-hover:border-terracotta/60 group-hover:text-espresso group-hover:-translate-y-0.5 transition-all duration-200 ease-tactile">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V7a4 4 0 018 0v4"/></svg>
+                        </span>
+                        <span class="px-2.5 py-1 rounded-full bg-ceramic border border-espresso/10 text-[11px] text-stone group-hover:text-espresso max-w-[140px] text-center truncate shadow-ceramic transition-colors">
+                            Ch.{{ node.num }} · {{ node.name }}
+                        </span>
+                        {% endif %}
+                    </button>
+                    {% endfor %}
                 </div>
-                <span class="text-xs font-bold text-white group-hover:text-gold whitespace-nowrap">{{ node.name }}</span>
-
-                {% elif node.status == 'boss_done' %}
-                <div class="w-15 h-15 p-4 rounded-full bg-gradient-to-b from-rose-400 to-hp text-white font-bold text-lg flex items-center justify-center shadow-hp-glow group-hover:scale-110 transition-transform">
-                    ✓
-                </div>
-                <span class="text-xs font-bold text-emerald-300 group-hover:text-gold whitespace-nowrap">{{ node.name }}</span>
-
-                {% elif node.status == 'current' %}
-                <div class="w-20 h-20 rounded-full bg-gradient-to-b from-amber-200 via-gold to-amber-500 text-night font-serif font-bold text-3xl flex items-center justify-center shadow-[0_0_45px_rgba(245,197,66,0.85)] ring-4 ring-gold/40 group-hover:scale-110 transition-transform">
-                    {{ node.num }}
-                </div>
-                <span class="text-xs font-bold text-gold whitespace-nowrap">{{ node.name }}</span>
-
-                {% elif node.status == 'boss_locked' %}
-                <div class="w-16 h-16 rounded-full bg-card/90 border-2 border-dashed border-xp/60 flex items-center justify-center text-xl shadow-xp-glow group-hover:scale-110 transition-transform">
-                    ☠️
-                </div>
-                <span class="text-xs font-semibold text-slate-300 group-hover:text-gold whitespace-nowrap">{{ node.name }}</span>
-
-                {% else %}
-                <div class="w-14 h-14 rounded-full bg-card/80 border-2 border-dashed border-white/25 flex items-center justify-center text-base group-hover:border-gold transition-all">
-                    🔒
-                </div>
-                <span class="text-xs text-slate-400 group-hover:text-white whitespace-nowrap">{{ node.name }}</span>
-                {% endif %}
             </div>
-            {% endfor %}
         </div>
-    </div>
+        {% endif %}
+    </section>
 
-    <div class="flex flex-wrap items-center justify-between gap-4 text-xs text-slate-400 relative z-20 pt-2 border-t border-white/10">
-        <div class="flex items-center gap-6">
-            <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-correct inline-block shadow-[0_0_8px_#34d399]"></i> Đã chinh phục</span>
-            <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-gold inline-block shadow-[0_0_8px_#f5c542]"></i> Đang ở đây</span>
-            <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-hp inline-block shadow-[0_0_8px_#ff4d6d]"></i> Hang ổ Boss</span>
+    <!-- Minimalist Legend Strip -->
+    <footer class="flex flex-wrap items-center justify-between gap-4 text-xs text-stone px-1">
+        <div class="flex flex-wrap items-center gap-5 font-mono text-[11px]">
+            <span class="flex items-center gap-2"><i class="w-2.5 h-2.5 rounded-full bg-mint inline-block"></i> ĐÃ XONG</span>
+            <span class="flex items-center gap-2"><i class="w-2.5 h-2.5 rounded-full bg-espresso ring-2 ring-terracotta/40 inline-block"></i> ĐANG MỞ</span>
+            <span class="flex items-center gap-2"><i class="w-2.5 h-2.5 rounded-full border border-coral bg-coral/20 inline-block"></i> CỔNG BOSS</span>
+            <span class="flex items-center gap-2"><i class="w-2.5 h-2.5 rounded-full border border-dashed border-stone/50 inline-block"></i> ĐANG KHÓA</span>
         </div>
-        <span class="text-[11px] text-slate-400">💡 Bấm vào từng ải trên bản đồ để xem chi tiết, đánh Boss hoặc mở khóa ải kế tiếp</span>
-    </div>
+        <span class="text-[11px] text-stone">Đường nối cong tự co giãn theo số chương thực tế. Chọn một node gốm để xem chi tiết hoặc vào trận.</span>
+    </footer>
 </div>
 
 <script>
-const REALM_ID = "{{ active_realm.id }}";
-const NODES = {{ active_realm.nodes | tojson }};
+const REALM_ID = {{ active_realm.id | tojson }};
+let NODES = {{ active_realm.nodes | tojson }};
+const WAVE_TOPS = [68, 28, 62, 26, 58, 24, 64, 28, 56, 26, 62, 28];
+
 let selectedIdx = NODES.findIndex(n => n.status === 'current');
 if (selectedIdx < 0) selectedIdx = 0;
+let unlockBusy = false;
+
+function computeNodePts(nodes) {
+    const total = Array.isArray(nodes) ? nodes.length : 0;
+    if (total === 0) return [];
+    const marginX = total <= 4 ? 12 : (total <= 6 ? 9 : 6);
+    return nodes.map((n, idx) => {
+        if (total === 1) return {x: 50.0, y: 50.0, status: n.status || 'locked'};
+        const x = Number((marginX + idx * (100.0 - 2 * marginX) / (total - 1)).toFixed(1));
+        const y = WAVE_TOPS[idx % WAVE_TOPS.length];
+        return {x, y, status: n.status || 'locked'};
+    });
+}
+
+let NODE_PTS = computeNodePts(NODES);
+
+function buildSvgLockIcon() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'w-4 h-4');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.75');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rect.setAttribute('x', '5'); rect.setAttribute('y', '11');
+    rect.setAttribute('width', '14'); rect.setAttribute('height', '10');
+    rect.setAttribute('rx', '2');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('d', 'M8 11V7a4 4 0 018 0v4');
+    svg.appendChild(rect);
+    svg.appendChild(path);
+    return svg;
+}
+
+function buildSvgCheckIcon() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'w-5 h-5');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2.2');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    path.setAttribute('d', 'M5 13l4 4L19 7');
+    svg.appendChild(path);
+    return svg;
+}
+
+function renderMapGraph() {
+    NODE_PTS = computeNodePts(NODES);
+    const canvas = document.getElementById('map-graph-canvas');
+    if (canvas) {
+        canvas.style.minWidth = `${Math.max(NODES.length * 160, 640)}px`;
+    }
+    const secTag = document.getElementById('map-sector-tag');
+    if (secTag) secTag.textContent = `[ SECTOR_MAP // ${NODES.length} CHƯƠNG ]`;
+
+    const group = document.getElementById('map-paths-group');
+    if (group) {
+        group.textContent = '';
+        for (let i = 0; i < NODES.length - 1; i++) {
+            const p1 = NODE_PTS[i];
+            const p2 = NODE_PTS[i + 1];
+            if (!p1 || !p2) continue;
+            const x1 = p1.x * 10.0;
+            const y1 = p1.y * 2.65;
+            const x2 = p2.x * 10.0;
+            const y2 = p2.y * 2.65;
+            const sx = (x1 + (x2 - x1) * 0.12).toFixed(1);
+            const sy = y1.toFixed(1);
+            const ex = (x2 - (x2 - x1) * 0.12).toFixed(1);
+            const ey = y2.toFixed(1);
+            const mx = ((parseFloat(sx) + parseFloat(ex)) / 2.0).toFixed(1);
+
+            const s1 = String(NODES[i].status || '');
+            const s2 = String(NODES[i + 1].status || '');
+            const isLit = s1.includes('done') || ['current', 'done', 'boss_done'].includes(s2);
+
+            const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            pathEl.setAttribute('d', `M ${sx} ${sy} C ${mx} ${sy}, ${mx} ${ey}, ${ex} ${ey}`);
+            pathEl.setAttribute('fill', 'none');
+            pathEl.setAttribute('stroke', isLit ? '#D95D39' : 'rgba(110, 100, 92, 0.42)');
+            pathEl.setAttribute('stroke-width', isLit ? '2' : '1.5');
+            pathEl.setAttribute('stroke-linecap', 'round');
+            if (!isLit) pathEl.setAttribute('stroke-dasharray', '5 5');
+            pathEl.setAttribute('marker-end', isLit ? 'url(#arrow-terracotta)' : 'url(#arrow-stone)');
+            group.appendChild(pathEl);
+        }
+    }
+
+    const layer = document.getElementById('map-nodes-layer');
+    if (!layer) return;
+    layer.textContent = '';
+
+    NODES.forEach((node, idx) => {
+        const pt = NODE_PTS[idx];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = `map-node-${idx}`;
+        btn.dataset.mapNodeIdx = String(idx);
+        btn.style.left = `${pt.x}%`;
+        btn.style.top = `${pt.y}%`;
+        btn.className = 'absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2 cursor-pointer group z-10 focus:outline-none';
+
+        const box = document.createElement('span');
+        const lbl = document.createElement('span');
+        const st = String(node.status || '');
+        const isSelected = idx === selectedIdx;
+        const ringCls = isSelected ? ' ring-2 ring-cobalt/55 ring-offset-2 ring-offset-ceramic' : '';
+
+        if (st === 'done' || st === 'boss_done') {
+            box.className = `w-[52px] h-[52px] rounded-2xl bg-ceramic-elevated border-2 border-mint text-mint font-mono font-bold text-sm flex items-center justify-center shadow-ceramic-hover group-hover:-translate-y-0.5 transition-all duration-200 ease-tactile${ringCls}`;
+            if (st === 'boss_done') box.appendChild(buildSvgCheckIcon());
+            else box.textContent = String(node.num).padStart(2, '0');
+            lbl.className = 'px-2.5 py-1 rounded-full bg-ceramic-elevated border border-mint/35 text-[11px] font-semibold text-espresso group-hover:border-mint group-hover:text-mint max-w-[140px] text-center truncate shadow-ceramic transition-colors';
+        } else if (st === 'current') {
+            box.className = `w-[58px] h-[58px] rounded-2xl bg-espresso text-[#FFFDF9] border-2 border-terracotta ring-4 ring-terracotta/15 font-mono font-bold text-base flex items-center justify-center shadow-glass-lg group-hover:-translate-y-0.5 transition-all duration-200 ease-tactile${ringCls}`;
+            box.textContent = String(node.num).padStart(2, '0');
+            lbl.className = 'px-3 py-1 rounded-full bg-espresso text-[#FFFDF9] text-[11px] font-bold max-w-[145px] text-center truncate shadow-ceramic';
+        } else if (st === 'boss_locked') {
+            box.className = `w-[52px] h-[52px] rounded-2xl bg-ceramic-elevated border border-dashed border-coral/65 text-coral font-mono font-bold text-[11px] flex items-center justify-center shadow-ceramic group-hover:border-coral group-hover:-translate-y-0.5 transition-all duration-200 ease-tactile${ringCls}`;
+            box.textContent = 'BOSS';
+            lbl.className = 'px-2.5 py-1 rounded-full bg-ceramic border border-espresso/10 text-[11px] font-medium text-stone group-hover:text-espresso max-w-[140px] text-center truncate shadow-ceramic transition-colors';
+        } else {
+            box.className = `w-[52px] h-[52px] rounded-2xl bg-ceramic border border-espresso/12 text-stone flex items-center justify-center shadow-ceramic group-hover:border-terracotta/60 group-hover:text-espresso group-hover:-translate-y-0.5 transition-all duration-200 ease-tactile${ringCls}`;
+            box.appendChild(buildSvgLockIcon());
+            lbl.className = 'px-2.5 py-1 rounded-full bg-ceramic border border-espresso/10 text-[11px] text-stone group-hover:text-espresso max-w-[140px] text-center truncate shadow-ceramic transition-colors';
+        }
+
+        lbl.textContent = `Ch.${node.num} · ${node.name}`;
+        btn.appendChild(box);
+        btn.appendChild(lbl);
+        layer.appendChild(btn);
+    });
+}
 
 function selectMapNode(idx) {
     if (!NODES || NODES.length === 0) return;
-    selectedIdx = idx;
     const n = NODES[idx];
-    document.getElementById('pop-area').textContent = n.area;
+    if (!n) return;
+    selectedIdx = idx;
+    renderMapGraph();
+
+    const popEl = document.getElementById('map-popover');
+    if (!popEl) return;
+
+    document.getElementById('pop-area').textContent = n.area || `CHƯƠNG ${n.num}`;
     document.getElementById('pop-title').textContent = `${n.boss_name} đang chờ`;
     document.getElementById('pop-meta').textContent = `${n.quiz_count} câu quiz · ${n.fc_count} flashcard · Boss: ${n.boss_name}`;
-    document.getElementById('pop-quote').textContent = `"${n.quote}"`;
-    document.getElementById('pop-btn-boss').href = `/boss?boss_id=${n.boss_id}&realm_id=${REALM_ID}`;
-    renderMathInPage(document.getElementById('map-popover'));
+    document.getElementById('pop-quote').textContent = `"${n.quote || ''}"`;
+    document.getElementById('pop-btn-boss').href = `/boss?boss_id=${encodeURIComponent(n.boss_id)}&realm_id=${encodeURIComponent(REALM_ID)}`;
+    window.renderStudyMath(popEl);
 
     const badge = document.getElementById('pop-badge');
     const unlockBtn = document.getElementById('pop-btn-unlock');
 
-    if (n.status.includes('done')) {
-        badge.textContent = `Đã chinh phục (${n.accuracy}%)`;
-        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-correct/20 text-correct';
+    if (String(n.status || '').includes('done')) {
+        badge.textContent = `DONE · ${n.accuracy || 100}%`;
+        badge.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-mint/15 border border-mint/40 text-mint';
         unlockBtn.classList.add('hidden');
     } else if (n.status === 'current') {
-        badge.textContent = 'Đang ở đây';
-        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gold/20 text-gold';
+        badge.textContent = 'ACTIVE_NODE';
+        badge.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-espresso text-[#FFFDF9]';
         unlockBtn.classList.add('hidden');
     } else {
-        badge.textContent = 'Đang khóa';
-        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300';
+        badge.textContent = 'LOCKED';
+        badge.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-sand border border-espresso/12 text-stone';
         unlockBtn.classList.remove('hidden');
     }
 }
 
 async function unlockSelectedNode() {
+    if (unlockBusy || !NODES || NODES.length === 0) return;
     const n = NODES[selectedIdx];
-    const res = await fetch('/api/map/unlock', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({realm_id: REALM_ID, node_num: n.num})
-    });
-    const json = await res.json();
-    showToast(json.message);
-    if (json.ok) {
-        NODES[selectedIdx].status = 'current';
-        document.addEventListener('click', (e) => { const el = e.target.closest('[data-map-node-idx]'); if (el) selectMapNode(parseInt(el.dataset.mapNodeIdx, 10)); });
-selectMapNode(selectedIdx);
-        const nodeWrap = document.getElementById('map-node-' + selectedIdx);
-        if (nodeWrap && nodeWrap.firstElementChild) {
-            nodeWrap.firstElementChild.className = 'w-20 h-20 rounded-full bg-gradient-to-b from-amber-200 via-gold to-amber-500 text-night font-serif font-bold text-3xl flex items-center justify-center shadow-[0_0_45px_rgba(245,197,66,0.85)] ring-4 ring-gold/40 group-hover:scale-110 transition-transform';
-            nodeWrap.firstElementChild.textContent = String(n.num);
+    if (!n) return;
+    const unlockBtn = document.getElementById('pop-btn-unlock');
+    unlockBusy = true;
+    if (unlockBtn) unlockBtn.disabled = true;
+
+    try {
+        const r = await safeApiFetch('/api/map/unlock', {
+            method: 'POST',
+            json: {realm_id: REALM_ID, node_num: n.num}
+        });
+        unlockBusy = false;
+        if (unlockBtn) unlockBtn.disabled = false;
+
+        if (!r.ok || !r.data) {
+            showToast(r.error || 'Không thể mở khóa ải trên bản đồ!', 'error');
+            return;
         }
+
+        showToast(r.data.message || 'Đã mở khóa ải!', 'success');
+        if (r.data.realm && Array.isArray(r.data.realm.nodes)) {
+            NODES = r.data.realm.nodes;
+            const doneEl = document.getElementById('map-done-chapters');
+            const progEl = document.getElementById('map-realm-progress');
+            if (doneEl) doneEl.textContent = `${r.data.realm.chapters_done}/${r.data.realm.chapters_total}`;
+            if (progEl) progEl.textContent = `${r.data.realm.progress}%`;
+        } else {
+            NODES[selectedIdx].status = 'current';
+        }
+        selectMapNode(selectedIdx);
+    } catch (err) {
+        unlockBusy = false;
+        if (unlockBtn) unlockBtn.disabled = false;
+        showToast('Lỗi kết nối khi mở khóa ải!', 'error');
     }
 }
 
-document.addEventListener('click', (e) => { const el = e.target.closest('[data-map-node-idx]'); if (el) selectMapNode(parseInt(el.dataset.mapNodeIdx, 10)); });
-selectMapNode(selectedIdx);
+document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-map-node-idx]');
+    if (el) selectMapNode(parseInt(el.dataset.mapNodeIdx, 10));
+});
+if (NODES && NODES.length > 0) {
+    selectMapNode(selectedIdx);
+}
 </script>
 {% endblock %}

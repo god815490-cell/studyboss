@@ -1,98 +1,318 @@
 {% extends "base.html" %}
+{% from "components/ai_states.html" import ai_error_box %}
 {% block content %}
-<div class="max-w-6xl w-full mx-auto px-8 py-6 space-y-5">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-            <a href="/dashboard" class="px-3.5 py-2 rounded-xl bg-dungeon hover:bg-hp/20 border border-white/15 hover:border-hp text-xs font-bold text-slate-200">
-                ✕ Thoát trận
+{% set p2_max_hp = current_boss.max_hp or 1 %}
+{% set p2_hp = current_boss.hp or 0 %}
+{% set p2_hp_ratio = ([([p2_hp / p2_max_hp, 0.0]|max), 1.0]|min) %}
+{% set p2_hp_pct = (p2_hp_ratio * 100)|int %}
+{% set p2_matched = current_boss.phase2_matched or [] %}
+<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-4 sm:py-6 flex-1 flex flex-col gap-6">
+    <!-- Top Floating Liquid Glass Combat Header (Warm Light Canvas Preserved) -->
+    <header class="glass-panel rounded-full px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-3 shadow-pill">
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="/dashboard" class="ceramic-pressable inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ceramic border border-espresso/10 hover:border-coral hover:text-coral text-xs font-semibold text-espresso">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                <span>Thoát trận</span>
             </a>
-            <a href="/boss?boss_id={{ current_boss.id }}" class="px-3.5 py-2 rounded-xl bg-card border border-white/10 text-xs text-gold font-bold">
-                ← Quay lại Pha 1
+            <a href="/boss?boss_id={{ current_boss.id }}" class="btn-ceramic px-3 py-1.5 rounded-full text-xs font-semibold">
+                ← Pha 1
             </a>
-            <span class="font-serif text-2xl font-bold text-gold ml-2">⚔️ Trận Boss · Giai đoạn 2</span>
+            <span class="font-serif text-lg sm:text-xl font-bold text-espresso ml-1">Trận Boss · <span class="text-coral">Pha 2 Nổi Giận</span></span>
         </div>
 
-        <div class="flex gap-2 text-xs font-bold">
-            <button onclick="useP2Item('heal')" class="px-3 py-1.5 rounded-lg bg-card border border-white/10 hover:border-gold">❤️ ×<span id="p2-heal">{{ data.user.inventory.heal }}</span></button>
-            <button onclick="useP2Item('fifty')" class="px-3 py-1.5 rounded-lg bg-card border border-white/10 hover:border-gold">½ ×<span id="p2-fifty">{{ data.user.inventory.fifty }}</span></button>
-            <button onclick="useP2Item('skip')" class="px-3 py-1.5 rounded-lg bg-card border border-white/10 hover:border-gold">» ×<span id="p2-skip">{{ data.user.inventory.skip }}</span></button>
-            <button onclick="useP2Item('reset')" class="px-3 py-1.5 rounded-lg bg-card border border-gold/40 text-gold hover:bg-gold hover:text-night">↻ Hồi Boss</button>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-4 rounded-2xl p-6 bg-gradient-to-b from-[#2e1226] to-[#1c1433] border border-hp/40 flex flex-col items-center text-center space-y-4">
-            <span class="px-3.5 py-1 rounded-full bg-hp text-white font-bold text-[11px] uppercase tracking-wider shadow-hp-glow">GIAI ĐOẠN 2 · NỔI GIẬN</span>
-            <div class="w-36 h-36 rounded-3xl bg-gradient-to-br from-rose-400 via-hp to-rose-900 shadow-hp-glow flex items-center justify-center text-5xl font-serif italic text-white boss-float">
-                {% if current_boss.svg_type == 'hydra' %}$\iint${% elif current_boss.svg_type == 'golem' %}$\sum${% elif current_boss.svg_type == 'titan' %}$\infty${% elif current_boss.svg_type == 'slime' %}$\lim${% else %}$\partial${% endif %}
-            </div>
-            <h2 class="font-serif text-2xl font-bold text-white">{{ current_boss.name }}</h2>
-            <div class="w-full">
-                <div class="h-2.5 bg-night rounded-full overflow-hidden">
-                    <div id="p2-hp-bar" class="h-full bg-hp transition-all duration-500" style="width: {{ (current_boss.hp / current_boss.max_hp * 100)|int }}%"></div>
-                </div>
-                <p id="p2-hp-text" class="text-[11px] text-slate-400 mt-1">HP {{ current_boss.hp }} / {{ current_boss.max_hp }}</p>
-            </div>
-            <div class="w-full p-2.5 rounded-xl bg-gold/10 border border-gold/40 text-xs font-bold text-gold">
-                ⚡ Điểm yếu: {{ current_boss.weakness }}
-            </div>
-        </div>
-
-        <div class="lg:col-span-8 rpg-card rounded-2xl p-6 space-y-5">
-            <div class="flex items-center justify-between">
-                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-xp/20 text-purple-300">NỐI CẶP KHÁI NIỆM (CHẤM ĐIỂM TRÊN SERVER)</span>
-                <span id="match-progress" class="text-xs font-bold text-correct">Đã xác thực: {{ current_boss.phase2_matched|length }} / 4 cặp</span>
-            </div>
-            <div>
-                <h1 class="text-2xl font-bold text-white">Nối mỗi hàm số với đạo hàm của nó</h1>
-                <p class="text-xs text-slate-400 mt-1">Chọn 1 hàm số bên trái rồi chọn đạo hàm tương ứng bên phải để ghép cặp, sau đó bấm <strong>Tung đòn</strong> để Server chấm điểm!</p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-6 items-center">
-                <div class="space-y-3" id="left-col">
-                    <button onclick="pickLeft(0)" id="left-0" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
-                        <span>$\sin(x^2)$</span><span id="status-l-0" class="text-xs text-slate-400">Chọn</span>
-                    </button>
-                    <button onclick="pickLeft(1)" id="left-1" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
-                        <span>$e^{3x}$</span><span id="status-l-1" class="text-xs text-slate-400">Chọn</span>
-                    </button>
-                    <button onclick="pickLeft(2)" id="left-2" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
-                        <span>$\ln(x)$</span><span id="status-l-2" class="text-xs text-slate-400">Chọn</span>
-                    </button>
-                    <button onclick="pickLeft(3)" id="left-3" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
-                        <span>$x^3$</span><span id="status-l-3" class="text-xs text-slate-400">Chọn</span>
-                    </button>
-                </div>
-
-                <div class="space-y-3" id="right-col">
-                    <button onclick="pickRight(0)" id="right-0" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
-                        <span>$2x \cdot \cos(x^2)$</span><span id="status-r-0" class="text-xs text-slate-400">Nối</span>
-                    </button>
-                    <button onclick="pickRight(2)" id="right-2" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
-                        <span>$\frac{1}{x}$</span><span id="status-r-2" class="text-xs text-slate-400">Nối</span>
-                    </button>
-                    <button onclick="pickRight(1)" id="right-1" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
-                        <span>$3 \cdot e^{3x}$</span><span id="status-r-1" class="text-xs text-slate-400">Nối</span>
-                    </button>
-                    <button onclick="pickRight(3)" id="right-3" class="w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center">
-                        <span>$3x^2$</span><span id="status-r-3" class="text-xs text-slate-400">Nối</span>
-                    </button>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <div class="px-3 py-1.5 rounded-full bg-ceramic border border-espresso/10 flex items-center gap-2 shadow-ceramic">
+                <span class="text-stone">{{ data.user.name }}:</span>
+                <div id="p2-player-hearts" class="flex items-center gap-1" aria-label="Sinh lực người chơi">
+                    {% for i in range(data.user.hearts) %}
+                    <svg class="w-3.5 h-3.5 text-coral fill-current" viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.33-8.55C.78 9.04 2.4 5 6.3 5c2.1 0 3.7 1.15 4.7 2.55C12 6.15 13.6 5 15.7 5c3.9 0 5.52 4.04 3.63 7.45C17 16.65 12 21 12 21z"/></svg>
+                    {% endfor %}
+                    {% for i in range(data.user.max_hearts - data.user.hearts) %}
+                    <svg class="w-3.5 h-3.5 text-espresso/15 fill-current" viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.33-8.55C.78 9.04 2.4 5 6.3 5c2.1 0 3.7 1.15 4.7 2.55C12 6.15 13.6 5 15.7 5c3.9 0 5.52 4.04 3.63 7.45C17 16.65 12 21 12 21z"/></svg>
+                    {% endfor %}
                 </div>
             </div>
 
-            <div class="flex items-center justify-between pt-2">
-                <span id="p2-combo" class="text-xs font-bold text-gold">🔥 Chờ gửi cặp ghép lên Server xác thực</span>
-                <button onclick="unleashStrike()" class="rpg-btn-gold px-7 py-2.5 rounded-xl text-sm">⚡ Tung đòn chí mạng</button>
-            </div>
+            <button type="button" onclick="useP2Item('heal')" title="Dùng Bình máu hồi 1 tim"
+                    class="btn-ceramic px-3 py-1.5 rounded-full font-mono text-[11px] font-bold">
+                <svg class="w-3.5 h-3.5 text-coral" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-7-4.35-9.33-8.55C.78 9.04 2.4 5 6.3 5c2.1 0 3.7 1.15 4.7 2.55C12 6.15 13.6 5 15.7 5c3.9 0 5.52 4.04 3.63 7.45C17 16.65 12 21 12 21z"/></svg>
+                <span>HEAL ×<span id="p2-heal">{{ data.user.inventory.heal }}</span></span>
+            </button>
+            <button type="button" disabled aria-disabled="true" title="Gợi ý 50/50 chỉ áp dụng ở Pha 1 (Trắc nghiệm)"
+                    class="px-3 py-1.5 rounded-full bg-sand border border-espresso/10 font-mono text-[11px] text-stone opacity-50 cursor-not-allowed">
+                50/50 ×<span id="p2-fifty">{{ data.user.inventory.fifty }}</span>
+            </button>
+            <button type="button" disabled aria-disabled="true" title="Bỏ qua câu chỉ áp dụng ở Pha 1 (Trắc nghiệm)"
+                    class="px-3 py-1.5 rounded-full bg-sand border border-espresso/10 font-mono text-[11px] text-stone opacity-50 cursor-not-allowed">
+                SKIP ×<span id="p2-skip">{{ data.user.inventory.skip }}</span>
+            </button>
+            <button type="button" id="p2-btn-revive" onclick="useP2Item('revive')" title="Nghỉ ngơi hồi 2 tim khi đã hết tim &amp; hết bình máu"
+                    class="{% if data.user.hearts > 0 %}hidden {% endif %}ceramic-pressable px-3.5 py-1.5 rounded-full bg-mint text-[#FFFDF9] font-mono text-[11px] font-bold">
+                HỒI SINH
+            </button>
+            <button type="button" onclick="useP2Item('reset')"
+                    class="btn-ceramic px-3 py-1.5 rounded-full font-mono text-[11px] font-bold text-terracotta">
+                ↻ HỒI BOSS
+            </button>
         </div>
+    </header>
+
+    <!-- Asymmetric 5 / 7 Combat Bento -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left (5/12): Isolated Frosted Dark Espresso Boss Stage (#1E1916) with Subtle Glass Rim -->
+        <aside class="lg:col-span-5 boss-stage-espresso rounded-[28px] overflow-hidden relative">
+            <!-- Specular Top Glass Glint -->
+            <div class="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#FFFDF9]/40 to-transparent" aria-hidden="true"></div>
+
+            <div class="px-5 py-3.5 bg-white/[0.04] border-b border-white/12 flex items-center justify-between">
+                <span class="inline-flex items-center gap-1.5 sb-tag text-coral">
+                    <span class="w-1.5 h-1.5 rounded-full bg-coral animate-pulse"></span>
+                    ENRAGED · PHA 02
+                </span>
+                <span class="sb-tag text-[#F0C28A]">OVERDRIVE // {{ (current_boss.svg_type or 'dragon')|upper }}</span>
+            </div>
+
+            <div class="p-6 flex flex-col items-center text-center space-y-5 relative">
+                <!-- Sculpted Bronze-Gold & Coral Enraged Geometric Boss Illustration -->
+                <div class="relative w-full py-3 flex items-center justify-center min-h-[205px]">
+                    <div class="absolute w-48 h-48 rounded-full border border-[#F0C28A]/15 pointer-events-none"></div>
+                    <div class="absolute w-36 h-36 rounded-full border border-coral/25 border-dashed pointer-events-none"></div>
+
+                    <div id="p2-boss-emblem" class="boss-float relative z-10 flex flex-col items-center justify-center">
+                        <svg class="w-44 h-40" viewBox="0 0 220 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="p2Bronze" x1="30" y1="12" x2="190" y2="178" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#FDE6C4"/>
+                                    <stop offset="48%" stop-color="#D99B56"/>
+                                    <stop offset="100%" stop-color="#7A4420"/>
+                                </linearGradient>
+                                <linearGradient id="p2Coral" x1="55" y1="20" x2="165" y2="170" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#F59478"/>
+                                    <stop offset="52%" stop-color="#E86A4A"/>
+                                    <stop offset="100%" stop-color="#582015"/>
+                                </linearGradient>
+                            </defs>
+                            <ellipse cx="110" cy="176" rx="70" ry="6.5" fill="#E86A4A" fill-opacity="0.22"/>
+                            {% if current_boss.svg_type == 'hydra' %}
+                            <path d="M52 114L94 146H126L168 114" stroke="url(#p2Bronze)" stroke-width="2.2"/>
+                            <polygon points="48,48 76,60 82,98 58,120 32,106 28,72" fill="#2A221E" stroke="url(#p2Bronze)" stroke-width="1.6"/>
+                            <polygon points="172,48 192,72 188,106 162,120 138,98 144,60" fill="#2A221E" stroke="url(#p2Bronze)" stroke-width="1.6"/>
+                            <polygon points="110,16 146,44 152,108 110,152 68,108 74,44" fill="url(#p2Coral)" fill-opacity="0.78" stroke="url(#p2Bronze)" stroke-width="2"/>
+                            <polygon points="110,32 134,54 136,102 110,134 84,102 86,54" fill="#1E1916" stroke="#E86A4A" stroke-width="1.5"/>
+                            <polygon points="90,72 106,80 96,86" fill="#FDE6C4"/>
+                            <polygon points="130,72 114,80 124,86" fill="#FDE6C4"/>
+                            {% elif current_boss.svg_type == 'golem' %}
+                            <polygon points="24,54 50,42 56,102 30,114" fill="#2A221E" stroke="url(#p2Bronze)" stroke-width="1.7"/>
+                            <polygon points="196,54 170,42 164,102 190,114" fill="#2A221E" stroke="url(#p2Bronze)" stroke-width="1.7"/>
+                            <polygon points="74,22 146,22 164,52 152,148 110,166 68,148 56,52" fill="#3B2B23" stroke="url(#p2Bronze)" stroke-width="2"/>
+                            <polygon points="84,38 136,38 146,60 138,136 110,152 82,136 74,60" fill="#1A1512" stroke="#E86A4A" stroke-width="1.6"/>
+                            <rect x="86" y="60" width="48" height="10" fill="url(#p2Coral)" stroke="#FDE6C4" stroke-width="1.2"/>
+                            <polygon points="110,88 130,100 130,124 110,136 90,124 90,100" fill="url(#p2Coral)" fill-opacity="0.45" stroke="#F0C28A" stroke-width="1.6"/>
+                            {% elif current_boss.svg_type == 'titan' %}
+                            <ellipse cx="110" cy="94" rx="84" ry="26" transform="rotate(-18 110 94)" stroke="url(#p2Bronze)" stroke-width="1.5" stroke-dasharray="6 4"/>
+                            <ellipse cx="110" cy="94" rx="84" ry="26" transform="rotate(18 110 94)" stroke="#E86A4A" stroke-width="1.6"/>
+                            <polygon points="110,20 158,64 146,132 110,162 74,132 62,64" fill="#2F2520" stroke="url(#p2Bronze)" stroke-width="2"/>
+                            <polygon points="110,36 142,68 134,122 110,146 86,122 78,68" fill="url(#p2Coral)" fill-opacity="0.45" stroke="#FDE6C4" stroke-width="1.4"/>
+                            <polygon points="88,76 104,82 94,88" fill="#FDE6C4"/>
+                            <polygon points="132,76 116,82 126,88" fill="#FDE6C4"/>
+                            {% elif current_boss.svg_type == 'slime' %}
+                            <polygon points="110,14 120,26 110,36 100,26" fill="url(#p2Bronze)"/>
+                            <polygon points="110,34 158,54 176,104 160,154 110,166 60,154 44,104 62,54" fill="#32241F" stroke="url(#p2Coral)" stroke-width="2"/>
+                            <polygon points="110,64 136,98 110,132 84,98" fill="url(#p2Coral)" fill-opacity="0.45" stroke="url(#p2Bronze)" stroke-width="1.8"/>
+                            <rect x="82" y="92" width="12" height="4" fill="#FDE6C4"/>
+                            <rect x="126" y="92" width="12" height="4" fill="#FDE6C4"/>
+                            {% else %}
+                            <polygon points="60,70 14,38 28,92 54,116" fill="#2C221D" stroke="url(#p2Bronze)" stroke-width="1.7"/>
+                            <polygon points="160,70 206,38 192,92 166,116" fill="#2C221D" stroke="url(#p2Bronze)" stroke-width="1.7"/>
+                            <polygon points="78,44 48,12 92,32" fill="url(#p2Bronze)" stroke="#FDE6C4" stroke-width="1"/>
+                            <polygon points="142,44 172,12 128,32" fill="url(#p2Bronze)" stroke="#FDE6C4" stroke-width="1"/>
+                            <polygon points="110,22 154,50 162,110 110,164 58,110 66,50" fill="url(#p2Coral)" fill-opacity="0.78" stroke="url(#p2Bronze)" stroke-width="2"/>
+                            <polygon points="110,40 140,62 144,106 110,146 76,106 80,62" fill="#1C1613" stroke="#F0C28A" stroke-width="1.5"/>
+                            <polygon points="84,74 104,84 90,90" fill="#FDE6C4"/>
+                            <polygon points="136,74 116,84 130,90" fill="#FDE6C4"/>
+                            <polygon points="110,98 124,116 110,134 96,116" fill="#E86A4A" fill-opacity="0.48" stroke="#FDE6C4" stroke-width="1.4"/>
+                            {% endif %}
+                        </svg>
+                        <div class="flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/[0.06] border border-[#F0C28A]/40">
+                            <span class="sb-tag text-[#F0C28A]">ENRAGED CORE</span>
+                            <span class="text-white/30">|</span>
+                            <span class="font-mono text-xs text-[#FAF6F0]">
+                                {% if current_boss.svg_type == 'hydra' %}$\iint${% elif current_boss.svg_type == 'golem' %}$\sum${% elif current_boss.svg_type == 'titan' %}$\infty${% elif current_boss.svg_type == 'slime' %}$\lim${% else %}$\partial${% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <span id="p2-dmg-popup"
+                          class="boss-dmg-popup font-mono text-2xl sm:text-3xl font-bold text-[#FDE6C4] absolute right-3 top-2 opacity-0 translate-y-3 pointer-events-none z-20"></span>
+                </div>
+
+                <div>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[#FAF6F0]">{{ current_boss.name or 'Boss Học Phần' }}</h2>
+                    <p class="sb-tag text-[#FAF6F0]/65 mt-1">LIÊN KẾT CHÍ MẠNG · PHA 2</p>
+                </div>
+
+                <!-- 60fps Smooth Segmented HP Gauge with Trailing Bronze Bar -->
+                <div class="w-full p-4 rounded-2xl bg-white/[0.05] border border-white/15 space-y-2">
+                    <div class="h-4 rounded-full bg-black/45 border border-white/15 relative overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="{{ current_boss.max_hp or 1 }}" aria-valuenow="{{ p2_hp }}">
+                        <div id="p2-hp-trail" class="boss-hp-trail w-full h-full bg-gradient-to-r from-[#D99B56] to-[#FDE6C4] rounded-full absolute inset-0 opacity-85" style="transform: scaleX({{ '%.4f'|format(p2_hp_ratio) }});"></div>
+                        <div id="p2-hp-bar" class="boss-hp-fill w-full h-full bg-gradient-to-r from-[#C84B2C] via-coral to-[#F28B6D] rounded-full relative" style="transform: scaleX({{ '%.4f'|format(p2_hp_ratio) }});"></div>
+                        <div class="hp-segmented-dark absolute inset-0 pointer-events-none"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px]">
+                        <p id="p2-hp-text" class="font-mono text-[#FAF6F0] font-bold">HP {{ p2_hp }} / {{ current_boss.max_hp or 0 }} ({{ p2_hp_pct }}%)</p>
+                        <span class="sb-tag text-coral">60FPS SYNC</span>
+                    </div>
+                </div>
+
+                <div class="w-full p-4 rounded-2xl bg-white/[0.05] border border-white/15 border-l-4 border-l-[#F0C28A] text-left text-xs text-[#FAF6F0]/90">
+                    <span class="sb-tag text-[#F0C28A] block mb-1">ĐIỂM YẾU CHÍ MẠNG</span>
+                    {{ current_boss.weakness or 'Nối cặp công thức trọng tâm' }}
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right (7/12): Matte Ceramic Server-Verified Concept Matching Matrix -->
+        <section class="lg:col-span-7 ceramic-card rounded-3xl overflow-hidden">
+            <div class="px-6 py-4 bg-sand/70 border-b border-espresso/[0.08] flex flex-wrap items-center justify-between gap-2">
+                <span class="sb-tag text-terracotta">MA TRẬN NỐI CẶP · CHẤM TRÊN SERVER</span>
+                <span id="match-progress" class="px-3 py-1 rounded-full bg-mint/12 text-mint font-mono text-xs font-bold">Đã xác thực: {{ p2_matched|length }} / 4 cặp</span>
+            </div>
+
+            <div class="p-6 sm:p-7 space-y-6">
+                <div>
+                    <h1 class="font-serif text-2xl sm:text-3xl font-bold text-espresso">
+                        {% if phase2_is_custom %}Nối mỗi khái niệm với giải thích tương ứng{% else %}Nối mỗi hàm số với đạo hàm của nó{% endif %}
+                    </h1>
+                    <p class="text-xs sm:text-[13px] text-stone mt-1 leading-relaxed">
+                        {% if phase2_is_custom %}Chọn 1 khái niệm ở cột A rồi chọn giải thích tương ứng ở cột B để tạo liên kết, sau đó nhấn <strong class="text-terracotta">Tung đòn chí mạng</strong>.{% else %}Chọn 1 hàm số ở cột A rồi chọn đạo hàm tương ứng ở cột B để tạo liên kết, sau đó nhấn <strong class="text-terracotta">Tung đòn chí mạng</strong>.{% endif %}
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 items-start">
+                    <div class="space-y-3" id="left-col">
+                        <p class="sb-tag text-stone">CỘT A · KHÁI NIỆM NGUỒN</p>
+                        {% for pair in phase2_pairs %}
+                        <button type="button" onclick="pickLeft({{ pair.id }})" id="left-{{ pair.id }}"
+                                class="ceramic-pressable w-full p-4 rounded-2xl bg-sand/60 border border-espresso/10 hover:border-terracotta font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 shadow-ceramic">
+                            <span class="rich-math-text min-w-0 break-words overflow-x-auto flex-1">{{ pair.left }}</span>
+                            <span id="status-l-{{ pair.id }}" class="font-mono text-[11px] text-stone shrink-0">CHỌN</span>
+                        </button>
+                        {% endfor %}
+                    </div>
+
+                    <div class="space-y-3" id="right-col">
+                        <p class="sb-tag text-stone">CỘT B · BIỂU THỨC ĐÍCH</p>
+                        {% for ridx in phase2_right_order %}
+                        {% set pair = phase2_pairs[ridx] %}
+                        <button type="button" onclick="pickRight({{ pair.id }})" id="right-{{ pair.id }}"
+                                class="ceramic-pressable w-full p-4 rounded-2xl bg-sand/60 border border-espresso/10 hover:border-terracotta font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 shadow-ceramic">
+                            <span class="rich-math-text min-w-0 break-words overflow-x-auto flex-1">{{ pair.right }}</span>
+                            <span id="status-r-{{ pair.id }}" class="font-mono text-[11px] text-stone shrink-0">NỐI</span>
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {{ ai_error_box(box_id="p2-error-box", title_id="p2-error-title", msg_id="p2-error-msg", retry_onclick="") }}
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-espresso/[0.08]">
+                    <span id="p2-combo" class="text-xs font-semibold text-stone">Chờ gửi cặp ghép lên Server xác thực</span>
+                    <button type="button" id="p2-strike-btn" onclick="unleashStrike()" class="btn-primary px-6 py-3 rounded-full text-xs sm:text-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+                        <span>Tung đòn chí mạng</span>
+                    </button>
+                </div>
+            </div>
+        </section>
     </div>
 </div>
 
 <script>
-const BOSS_ID = {{ current_boss.id | tojson }};
+const BOSS_ID = {{ (current_boss.id or 'dragon') | tojson }};
 let activeLeft = null;
-let verifiedSet = new Set({{ current_boss.phase2_matched | tojson }});
-let pendingPairs = {}; // left_id -> right_id
+let verifiedSet = new Set({{ (current_boss.phase2_matched or []) | tojson }});
+let pendingPairs = {};
+let p2Busy = false;
+let p2HpRaf = null;
+let p2DisplayedHp = {{ current_boss.hp or 0 }};
+let p2DmgTimer = null;
+
+function buildHeartSvg(active) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', active ? 'w-3.5 h-3.5 text-coral fill-current' : 'w-3.5 h-3.5 text-espresso/15 fill-current');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M12 21s-7-4.35-9.33-8.55C.78 9.04 2.4 5 6.3 5c2.1 0 3.7 1.15 4.7 2.55C12 6.15 13.6 5 15.7 5c3.9 0 5.52 4.04 3.63 7.45C17 16.65 12 21 12 21z');
+    svg.appendChild(path);
+    return svg;
+}
+
+function renderP2Hearts(user) {
+    if (!user) return;
+    const heartsEl = document.getElementById('p2-player-hearts');
+    if (heartsEl) {
+        heartsEl.textContent = '';
+        const hearts = Math.max(0, Number(user.hearts) || 0);
+        const maxHearts = Math.max(hearts, Number(user.max_hearts) || 5);
+        for (let i = 0; i < hearts; i++) heartsEl.appendChild(buildHeartSvg(true));
+        for (let i = hearts; i < maxHearts; i++) heartsEl.appendChild(buildHeartSvg(false));
+        const revBtn = document.getElementById('p2-btn-revive');
+        if (revBtn) revBtn.classList.toggle('hidden', hearts > 0);
+    }
+    if (user.inventory) {
+        document.getElementById('p2-heal').textContent = user.inventory.heal;
+        document.getElementById('p2-fifty').textContent = user.inventory.fifty;
+        document.getElementById('p2-skip').textContent = user.inventory.skip;
+    }
+}
+
+function triggerP2DmgPopup(label, isHit) {
+    const popup = document.getElementById('p2-dmg-popup');
+    if (!popup) return;
+    if (p2DmgTimer) clearTimeout(p2DmgTimer);
+    popup.textContent = label;
+    popup.classList.remove('boss-dmg-active');
+    void popup.offsetWidth;
+    popup.className = isHit
+        ? 'boss-dmg-popup boss-dmg-active font-mono text-2xl sm:text-3xl font-bold text-[#FDE6C4] absolute right-3 top-2 pointer-events-none z-20'
+        : 'boss-dmg-popup boss-dmg-active font-mono text-xl sm:text-2xl font-bold text-coral absolute right-3 top-2 pointer-events-none z-20';
+    p2DmgTimer = setTimeout(() => {
+        popup.classList.remove('boss-dmg-active');
+        popup.classList.add('opacity-0', 'translate-y-3');
+    }, 900);
+}
+
+function updateP2BossHp(boss) {
+    if (!boss) return;
+    const maxHp = Math.max(1, Number(boss.max_hp) || 1);
+    const curHp = Math.max(0, Number(boss.hp) || 0);
+    const ratio = Math.max(0, Math.min(1, curHp / maxHp));
+
+    const hpBar = document.getElementById('p2-hp-bar');
+    const hpTrail = document.getElementById('p2-hp-trail');
+    if (hpBar) hpBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    if (hpTrail) hpTrail.style.transform = `scaleX(${ratio.toFixed(4)})`;
+
+    if (p2HpRaf) cancelAnimationFrame(p2HpRaf);
+    const startHp = p2DisplayedHp;
+    const startTime = performance.now();
+    const hpText = document.getElementById('p2-hp-text');
+
+    function tick(now) {
+        const t = Math.min(1, (now - startTime) / 360);
+        const eased = 1 - Math.pow(1 - t, 3);
+        p2DisplayedHp = Math.round(startHp + (curHp - startHp) * eased);
+        const pct = Math.round((p2DisplayedHp / maxHp) * 100);
+        if (hpText) hpText.textContent = `HP ${p2DisplayedHp} / ${boss.max_hp || 0} (${pct}%)`;
+        if (t < 1) {
+            p2HpRaf = requestAnimationFrame(tick);
+        } else {
+            p2DisplayedHp = curHp;
+            p2HpRaf = null;
+        }
+    }
+    p2HpRaf = requestAnimationFrame(tick);
+}
 
 function refreshPairStyles() {
     [0, 1, 2, 3].forEach(i => {
@@ -100,94 +320,153 @@ function refreshPairStyles() {
         const rBtn = document.getElementById('right-' + i);
         const sl = document.getElementById('status-l-' + i);
         const sr = document.getElementById('status-r-' + i);
+        if (!lBtn || !rBtn || !sl || !sr) return;
 
         if (verifiedSet.has(i)) {
-            lBtn.className = 'w-full p-3.5 rounded-xl bg-correct/15 border border-correct font-bold text-sm text-left flex justify-between items-center';
-            rBtn.className = 'w-full p-3.5 rounded-xl bg-correct/15 border border-correct font-bold text-sm text-left flex justify-between items-center';
-            sl.textContent = '✓ Đã xác thực'; sl.className = 'text-xs text-correct';
-            sr.textContent = '✓ Khớp'; sr.className = 'text-xs text-correct';
+            lBtn.className = 'w-full p-4 rounded-2xl bg-mint/10 border-2 border-mint font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0';
+            rBtn.className = 'w-full p-4 rounded-2xl bg-mint/10 border-2 border-mint font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0';
+            sl.textContent = '✓ OK'; sl.className = 'font-mono text-[11px] font-bold text-mint shrink-0';
+            sr.textContent = '✓ KHỚP'; sr.className = 'font-mono text-[11px] font-bold text-mint shrink-0';
         } else {
             lBtn.className = (activeLeft === i)
-                ? 'w-full p-3.5 rounded-xl bg-card border-2 border-gold shadow-gold-glow font-bold text-sm text-left flex justify-between items-center'
+                ? 'ceramic-pressable w-full p-4 rounded-2xl bg-ceramic-elevated border-2 border-terracotta font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 shadow-ceramic-hover'
                 : (i in pendingPairs
-                    ? 'w-full p-3.5 rounded-xl bg-xp/20 border border-xp font-bold text-sm text-left flex justify-between items-center'
-                    : 'w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center');
-            sl.textContent = (i in pendingPairs) ? 'Đã ghép' : 'Chọn';
-            sl.className = (i in pendingPairs) ? 'text-xs text-purple-300' : 'text-xs text-slate-400';
+                    ? 'ceramic-pressable w-full p-4 rounded-2xl bg-cobalt/[0.08] border-2 border-cobalt font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0'
+                    : 'ceramic-pressable w-full p-4 rounded-2xl bg-sand/60 border border-espresso/10 hover:border-terracotta font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 shadow-ceramic');
+            sl.textContent = (i in pendingPairs) ? 'ĐÃ GHÉP' : (activeLeft === i ? 'ĐANG CHỌN' : 'CHỌN');
+            sl.className = (i in pendingPairs)
+                ? 'font-mono text-[11px] font-bold text-cobalt shrink-0'
+                : (activeLeft === i ? 'font-mono text-[11px] font-bold text-terracotta shrink-0' : 'font-mono text-[11px] text-stone shrink-0');
 
             const isRightPending = Object.values(pendingPairs).includes(i);
             rBtn.className = isRightPending
-                ? 'w-full p-3.5 rounded-xl bg-xp/20 border border-xp font-bold text-sm text-left flex justify-between items-center'
-                : 'w-full p-3.5 rounded-xl bg-night/70 border border-white/10 hover:border-gold font-bold text-sm text-left flex justify-between items-center';
-            sr.textContent = isRightPending ? 'Đã ghép' : 'Nối';
-            sr.className = isRightPending ? 'text-xs text-purple-300' : 'text-xs text-slate-400';
+                ? 'ceramic-pressable w-full p-4 rounded-2xl bg-cobalt/[0.08] border-2 border-cobalt font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0'
+                : 'ceramic-pressable w-full p-4 rounded-2xl bg-sand/60 border border-espresso/10 hover:border-terracotta font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 shadow-ceramic';
+            sr.textContent = isRightPending ? 'ĐÃ GHÉP' : 'NỐI';
+            sr.className = isRightPending ? 'font-mono text-[11px] font-bold text-cobalt shrink-0' : 'font-mono text-[11px] text-stone shrink-0';
         }
     });
     document.getElementById('match-progress').textContent = `Đã xác thực: ${verifiedSet.size} / 4 cặp`;
     const pendCount = Object.keys(pendingPairs).length;
     document.getElementById('p2-combo').textContent = pendCount > 0
-        ? `⚡ Đã chọn ${pendCount} cặp mới — bấm Tung đòn để Server chấm điểm!`
-        : '🔥 Chọn 1 hàm bên trái rồi chọn đạo hàm bên phải để ghép cặp';
+        ? `Đã ghép ${pendCount} cặp mới — nhấn Tung đòn chí mạng để Server chấm điểm`
+        : 'Chọn 1 mục ở cột A rồi chọn mục tương ứng ở cột B để ghép cặp';
 }
 
 function pickLeft(id) {
-    if (verifiedSet.has(id)) return;
+    if (p2Busy || verifiedSet.has(id)) return;
     activeLeft = id;
     refreshPairStyles();
 }
 
 function pickRight(id) {
-    if (activeLeft === null || verifiedSet.has(id)) return;
+    if (p2Busy || activeLeft === null || verifiedSet.has(id)) return;
     pendingPairs[activeLeft] = id;
     activeLeft = null;
     refreshPairStyles();
 }
 
 async function unleashStrike() {
+    if (p2Busy) return;
     const pairsArr = Object.entries(pendingPairs).map(([l, r]) => ({left_id: parseInt(l, 10), right_id: parseInt(r, 10)}));
     if (pairsArr.length === 0) {
-        showToast('Hãy ghép ít nhất 1 cặp hàm số và đạo hàm trước khi tung đòn!');
+        showToast('Hãy ghép ít nhất 1 cặp trước khi tung đòn!', 'error');
         return;
     }
-    const res = await fetch('/api/boss/action', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({action: 'attack', boss_id: BOSS_ID, pairs: pairsArr})
-    });
-    const data = await res.json();
-    showToast(data.message);
-    if (data.ok) {
+    p2Busy = true;
+    const strikeBtn = document.getElementById('p2-strike-btn');
+    if (strikeBtn) strikeBtn.disabled = true;
+    const errBox = document.getElementById('p2-error-box');
+    const errMsg = document.getElementById('p2-error-msg');
+    if (errBox) errBox.classList.add('hidden');
+
+    try {
+        const r = await safeApiFetch('/api/boss/action', {
+            method: 'POST',
+            json: {action: 'attack', boss_id: BOSS_ID, pairs: pairsArr}
+        });
+        p2Busy = false;
+        if (strikeBtn) strikeBtn.disabled = false;
+
+        if (!r.ok || !r.data) {
+            const msg = r.error || 'Không thể chấm đòn tấn công Pha 2!';
+            if (errMsg) errMsg.textContent = msg;
+            if (errBox) errBox.classList.remove('hidden');
+            showToast(msg, 'error');
+            return;
+        }
+
+        const data = r.data;
+        showToast(data.message || 'Đã tung đòn!', data.correct ? 'success' : 'error');
+        if (data.user) {
+            renderP2Hearts(data.user);
+            updateGlobalUserStats(data.user);
+        }
+        if (data.correct) {
+            if (Number(data.damage) > 0) triggerP2DmgPopup(`-${data.damage}`, true);
+            const emblem = document.getElementById('p2-boss-emblem');
+            if (emblem) {
+                emblem.classList.remove('boss-hit-shake');
+                void emblem.offsetWidth;
+                emblem.classList.add('boss-hit-shake');
+                setTimeout(() => emblem.classList.remove('boss-hit-shake'), 450);
+            }
+        } else {
+            triggerP2DmgPopup('-1 HP', false);
+        }
         pendingPairs = {};
         verifiedSet = new Set(data.phase2_matched || []);
-        document.getElementById('p2-hp-bar').style.width = `${(data.boss.hp / data.boss.max_hp) * 100}%`;
-        document.getElementById('p2-hp-text').textContent = `HP ${data.boss.hp} / ${data.boss.max_hp}`;
-        updateGlobalUserStats(data.user);
+        updateP2BossHp(data.boss);
         refreshPairStyles();
+    } catch (err) {
+        p2Busy = false;
+        if (strikeBtn) strikeBtn.disabled = false;
+        showToast('Lỗi kết nối khi tung đòn Pha 2!', 'error');
     }
 }
 
 async function useP2Item(item) {
-    const res = await fetch('/api/boss/action', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({action: item, boss_id: BOSS_ID})
-    });
-    const data = await res.json();
-    showToast(data.message);
-    if (data.ok) {
-        document.getElementById('p2-heal').textContent = data.user.inventory.heal;
-        document.getElementById('p2-fifty').textContent = data.user.inventory.fifty;
-        document.getElementById('p2-skip').textContent = data.user.inventory.skip;
+    if (item === 'fifty' || item === 'skip') {
+        showToast('Vật phẩm 50/50 và SKIP chỉ áp dụng cho câu hỏi trắc nghiệm ở Boss Pha 1!', 'error');
+        return;
+    }
+    if (p2Busy) return;
+    p2Busy = true;
+
+    try {
+        const r = await safeApiFetch('/api/boss/action', {
+            method: 'POST',
+            json: {action: item, boss_id: BOSS_ID}
+        });
+        p2Busy = false;
+
+        if (!r.ok || !r.data) {
+            showToast(r.error || 'Không thể dùng vật phẩm lúc này!', 'error');
+            return;
+        }
+
+        const data = r.data;
+        showToast(data.message || 'Đã xử lý!', 'success');
+        if (data.user) {
+            renderP2Hearts(data.user);
+            updateGlobalUserStats(data.user);
+        }
         if (item === 'reset') {
             verifiedSet = new Set([]);
             pendingPairs = {};
-            document.getElementById('p2-hp-bar').style.width = '100%';
-            document.getElementById('p2-hp-text').textContent = `HP ${data.boss.hp} / ${data.boss.max_hp}`;
+            updateP2BossHp(data.boss);
             refreshPairStyles();
         }
+    } catch (err) {
+        p2Busy = false;
+        showToast('Lỗi kết nối khi dùng vật phẩm!', 'error');
     }
 }
 
 refreshPairStyles();
+document.addEventListener('DOMContentLoaded', () => {
+    window.renderStudyMath(document.getElementById('left-col'));
+    window.renderStudyMath(document.getElementById('right-col'));
+});
 </script>
 {% endblock %}

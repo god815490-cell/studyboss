@@ -6,6 +6,8 @@ Logic thực tế đã được tách sang `repositories/sqlite_repo.py` và `co
 import os
 from typing import Optional
 
+from core.ai_config import resolve_ai_provider
+
 from core.progression import (
     calculate_level_progress,
     current_iso_week_key,
@@ -18,14 +20,16 @@ from core.security import (
     verify_signed_value,
 )
 from repositories.sqlite_repo import (
-    DEFAULT_DB_FILE as DB_FILE,
+    DEFAULT_DB_FILE,
     DEMO_DEFAULT_PASSWORD,
     SCHEMA_VERSION,
     STARTER_BOSSES,
     STARTER_REALMS,
     SqliteDataRepository,
+    resolve_db_path,
 )
 
+DB_FILE = resolve_db_path()
 default_repo = SqliteDataRepository(DB_FILE)
 
 
@@ -42,7 +46,7 @@ def verify_cookie_value(signed_val: Optional[str]) -> Optional[str]:
 
 
 def has_gemini_api_key() -> bool:
-    return bool(os.environ.get("GEMINI_API_KEY", "").strip())
+    return resolve_ai_provider()["online"]
 
 
 def get_conn():
@@ -63,6 +67,10 @@ def log_activity(cur, acc_id: str, event_type: str, xp_earned: int = 0, gold_ear
 
 def init_db(force_reset: bool = False):
     return default_repo.init_schema(force_reset=force_reset)
+
+
+def get_user_snapshot(acc_id: str = "guest") -> Optional[dict]:
+    return default_repo.get_user_snapshot(acc_id=acc_id)
 
 
 def get_full_state(acc_id: str = "guest", include_answers: bool = False) -> dict:

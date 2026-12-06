@@ -1,64 +1,276 @@
 {% extends "base.html" %}
+{% from "components/ai_states.html" import ai_draft_badge %}
 {% block content %}
-<div class="max-w-6xl w-full mx-auto px-8 py-8 space-y-6">
-    <section class="rpg-card rounded-2xl p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-        <div>
-            <p class="text-xs font-semibold tracking-[0.2em] uppercase text-slate-400 mb-2">STUDYBOSS DESIGN SYSTEM</p>
-            <h1 class="font-serif text-4xl font-bold text-gold">Đêm phiêu lưu &amp; Ánh vàng</h1>
+<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-4 sm:py-6 space-y-7">
+    <!-- Hero Specification Glass Header -->
+    <section class="glass-panel rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="space-y-2.5">
+            <p class="sb-tag text-terracotta flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-terracotta"></span>
+                <span>STUDYBOSS DESIGN SYSTEM v3.1 · 100% OFFLINE</span>
+            </p>
+            <h1 class="font-serif text-3xl sm:text-5xl font-bold text-espresso tracking-tight leading-tight">
+                Sunlit Ceramic &amp; <span class="text-terracotta">Liquid Glass</span>
+            </h1>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+                <span class="px-3 py-1 rounded-full sb-tag bg-ceramic border border-espresso/10 {% if ai_status and ai_status.active %}text-mint{% else %}text-stone{% endif %}">
+                    {% if ai_status and ai_status.active %}AI PROVIDER: {{ ai_status.display }}{% else %}AI PROVIDER: OFFLINE RAG{% endif %}
+                </span>
+                <span class="px-3 py-1 rounded-full sb-tag bg-ceramic border border-espresso/10 text-espresso">WCAG AA &ge; 4.5:1</span>
+                <span class="px-3 py-1 rounded-full sb-tag bg-espresso text-[#FFFDF9]">ZERO CDN · WOFF2 LOCAL</span>
+            </div>
         </div>
-        <p class="text-slate-300 text-sm leading-relaxed max-w-md">
-            Nền đêm tạo cảm giác bước vào thế giới game. Vàng chỉ dành cho phần thưởng và hành động chính, nên mỗi lần sáng lên là một lần được thưởng.
+        <p class="text-stone text-xs sm:text-sm leading-relaxed max-w-lg border-l-2 border-terracotta pl-4">
+            Ngôn ngữ thị giác lấy cảm hứng từ gốm mờ đón nắng chiều ấm (<code class="font-mono text-espresso">#F6F1E9 → #FCF9F4</code>), kính mờ tán xạ <code class="font-mono text-terracotta">blur(18px)</code>, mực in Espresso sắc nét (<code class="font-mono text-espresso">#1F1A17</code>) và sân khấu đối kháng Espresso đậm (<code class="font-mono text-espresso">#1E1916</code>).
         </p>
     </section>
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <section class="rpg-card rounded-2xl p-6">
-            <h2 class="text-xs font-semibold tracking-[0.18em] uppercase text-slate-400 mb-5">MÀU SẮC</h2>
-            <div class="grid grid-cols-4 gap-3 mb-5">
-                <div onclick="copyColor('#0f0a1f')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#0f0a1f] border border-white/15 mb-1.5"></div><p class="text-[11px] text-slate-300">Đêm <span class="font-mono text-slate-400 block">#0f0a1f</span></p></div>
-                <div onclick="copyColor('#1c1433')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#1c1433] border border-white/15 mb-1.5"></div><p class="text-[11px] text-slate-300">Hầm <span class="font-mono text-slate-400 block">#1c1433</span></p></div>
-                <div onclick="copyColor('#261b48')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#261b48] border border-white/15 mb-1.5"></div><p class="text-[11px] text-slate-300">Thẻ <span class="font-mono text-slate-400 block">#261b48</span></p></div>
-                <div onclick="copyColor('#f5c542')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#f5c542] shadow-gold-glow mb-1.5"></div><p class="text-[11px] text-slate-300">Vàng <span class="font-mono text-slate-400 block">#f5c542</span></p></div>
+
+    <!-- 3-Column Core Specification Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
+        <!-- 1. Color Palette & 4 Ceramic Themes (5/12) -->
+        <section class="lg:col-span-5 ceramic-card rounded-3xl p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3.5">
+                <h2 class="sb-tag text-espresso">01 · BẢNG MÀU CHUẨN (CLICK TO COPY)</h2>
+                <span class="sb-tag text-stone">HEX TOKENS</span>
             </div>
-            <div class="grid grid-cols-4 gap-3">
-                <div onclick="copyColor('#8b5cf6')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#8b5cf6] mb-1.5"></div><p class="text-[11px] text-slate-300">XP <span class="font-mono text-slate-400 block">#8b5cf6</span></p></div>
-                <div onclick="copyColor('#ff4d6d')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#ff4d6d] mb-1.5"></div><p class="text-[11px] text-slate-300">Máu <span class="font-mono text-slate-400 block">#ff4d6d</span></p></div>
-                <div onclick="copyColor('#34d399')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#34d399] mb-1.5"></div><p class="text-[11px] text-slate-300">Đúng <span class="font-mono text-slate-400 block">#34d399</span></p></div>
-                <div onclick="copyColor('#60a5fa')" class="cursor-pointer"><div class="h-14 rounded-xl bg-[#60a5fa] mb-1.5"></div><p class="text-[11px] text-slate-300">Băng <span class="font-mono text-slate-400 block">#60a5fa</span></p></div>
-            </div>
-        </section>
-        <section class="rpg-card rounded-2xl p-6 space-y-4">
-            <h2 class="text-xs font-semibold tracking-[0.18em] uppercase text-slate-400">CHỮ &amp; TOÁN HỌC</h2>
+
             <div>
-                <p class="font-serif text-3xl font-bold text-gold">Philosopher</p>
-                <p class="text-xs text-slate-400">Tiêu đề, tên Boss, vùng đất</p>
+                <p class="sb-tag text-stone mb-2.5">4 CERAMIC SURFACES &amp; SUNLIGHT</p>
+                <div class="grid grid-cols-4 gap-2.5">
+                    <button type="button" onclick="copyColor('#F6F1E9')" class="text-left group">
+                        <div class="h-11 rounded-2xl bg-[#F6F1E9] border border-espresso/15 group-hover:border-terracotta transition-colors mb-1.5 shadow-ceramic"></div>
+                        <p class="text-[11px] font-semibold text-espresso">Sand<span class="font-mono text-[10px] text-stone block">#F6F1E9</span></p>
+                    </button>
+                    <button type="button" onclick="copyColor('#EDE5D8')" class="text-left group">
+                        <div class="h-11 rounded-2xl bg-[#EDE5D8] border border-espresso/15 group-hover:border-terracotta transition-colors mb-1.5 shadow-ceramic"></div>
+                        <p class="text-[11px] font-semibold text-espresso">Recessed<span class="font-mono text-[10px] text-stone block">#EDE5D8</span></p>
+                    </button>
+                    <button type="button" onclick="copyColor('#FCF9F4')" class="text-left group">
+                        <div class="h-11 rounded-2xl bg-[#FCF9F4] border border-espresso/15 group-hover:border-terracotta transition-colors mb-1.5 shadow-ceramic"></div>
+                        <p class="text-[11px] font-semibold text-espresso">Ceramic<span class="font-mono text-[10px] text-stone block">#FCF9F4</span></p>
+                    </button>
+                    <button type="button" onclick="copyColor('#FFFDF9')" class="text-left group">
+                        <div class="h-11 rounded-2xl bg-[#FFFDF9] border border-espresso/15 group-hover:border-terracotta transition-colors mb-1.5 shadow-ceramic"></div>
+                        <p class="text-[11px] font-semibold text-espresso">Elevated<span class="font-mono text-[10px] text-stone block">#FFFDF9</span></p>
+                    </button>
+                </div>
             </div>
-            <div class="space-y-1">
-                <p class="font-bold text-lg text-white">Be Vietnam Pro Bold</p>
-                <p class="text-sm text-slate-200">KaTeX: $\int_0^\pi x\sin(x)\,dx = \pi$</p>
-                <p class="text-xs text-slate-400">Chú thích, thông tin phụ</p>
+
+            <div>
+                <p class="sb-tag text-stone mb-2.5">SUNLIGHT GLOW &amp; DISCIPLINED ACCENTS</p>
+                <div class="grid grid-cols-4 gap-2.5">
+                    <button type="button" onclick="copyColor('#D95D39')" class="text-left group">
+                        <div class="h-11 rounded-2xl bg-[#D95D39] border border-espresso/10 mb-1.5 shadow-ceramic"></div>
+                        <p class="text-[11px] font-semibold text-terracotta">Terracotta<span class="font-mono text-[10px] text-stone block">#D95D39</span></p>
+                    </button>
+                    <button type="button" onclick="copyColor('#E86A4A')" class="text-left group">
+                        <div class="h-11 rounded-2xl bg-[#E86A4A] border border-espresso/10 mb-1.5 shadow-ceramic"></div>
+                        <p class="text-[11px] font-semibold text-coral">Coral HP<span class="font-mono text-[10px] text-stone block">#E86A4A</span></p>
+                    </button>
+                    <button type="button" onclick="copyColor('#2EAE7D')" class="text-left group">
+                        <div class="h-11 rounded-2xl bg-[#2EAE7D] border border-espresso/10 mb-1.5 shadow-ceramic"></div>
+                        <p class="text-[11px] font-semibold text-mint">Mint Done<span class="font-mono text-[10px] text-stone block">#2EAE7D</span></p>
+                    </button>
+                    <button type="button" onclick="copyColor('#3B6EF6')" class="text-left group">
+                        <div class="h-11 rounded-2xl bg-[#3B6EF6] border border-espresso/10 mb-1.5 shadow-ceramic"></div>
+                        <p class="text-[11px] font-semibold text-cobalt">Cobalt XP<span class="font-mono text-[10px] text-stone block">#3B6EF6</span></p>
+                    </button>
+                </div>
             </div>
-            <div class="pt-2 flex flex-wrap gap-2">
-                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-gold/15 text-gold border border-gold/40">PHẦN THƯỞNG</span>
-                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-xp/20 text-purple-300 border border-xp/40">XP</span>
-                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-hp/20 text-rose-300 border border-hp/40">BOSS</span>
-                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-correct/20 text-emerald-300 border border-correct/40">ĐÚNG</span>
-                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-ice/20 text-sky-300 border border-ice/40">BĂNG</span>
+
+            <div class="pt-2 border-t border-espresso/[0.08] grid grid-cols-2 gap-2.5 text-xs">
+                <button type="button" onclick="copyColor('#1F1A17')" class="ceramic-pressable p-3 rounded-2xl bg-sand/65 border border-espresso/10 hover:border-terracotta flex items-center justify-between">
+                    <span class="flex items-center gap-2">
+                        <span class="w-3.5 h-3.5 rounded-full bg-[#1F1A17]"></span>
+                        <span class="text-espresso font-semibold">Espresso Ink</span>
+                    </span>
+                    <span class="font-mono text-[11px] text-stone">#1F1A17</span>
+                </button>
+                <button type="button" onclick="copyColor('#6E645C')" class="ceramic-pressable p-3 rounded-2xl bg-sand/65 border border-espresso/10 hover:border-terracotta flex items-center justify-between">
+                    <span class="flex items-center gap-2">
+                        <span class="w-3.5 h-3.5 rounded-full bg-[#6E645C]"></span>
+                        <span class="text-stone font-semibold">Stone Muted</span>
+                    </span>
+                    <span class="font-mono text-[11px] text-stone">#6E645C</span>
+                </button>
+                <button type="button" onclick="copyColor('#FDE6C4')" class="ceramic-pressable p-3 rounded-2xl bg-sand/65 border border-espresso/10 hover:border-terracotta flex items-center justify-between">
+                    <span class="flex items-center gap-2">
+                        <span class="w-3.5 h-3.5 rounded-full bg-[#FDE6C4] border border-espresso/15"></span>
+                        <span class="text-espresso font-semibold">Sunlit Beam</span>
+                    </span>
+                    <span class="font-mono text-[11px] text-stone">#FDE6C4</span>
+                </button>
+                <button type="button" onclick="copyColor('#F8C9A0')" class="ceramic-pressable p-3 rounded-2xl bg-sand/65 border border-espresso/10 hover:border-terracotta flex items-center justify-between">
+                    <span class="flex items-center gap-2">
+                        <span class="w-3.5 h-3.5 rounded-full bg-[#F8C9A0] border border-espresso/15"></span>
+                        <span class="text-espresso font-semibold">Peach Glow</span>
+                    </span>
+                    <span class="font-mono text-[11px] text-stone">#F8C9A0</span>
+                </button>
+            </div>
+
+            <!-- Interactive 4 Ceramic Themes Switcher -->
+            <div class="pt-2 border-t border-espresso/[0.08] space-y-2.5">
+                <p class="sb-tag text-stone">4 CERAMIC THEMES (LIVE SWITCH)</p>
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                    <button type="button" onclick="setAppTheme('night')" class="ceramic-pressable p-3 rounded-2xl bg-sand/65 border border-espresso/10 hover:border-terracotta text-left">
+                        <span class="font-semibold text-espresso block">Sunlit Ceramic</span>
+                        <span class="font-mono text-[10px] text-stone">#F6F1E9 · night</span>
+                    </button>
+                    <button type="button" onclick="setAppTheme('sunset')" class="ceramic-pressable p-3 rounded-2xl bg-sand/65 border border-espresso/10 hover:border-terracotta text-left">
+                        <span class="font-semibold text-espresso block">Apricot Dusk</span>
+                        <span class="font-mono text-[10px] text-stone">#F8EFE6 · sunset</span>
+                    </button>
+                    <button type="button" onclick="setAppTheme('emerald')" class="ceramic-pressable p-3 rounded-2xl bg-sand/65 border border-espresso/10 hover:border-terracotta text-left">
+                        <span class="font-semibold text-espresso block">Celadon Porcelain</span>
+                        <span class="font-mono text-[10px] text-stone">#EFF4EF · emerald</span>
+                    </button>
+                    <button type="button" onclick="setAppTheme('void')" class="ceramic-pressable p-3 rounded-2xl bg-sand/65 border border-espresso/10 hover:border-terracotta text-left">
+                        <span class="font-semibold text-espresso block">Warm Obsidian</span>
+                        <span class="font-mono text-[10px] text-stone">#161412 · void</span>
+                    </button>
+                </div>
             </div>
         </section>
-        <section class="rpg-card rounded-2xl p-6 space-y-4">
-            <h2 class="text-xs font-semibold tracking-[0.18em] uppercase text-slate-400">THÀNH PHẦN</h2>
-            <div class="flex gap-3">
-                <a href="/boss" class="rpg-btn-gold px-5 py-2 rounded-xl text-sm">Vào trận</a>
-                <a href="/flashcard" class="rpg-btn-outline px-5 py-2 rounded-xl text-sm">Ôn lại</a>
+
+        <!-- 2. Materials, Typography, KaTeX & AI States (4/12) -->
+        <section class="lg:col-span-4 ceramic-card rounded-3xl p-6 space-y-5 flex flex-col justify-between">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3.5">
+                    <h2 class="sb-tag text-espresso">02 · CHẤT LIỆU &amp; TYPOGRAPHY</h2>
+                    <span class="sb-tag text-stone">MATERIALS</span>
+                </div>
+
+                <!-- 3 Signature Material Samples -->
+                <div class="grid grid-cols-3 gap-2 text-[11px]">
+                    <div class="glass-panel rounded-2xl p-3 space-y-1">
+                        <span class="sb-tag text-terracotta block">GLASS</span>
+                        <span class="font-semibold text-espresso block">Liquid Glass</span>
+                        <span class="font-mono text-[9px] text-stone block">blur(18px)</span>
+                    </div>
+                    <div class="ceramic-card p-3 space-y-1">
+                        <span class="sb-tag text-mint block">CERAMIC</span>
+                        <span class="font-semibold text-espresso block">Matte Tile</span>
+                        <span class="font-mono text-[9px] text-stone block">inset 1px</span>
+                    </div>
+                    <div class="boss-stage-espresso rounded-2xl p-3 space-y-1">
+                        <span class="sb-tag text-coral block">ARENA</span>
+                        <span class="font-semibold text-[#FAF6F0] block">Espresso</span>
+                        <span class="font-mono text-[9px] text-[#F0C28A] block">#1E1916</span>
+                    </div>
+                </div>
+
+                <div class="pb-3 border-b border-espresso/[0.08]">
+                    <p class="sb-tag text-stone mb-1">DISPLAY SERIF</p>
+                    <p class="font-serif text-3xl font-bold text-espresso tracking-tight">Philosopher Bold</p>
+                    <p class="text-xs text-stone mt-0.5">Tiêu đề biên tập, tên Boss, tên Vùng đất (-0.025em)</p>
+                </div>
+
+                <div class="pb-3 border-b border-espresso/[0.08]">
+                    <p class="sb-tag text-stone mb-1">INTERFACE SANS</p>
+                    <p class="font-sans text-base font-bold text-espresso">Be Vietnam Pro (400 / 600 / 700)</p>
+                    <p class="text-xs text-stone mt-0.5">Nội dung bài học, câu hỏi Quiz, giải thích Gia sư Gauss</p>
+                </div>
+
+                <div class="pb-3 border-b border-espresso/[0.08]">
+                    <p class="sb-tag text-stone mb-1">TECHNICAL MONOSPACE</p>
+                    <p class="font-mono text-xs font-bold text-terracotta">LV.12 · SRS // 2026-12-10 · HP 560/1000</p>
+                    <p class="text-xs text-stone mt-0.5">Chỉ số vòng tiến độ, ngày ôn SRS, bảng xếp hạng tabular-nums</p>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-sand/75 border border-espresso/10 border-l-4 border-l-cobalt">
+                    <p class="sb-tag text-cobalt mb-1">KATEX MATH ENGINE (OFFLINE)</p>
+                    <p class="rich-math-text text-sm text-espresso overflow-x-auto">
+                        $\int_0^\pi x\sin(x)\,dx = \pi \quad \cdot \quad \nabla f(x^*) = 0$
+                    </p>
+                </div>
             </div>
-            <div class="space-y-3 text-xs">
-                <div><p class="mb-1 text-slate-300">HP Boss</p><div class="h-2 bg-night rounded-full overflow-hidden"><div class="h-full bg-hp w-3/5 rounded-full"></div></div></div>
-                <div><p class="mb-1 text-slate-300">XP</p><div class="h-2 bg-night rounded-full overflow-hidden"><div class="h-full bg-xp w-3/4 rounded-full"></div></div></div>
-                <div><p class="mb-1 text-slate-300">Tiến độ nhiệm vụ</p><div class="h-2 bg-night rounded-full overflow-hidden"><div class="h-full bg-gold w-2/5 rounded-full"></div></div></div>
+
+            <!-- Shared AI Draft & Citation Component Preview -->
+            <div class="pt-1">
+                <p class="sb-tag text-stone mb-2">COMPONENT MẪU · AI DRAFT BADGE</p>
+                {{ ai_draft_badge(
+                    ai_source="AI Nội Bộ NLP v2 (Offline)",
+                    confidence_band="high",
+                    source_page=3,
+                    source_excerpt="Đạo hàm của hàm hợp đo tốc độ biến thiên tức thời theo quy tắc dây chuyền."
+                ) }}
             </div>
-            <div class="flex items-center gap-3 pt-2">
-                <div class="w-11 h-11 rounded-full bg-gold text-night font-bold flex items-center justify-center shadow-gold-glow">12</div>
-                <div><p class="font-bold text-sm">Huy hiệu cấp</p><p class="text-xs text-slate-400">Viền vàng phát sáng = mới nhận</p></div>
+        </section>
+
+        <!-- 3. Interactive Ceramic & Glass Primitives (3/12) -->
+        <section class="lg:col-span-3 ceramic-card rounded-3xl p-6 space-y-5 flex flex-col justify-between">
+            <div class="space-y-5">
+                <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3.5">
+                    <h2 class="sb-tag text-espresso">03 · COMPONENT MẪU</h2>
+                    <span class="sb-tag text-stone">UI KIT</span>
+                </div>
+
+                <!-- Buttons -->
+                <div class="space-y-2.5">
+                    <p class="sb-tag text-stone">DISCIPLINED CTA &amp; CERAMIC OUTLINE</p>
+                    <div class="flex flex-col gap-2.5">
+                        <a href="/boss" class="btn-primary px-4 py-2.5 rounded-full text-xs text-center">Primary Espresso → Terracotta</a>
+                        <a href="/quiz" class="btn-ceramic px-4 py-2.5 rounded-full text-xs font-semibold text-center">Matte Ceramic Outline</a>
+                        <a href="/flashcard" class="glass-panel ceramic-pressable px-4 py-2.5 rounded-full text-xs font-semibold text-espresso text-center">Liquid Glass Pill</a>
+                    </div>
+                </div>
+
+                <!-- Thin SVG Progress Ring + Segmented Bars -->
+                <div class="space-y-3.5 text-xs pt-1">
+                    <div class="p-3 rounded-2xl bg-sand/65 border border-espresso/[0.08] flex items-center gap-3">
+                        <div class="relative w-11 h-11 shrink-0 flex items-center justify-center">
+                            <svg class="w-11 h-11 -rotate-90" viewBox="0 0 44 44">
+                                <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(31,26,23,0.08)" stroke-width="3"/>
+                                <circle cx="22" cy="22" r="18" fill="none" stroke="#2EAE7D" stroke-width="3" stroke-linecap="round"
+                                        stroke-dasharray="113.1" stroke-dashoffset="24.9"/>
+                            </svg>
+                            <span class="absolute font-mono text-[10px] font-bold text-mint">78%</span>
+                        </div>
+                        <div>
+                            <p class="sb-tag text-stone">PROGRESS RING</p>
+                            <p class="font-semibold text-espresso">Chuẩn SVG mảnh</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between font-mono text-[10px] mb-1">
+                            <span class="text-stone">CORAL BOSS HP</span>
+                            <span class="text-coral font-bold">60%</span>
+                        </div>
+                        <div class="h-3 rounded-full bg-espresso/10 relative overflow-hidden">
+                            <div class="h-full bg-coral rounded-full w-3/5"></div>
+                            <div class="hp-segmented absolute inset-0 pointer-events-none"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between font-mono text-[10px] mb-1">
+                            <span class="text-stone">COBALT XP PROGRESS</span>
+                            <span class="text-cobalt font-bold">75%</span>
+                        </div>
+                        <div class="h-2 rounded-full bg-espresso/10 overflow-hidden">
+                            <div class="h-full bg-cobalt rounded-full w-3/4"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rank Frames -->
+                <div class="space-y-2 pt-1">
+                    <p class="sb-tag text-stone">2PX CERAMIC RANK FRAMES</p>
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-full bg-sand text-espresso font-mono text-xs font-bold flex items-center justify-center frame_gold" title="frame_gold">G</span>
+                        <span class="w-9 h-9 rounded-full bg-sand text-espresso font-mono text-xs font-bold flex items-center justify-center frame_fire" title="frame_fire">F</span>
+                        <span class="w-9 h-9 rounded-full bg-sand text-espresso font-mono text-xs font-bold flex items-center justify-center frame_ice" title="frame_ice">I</span>
+                        <span class="w-9 h-9 rounded-full bg-sand text-espresso font-mono text-xs font-bold flex items-center justify-center frame_raid" title="frame_raid">R</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Corner Brackets & Ceramic Grid Demo -->
+            <div class="sb-corner-brackets sb-tactical-grid p-4 bg-sand/70 border border-espresso/10 text-center space-y-1">
+                <span class="sb-tag text-terracotta block">.SB-CORNER-BRACKETS</span>
+                <span class="font-mono text-[10px] text-stone block">+ .SB-TACTICAL-GRID</span>
             </div>
         </section>
     </div>

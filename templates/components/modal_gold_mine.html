@@ -1,0 +1,30 @@
+<!-- Modal 2: Math Gold Mine (100% Server-Side Anti-Cheat · Sunlit Ceramic) -->
+<div id="gold-mine-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-espresso/35 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-glass-lg space-y-5">
+        <div class="flex items-start justify-between border-b border-espresso/[0.08] pb-4">
+            <div>
+                <p class="sb-tag text-terracotta mb-1">THỬ THÁCH TỐC ĐỘ · CHẤM TRÊN SERVER</p>
+                <h2 class="font-serif text-2xl font-bold text-espresso">Mỏ Vàng Toán Học</h2>
+                <p class="text-xs text-stone mt-0.5">Giải nhanh câu đố tốc độ để đào Vàng và XP (chấm điểm 100% trên Server).</p>
+            </div>
+            <button type="button" onclick="closeGoldMineModal()" aria-label="Đóng"
+                    class="w-8 h-8 rounded-full bg-ceramic border border-espresso/10 hover:border-terracotta text-stone hover:text-espresso flex items-center justify-center transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-ceramic border border-espresso/10 shadow-ceramic space-y-4">
+            <div class="flex justify-between items-center font-mono text-[11px]">
+                <span class="text-stone font-bold uppercase">CÂU ĐỐ KHAI KHOÁNG</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-terracotta/12 text-gold font-bold">+60 XU · +35 XP</span>
+            </div>
+            <p id="mine-q-text" class="text-base font-semibold text-espresso leading-relaxed"></p>
+            <div id="mine-q-opts" class="grid grid-cols-2 gap-2.5 text-xs font-bold"></div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-stone">
+            <span>Số dư của <strong class="text-espresso">{{ data.user.name }}</strong>: <strong class="font-mono text-terracotta global-gold-val">{{ data.user.gold }}</strong> <span class="font-mono text-terracotta">XU</span></span>
+            <button type="button" onclick="nextMineQuestion()" class="btn-ceramic px-3 py-1 rounded-full font-mono text-[11px] font-bold">↻ Đổi câu khác</button>
+        </div>
+    </div>
+</div>

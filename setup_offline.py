@@ -12,15 +12,24 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 KATEX_DIR = STATIC_DIR / "katex"
 JS_DIR = STATIC_DIR / "js"
+FONTS_DIR = STATIC_DIR / "fonts"
 
 KATEX_VER = "0.16.11"
 DOMPURIFY_VER = "3.1.6"
+
+OFFLINE_FONTS = {
+    "Philosopher-Bold.woff2": "https://fonts.gstatic.com/s/philosopher/v21/vEFI2_5QCwIS4_Dhez5jcWjValgU8tc.woff2",
+    "BeVietnamPro-Regular.woff2": "https://fonts.gstatic.com/s/bevietnampro/v12/QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXo.woff2",
+    "BeVietnamPro-SemiBold.woff2": "https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0.woff2",
+    "BeVietnamPro-Bold.woff2": "https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0.woff2",
+    "JetBrainsMono-Bold.woff2": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbY2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8L6tTNVOV.woff2",
+}
 
 
 def download_file(url: str, dest: Path):
     dest.parent.mkdir(parents=True, exist_ok=True)
     print(f"Đang tải {url} -> {dest.relative_to(BASE_DIR)} ...")
-    req = urllib.request.Request(url, headers={"User-Agent": "StudyBoss-OfflineSetup/3.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "StudyBoss-OfflineSetup/3.1"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         data = resp.read(25 * 1024 * 1024 + 1)
         if len(data) > 25 * 1024 * 1024:
@@ -29,12 +38,12 @@ def download_file(url: str, dest: Path):
 
 
 def main():
-    print("=== StudyBoss 3.0 - Cài đặt tài nguyên Offline ===")
+    print("=== StudyBoss 3.1 - Cài đặt tài nguyên Offline ===")
     try:
         # 1. Tải gói KaTeX đầy đủ (bao gồm thư mục fonts/)
         katex_tar_url = f"https://github.com/KaTeX/KaTeX/releases/download/v{KATEX_VER}/katex.tar.gz"
         print(f"Đang tải KaTeX v{KATEX_VER} từ GitHub Releases...")
-        req = urllib.request.Request(katex_tar_url, headers={"User-Agent": "StudyBoss-OfflineSetup/3.0"})
+        req = urllib.request.Request(katex_tar_url, headers={"User-Agent": "StudyBoss-OfflineSetup/3.1"})
         with urllib.request.urlopen(req, timeout=45) as resp:
             raw_tar = resp.read(25 * 1024 * 1024 + 1)
             if len(raw_tar) > 25 * 1024 * 1024:
@@ -60,6 +69,11 @@ def main():
         dompurify_url = f"https://cdn.jsdelivr.net/npm/dompurify@{DOMPURIFY_VER}/dist/purify.min.js"
         download_file(dompurify_url, JS_DIR / "purify.min.js")
         print("[OK] Đã cài đặt DOMPurify vào static/js/purify.min.js!")
+
+        # 3. Tải 5 font chữ Offline (latin + vietnamese)
+        for fname, furl in OFFLINE_FONTS.items():
+            download_file(furl, FONTS_DIR / fname)
+        print("[OK] Đã cài đặt 5 file font Offline vào static/fonts/!")
 
         print("\nHoàn tất bước tải thư viện JS/Toán học!")
         print("Để chạy Offline hoàn toàn cả giao diện Tailwind CSS:")

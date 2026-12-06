@@ -1,0 +1,153 @@
+{# ============================================================================
+   HUMAN-AI INTERACTION UI STATE COMPONENTS (Sunlit Ceramic & Liquid Glass)
+   1. ai_empty_state     : Chưa có giáo trình / dữ liệu
+   2. ai_loading_state   : Tiến trình AI 3 bước (Extract -> Analyze -> Verify)
+   3. ai_partial_notice  : Tài liệu dài bị cắt bớt (was_truncated / analyzed_pages)
+   4. ai_error_box       : Lỗi mạng / file + hướng xử lý cụ thể + nút thử lại
+   5. ai_draft_badge     : Nhãn nguồn AI + Độ tin cậy + Trích dẫn [Trang X] + Tạo lại
+   6. realm_switcher     : Thanh chọn học phần thống nhất
+   ============================================================================ #}
+
+{% macro ai_empty_state(title="Chưa có giáo trình nào", desc="Tải file PDF, DOCX, TXT hoặc MD lên tại Sảnh chính để AI trích xuất chương học, bộ câu hỏi Quiz và Boss học phần.", cta_href="/dashboard", cta_label="Về Sảnh chính tải giáo trình") %}
+<div class="p-7 sm:p-9 rounded-3xl bg-sand/65 border border-dashed border-espresso/15 text-center space-y-4">
+    <div class="w-12 h-12 mx-auto rounded-2xl bg-ceramic border border-espresso/10 shadow-ceramic flex items-center justify-center text-terracotta">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13H7a2 2 0 01-2-2V5a2 2 0 012-2z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14 3v5h5M12 11v6m-3-3h6"/>
+        </svg>
+    </div>
+    <div class="space-y-1.5">
+        <p class="sb-tag text-stone">TRẠNG THÁI · CHƯA CÓ GIÁO TRÌNH</p>
+        <p class="font-serif text-xl sm:text-2xl font-bold text-espresso">{{ title }}</p>
+        <p class="text-xs sm:text-[13px] text-stone max-w-md mx-auto leading-relaxed">{{ desc }}</p>
+    </div>
+    {% if cta_href %}
+    <div class="pt-1">
+        <a href="{{ cta_href }}" class="btn-primary px-5 py-2.5 rounded-full text-xs">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+            <span>{{ cta_label }}</span>
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro ai_loading_state(wrap_id="ai-loading-wrap", s1_id="ai-step-1", s2_id="ai-step-2", s3_id="ai-step-3", bar_id="ai-progress-bar", text_id="ai-step-text", label_1="01. ĐỌC TRANG", label_2="02. PHÂN TÍCH AI", label_3="03. KIỂM DUYỆT") %}
+<div id="{{ wrap_id }}" class="hidden p-4 sm:p-5 rounded-2xl bg-sand/80 border border-cobalt/35 space-y-3">
+    <div class="flex items-center justify-between gap-2">
+        <span class="sb-tag text-cobalt flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-cobalt animate-pulse"></span>
+            AI PIPELINE · ĐANG XỬ LÝ
+        </span>
+        <span class="font-mono text-[10px] text-stone">3-STAGE SYNC</span>
+    </div>
+    <div class="grid grid-cols-3 gap-2 font-mono text-[10px]">
+        <div id="{{ s1_id }}" class="px-2.5 py-1.5 rounded-xl bg-cobalt/12 border border-cobalt/45 text-cobalt font-bold truncate">{{ label_1 }}</div>
+        <div id="{{ s2_id }}" class="px-2.5 py-1.5 rounded-xl bg-ceramic border border-espresso/10 text-stone truncate">{{ label_2 }}</div>
+        <div id="{{ s3_id }}" class="px-2.5 py-1.5 rounded-xl bg-ceramic border border-espresso/10 text-stone truncate">{{ label_3 }}</div>
+    </div>
+    <div class="h-1.5 rounded-full bg-espresso/10 overflow-hidden">
+        <div id="{{ bar_id }}" class="h-full bg-cobalt rounded-full w-1/4 transition-all duration-500 ease-tactile"></div>
+    </div>
+    <p id="{{ text_id }}" class="font-mono text-[11px] text-espresso">Bước 1/3: Đang kiểm tra định dạng &amp; trích xuất văn bản...</p>
+</div>
+{% endmacro %}
+
+{% macro ai_partial_notice(analyzed_pages, total_pages) %}
+<div class="p-4 rounded-2xl bg-sand/75 border border-terracotta/35 border-l-4 border-l-terracotta flex items-start gap-3 text-xs">
+    <svg class="w-4 h-4 text-terracotta shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+    </svg>
+    <div class="space-y-1 min-w-0">
+        <p class="sb-tag text-gold">PHÂN TÍCH TRỌNG TÂM · {{ analyzed_pages }}/{{ total_pages }} TRANG</p>
+        <p class="text-espresso/90 leading-relaxed">
+            Tài liệu gốc dài <strong class="font-mono text-espresso">{{ total_pages }}</strong> trang — AI đã phân tích <strong class="font-mono text-terracotta">{{ analyzed_pages }}</strong> trang trọng tâm đầu tiên để tối ưu tốc độ. Bạn có thể nhập chủ đề cụ thể ở mục <strong>Tái tạo AI</strong> để đào sâu các phần còn lại.
+        </p>
+    </div>
+</div>
+{% endmacro %}
+
+{% macro ai_error_box(box_id="ai-error-box", title_id="ai-error-title", msg_id="ai-error-msg", retry_onclick="") %}
+<div id="{{ box_id }}" class="hidden p-4 rounded-2xl bg-ceramic border border-coral/45 border-l-4 border-l-coral shadow-ceramic space-y-2.5 text-xs">
+    <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-2.5 min-w-0">
+            <svg class="w-4 h-4 text-coral shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01"/>
+            </svg>
+            <div class="space-y-1 min-w-0">
+                <p id="{{ title_id }}" class="sb-tag text-coral">CẢNH BÁO · XỬ LÝ CHƯA THÀNH CÔNG</p>
+                <p id="{{ msg_id }}" class="text-espresso font-medium leading-relaxed"></p>
+            </div>
+        </div>
+        {% if retry_onclick %}
+        <button type="button" onclick="{{ retry_onclick }}"
+                class="btn-ceramic px-3.5 py-1.5 rounded-full text-[11px] font-semibold shrink-0">
+            Thử lại
+        </button>
+        {% endif %}
+    </div>
+    <ul class="pl-6 list-disc text-[11px] text-stone space-y-0.5">
+        <li>Đảm bảo file nhỏ hơn 15MB và không phải PDF dạng ảnh scan (không có lớp chữ).</li>
+        <li>Kiểm tra kết nối máy chủ cục bộ hoặc cấu hình <code class="font-mono text-espresso">.env</code> trong mục Cài đặt.</li>
+    </ul>
+</div>
+{% endmacro %}
+
+{% macro ai_draft_badge(ai_source="AI Engine", confidence_band="high", source_page=0, source_excerpt="", regen_onclick="") %}
+{% set conf_key = (confidence_band or 'medium')|lower %}
+{% if conf_key == 'high' %}
+    {% set conf_label = 'ĐỘ TIN CẬY CAO' %}
+    {% set conf_cls = 'bg-mint/12 text-mint border-mint/35' %}
+{% elif conf_key == 'low' %}
+    {% set conf_label = 'AI DRAFT · CẦN KIỂM CHỨNG' %}
+    {% set conf_cls = 'bg-coral/12 text-coral border-coral/35' %}
+{% else %}
+    {% set conf_label = 'AI DRAFT · TRUNG BÌNH' %}
+    {% set conf_cls = 'bg-terracotta/12 text-gold border-terracotta/35' %}
+{% endif %}
+<div class="p-4 rounded-2xl bg-sand/70 border border-espresso/[0.08] space-y-2.5 text-xs">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2.5 py-0.5 rounded-full sb-tag bg-ceramic border border-espresso/10 text-espresso">
+                NGUỒN: {{ ai_source or 'AI Nội Bộ (Offline RAG)' }}
+            </span>
+            <span class="px-2.5 py-0.5 rounded-full sb-tag border {{ conf_cls }}">
+                {{ conf_label }}
+            </span>
+            {% if source_page and source_page > 0 %}
+            <span class="px-2.5 py-0.5 rounded-full sb-tag bg-espresso text-[#FFFDF9]">
+                [Trang {{ source_page }}]
+            </span>
+            {% endif %}
+        </div>
+        {% if regen_onclick %}
+        <button type="button" onclick="{{ regen_onclick }}"
+                class="btn-ceramic px-3 py-1 rounded-full text-[11px] font-semibold">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span>Tạo lại nhanh</span>
+        </button>
+        {% endif %}
+    </div>
+    {% if source_excerpt %}
+    <p class="text-[11px] text-stone border-l-2 border-terracotta/45 pl-3 leading-relaxed break-words">
+        Trích nguồn: {{ source_excerpt }}
+    </p>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro realm_switcher(realms, active_id, base_path="/quiz", param_name="realm_id") %}
+{% if realms and realms|length > 0 %}
+<div class="flex flex-wrap items-center gap-1.5 text-xs">
+    {% for r in realms %}
+    <a href="{{ base_path }}?{{ param_name }}={{ r.id }}"
+       class="px-3 py-1 rounded-full border transition-colors {% if r.id == active_id %}bg-espresso text-[#FFFDF9] border-espresso font-semibold shadow-ceramic{% else %}bg-ceramic border-espresso/10 text-stone hover:text-espresso hover:border-espresso/25{% endif %}">
+        {{ r.name }}
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+{% endmacro %}

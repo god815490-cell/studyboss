@@ -1,66 +1,110 @@
 {% extends "base.html" %}
+{% from "components/ai_states.html" import ai_error_box %}
 {% block content %}
-<div class="max-w-6xl w-full mx-auto px-8 py-7 space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-            <p class="text-xs text-slate-400">Hoàn thành nhiệm vụ để nhận Xu (🪙) &amp; XP (Cập nhật tức thì không reload trang)</p>
-            <h1 class="font-serif text-3xl font-bold text-white">Bảng nhiệm vụ</h1>
+<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-4 sm:py-6 space-y-7">
+    <!-- Top Sunlit Ceramic Header -->
+    <section class="ceramic-card rounded-3xl p-6 sm:p-7 flex flex-wrap items-start justify-between gap-4">
+        <div class="space-y-1.5">
+            <p class="sb-tag text-terracotta flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-mint"></span>
+                <span>NHIỆM VỤ HÀNG NGÀY · CHẤM ĐIỂM SERVER</span>
+            </p>
+            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-espresso tracking-tight">Bảng nhiệm vụ &amp; Cày Xu</h1>
         </div>
-        <div class="flex items-center gap-3 text-xs">
-            <button onclick="openGoldMineModal()" class="rpg-btn-gold px-4 py-2 rounded-xl">⛏️ Đào Vàng Nhanh (+60 🪙)</button>
-            <button onclick="resetDailyQuests()" class="rpg-btn-outline px-4 py-2 rounded-xl font-bold">🔄 Làm mới nhiệm vụ ngày</button>
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <button type="button" onclick="openGoldMineModal()" class="btn-primary px-5 py-2.5 rounded-full text-xs">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path stroke-linecap="round" d="M12 8v8m-2-5.2c0-.9.9-1.3 2-1.3s2 .4 2 1.3-.9 1.3-2 1.3-2 .4-2 1.3.9 1.3 2 1.3 2-.4 2-1.3"/></svg>
+                <span>Đào Vàng Nhanh (+60 XU)</span>
+            </button>
+            <button type="button" onclick="resetDailyQuests()" class="btn-ceramic px-4 py-2.5 rounded-full text-xs font-semibold">
+                ↻ Làm mới nhiệm vụ ngày
+            </button>
         </div>
-    </div>
+    </section>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-7 rpg-card rounded-2xl p-6 space-y-3.5">
-            <div id="quests-list" class="space-y-3.5"></div>
+    <!-- Asymmetric 7 / 5 Bento Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        <!-- Left (7/12): Active Quests List + Weekly Chest -->
+        <section class="lg:col-span-7 ceramic-card rounded-3xl p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3.5">
+                <span class="sb-tag text-espresso">NHIỆM VỤ ĐANG MỞ</span>
+                <span class="sb-tag text-stone">IDEMPOTENT CLAIM</span>
+            </div>
 
-            <div class="p-4 rounded-xl bg-card border border-gold/50 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <span class="text-2xl">🎁</span>
+            {{ ai_error_box(box_id="quest-error-box", title_id="quest-error-title", msg_id="quest-error-msg", retry_onclick="") }}
+
+            <div id="quests-list" class="space-y-3"></div>
+
+            <div class="glass-panel p-5 rounded-2xl border-l-4 border-l-terracotta flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p class="sb-tag text-terracotta">RƯƠNG TỔNG KẾT TUẦN</p>
+                    <p class="font-bold text-sm text-espresso mt-0.5">Rương vàng tổng kết tuần (+300 XU · +200 XP)</p>
+                    <p class="text-xs text-stone">Hoàn thành mục tiêu tuần để mở khóa phần thưởng lớn.</p>
+                </div>
+                <a href="/weekly-summary" class="btn-primary px-5 py-2.5 rounded-full text-xs shrink-0">Mở rương →</a>
+            </div>
+        </section>
+
+        <!-- Right (5/12): Espresso Weekly Boss Event + 7-Day Streak Matrix -->
+        <aside class="lg:col-span-5 space-y-6">
+            <div class="boss-stage-espresso rounded-3xl overflow-hidden">
+                <div class="px-5 py-3 bg-white/[0.04] border-b border-white/10 flex items-center justify-between">
+                    <span class="sb-tag text-coral">SỰ KIỆN TUẦN {{ data.calendar_meta.week_number }}</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#F0C28A]/15 text-[#F0C28A] sb-tag">X2 XP</span>
+                </div>
+                <div class="p-6 space-y-4">
                     <div>
-                        <p class="font-bold text-sm text-gold">Rương vàng nhiệm vụ</p>
-                        <p class="text-xs text-slate-300">Thưởng thêm +300 🪙 khi mở Rương Tuần</p>
+                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[#FAF6F0]">{{ data.boss.name or 'Boss Học Phần' }}</h2>
+                        <p class="text-xs text-[#FAF6F0]/70 mt-1 break-words">Điểm yếu: <span class="text-[#F0C28A]">{{ data.boss.weakness or 'Kiến thức trọng tâm giáo trình' }}</span></p>
                     </div>
+                    <div class="grid grid-cols-3 gap-2.5 text-center font-mono text-xs font-bold">
+                        <span id="wk-cd-days" class="py-2.5 rounded-2xl bg-white/[0.06] border border-white/10 text-[#FAF6F0]">-- ngày</span>
+                        <span id="wk-cd-hours" class="py-2.5 rounded-2xl bg-white/[0.06] border border-white/10 text-[#FAF6F0]">-- giờ</span>
+                        <span id="wk-cd-mins" class="py-2.5 rounded-2xl bg-white/[0.06] border border-white/10 text-[#F0C28A]">-- phút</span>
+                    </div>
+                    <a href="/boss-phase2?boss_id={{ data.boss.id }}" class="ceramic-pressable block w-full py-2.5 rounded-full bg-coral text-[#FFFDF9] hover:bg-terracotta text-xs font-bold text-center">Vào trận Pha 2 →</a>
                 </div>
-                <a href="/weekly-summary" class="rpg-btn-gold px-4 py-2 rounded-xl text-xs">Mở rương →</a>
-            </div>
-        </div>
-
-        <div class="lg:col-span-5 space-y-6">
-            <div class="rounded-2xl p-6 bg-gradient-to-br from-[#4c1328] to-[#1c1433] border border-hp/40 shadow-hp-glow space-y-4">
-                <p class="text-xs font-bold uppercase tracking-wider text-rose-300">SỰ KIỆN TUẦN</p>
-                <h2 class="font-serif text-3xl font-bold text-white">Rồng Đạo Hàm <span class="text-gold">x2 XP</span></h2>
-                <p class="text-xs text-slate-300">Điểm yếu: quy tắc chuỗi $[f(g(x))]' = f'(g(x))\cdot g'(x)$</p>
-                <div class="flex gap-2 text-xs font-bold">
-                    <span class="px-3 py-1.5 rounded-lg bg-night/80">2 ngày</span>
-                    <span class="px-3 py-1.5 rounded-lg bg-night/80">14 giờ</span>
-                    <span class="px-3 py-1.5 rounded-lg bg-night/80">05 phút</span>
-                </div>
-                <a href="/boss-phase2" class="inline-block rpg-btn-gold px-6 py-2.5 rounded-xl text-xs">Vào trận</a>
             </div>
 
-            <div class="rpg-card rounded-2xl p-6 space-y-4">
-                <div class="flex items-center justify-between">
-                    <h3 class="font-serif text-xl font-bold text-white">🔥 Chuỗi {{ data.user.streak }} ngày</h3>
-                    <span class="text-xs text-sky-300">❄️ {{ data.user.freeze_count }} đóng băng</span>
+            <div class="ceramic-card rounded-3xl p-6 space-y-4">
+                <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3.5">
+                    <div>
+                        <p class="sb-tag text-stone">MA TRẬN KỶ LUẬT</p>
+                        <h3 class="font-serif text-xl font-bold text-espresso mt-0.5">Chuỗi <span id="quest-streak-val" class="text-mint font-mono">{{ data.user.streak }}</span> ngày</h3>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-cobalt/10 border border-cobalt/30 font-mono text-xs font-bold text-cobalt">{{ data.user.freeze_count }} FREEZE</span>
                 </div>
-                <div class="grid grid-cols-7 gap-2 text-center text-xs">
-                    <div><div class="h-9 rounded-lg bg-amber-500 text-night font-bold flex items-center justify-center mb-1">✓</div><span class="text-[10px] text-slate-400">T2</span></div>
-                    <div><div class="h-9 rounded-lg bg-amber-500 text-night font-bold flex items-center justify-center mb-1">✓</div><span class="text-[10px] text-slate-400">T3</span></div>
-                    <div><div class="h-9 rounded-lg bg-ice/30 border border-ice text-sky-200 flex items-center justify-center mb-1">❄️</div><span class="text-[10px] text-slate-400">T4</span></div>
-                    <div><div class="h-9 rounded-lg bg-amber-500 text-night font-bold flex items-center justify-center mb-1">✓</div><span class="text-[10px] text-slate-400">T5</span></div>
-                    <div><div class="h-9 rounded-lg border border-dashed border-gold text-gold font-bold flex items-center justify-center mb-1">!</div><span class="text-[10px] text-gold">Hôm nay</span></div>
-                    <div><div class="h-9 rounded-lg bg-white/5 flex items-center justify-center mb-1">·</div><span class="text-[10px] text-slate-500">T7</span></div>
-                    <div><div class="h-9 rounded-lg bg-white/5 flex items-center justify-center mb-1">·</div><span class="text-[10px] text-slate-500">CN</span></div>
+
+                {% set ns = namespace(before_today=true) %}
+                <div id="streak-week-grid" class="grid grid-cols-7 gap-1.5 text-center text-xs">
+                    {% for bar in data.stats_summary.daily_xp_bars %}
+                    {% if bar.is_today %}{% set ns.before_today = false %}{% endif %}
+                    {% set day_iso = data.schedule[loop.index0].iso_date if data.schedule and loop.index0 < (data.schedule|length) else '' %}
+                    {% set is_frozen = (not bar.is_today) and ns.before_today and (bar.xp == 0) and data.user.last_freeze_date and (day_iso == data.user.last_freeze_date) %}
+                    <div title="{{ bar.label }}: +{{ bar.xp }} XP">
+                        {% if bar.xp > 0 %}
+                        <div {% if bar.is_today %}id="streak-today-cell"{% endif %} class="h-9 rounded-xl bg-mint text-[#FFFDF9] font-mono font-bold flex items-center justify-center mb-1 shadow-ceramic">✓</div>
+                        {% elif bar.is_today %}
+                        <div id="streak-today-cell" class="h-9 rounded-xl bg-sand border-2 border-dashed border-terracotta text-terracotta font-mono font-bold flex items-center justify-center mb-1">!</div>
+                        {% elif is_frozen %}
+                        <div class="h-9 rounded-xl bg-cobalt/12 border border-cobalt/40 text-cobalt font-mono text-[10px] font-bold flex items-center justify-center mb-1">ICE</div>
+                        {% elif ns.before_today %}
+                        <div class="h-9 rounded-xl bg-sand/70 border border-espresso/10 text-stone flex items-center justify-center mb-1">–</div>
+                        {% else %}
+                        <div class="h-9 rounded-xl bg-sand/40 border border-espresso/[0.06] text-stone/50 flex items-center justify-center mb-1">·</div>
+                        {% endif %}
+                        <span class="block font-mono text-[10px] {% if bar.is_today %}text-terracotta font-bold{% elif bar.xp > 0 %}text-espresso{% else %}text-stone{% endif %}">{{ bar.label }}</span>
+                        <span {% if bar.is_today %}id="streak-today-xp"{% endif %} class="block text-[9px] font-mono {% if bar.xp > 0 %}text-mint font-bold{% else %}text-stone/60{% endif %}">{{ ('+' ~ bar.xp) if bar.xp > 0 else '0' }}</span>
+                    </div>
+                    {% endfor %}
                 </div>
-                <div class="p-3 rounded-xl bg-card flex items-center justify-between text-xs">
-                    <span class="text-slate-300">Mục tiêu: {{ data.user.daily_minutes }} phút/ngày ({{ data.user.reminder_time }})</span>
-                    <a href="/flashcard" class="text-gold font-bold hover:underline">Học nhanh →</a>
+
+                <div class="p-3.5 rounded-2xl bg-sand/65 border border-espresso/[0.08] flex items-center justify-between text-xs">
+                    <span class="text-stone">Định mức: <strong class="font-mono text-espresso">{{ data.user.daily_minutes }}m/ngày</strong> ({{ data.user.reminder_time }})</span>
+                    <a href="/flashcard" class="sb-tag text-terracotta hover:text-espresso transition-colors">HỌC NHANH →</a>
                 </div>
             </div>
-        </div>
+        </aside>
     </div>
 </div>
 
@@ -69,27 +113,28 @@ let QUESTS_DATA = {{ data.quests | tojson }};
 
 function renderQuestsDOM() {
     const listEl = document.getElementById('quests-list');
+    if (!listEl) return;
     listEl.textContent = '';
 
     QUESTS_DATA.forEach((q, idx) => {
         const card = document.createElement('div');
-        card.className = `p-4 rounded-xl bg-night/60 border ${(q.done && !q.claimed) ? 'border-gold shadow-gold-glow' : 'border-white/10'} flex items-center gap-4 transition-all`;
+        card.className = `p-4 rounded-2xl ${(q.done && !q.claimed) ? 'bg-ceramic-elevated border-2 border-terracotta shadow-ceramic-hover' : 'bg-sand/60 border border-espresso/10'} flex items-center gap-3.5 transition-colors`;
 
         const badge = document.createElement('span');
-        badge.className = `w-9 h-9 rounded-full ${q.done ? 'bg-correct text-night' : 'bg-white/10 text-white'} font-bold flex items-center justify-center shrink-0`;
-        badge.textContent = q.done ? '✓' : String(idx + 1);
+        badge.className = `w-10 h-10 rounded-2xl font-mono text-xs ${q.done ? 'bg-mint text-[#FFFDF9]' : 'bg-ceramic border border-espresso/12 text-espresso'} font-bold flex items-center justify-center shrink-0 shadow-ceramic`;
+        badge.textContent = q.done ? '✓' : String(idx + 1).padStart(2, '0');
 
         const mid = document.createElement('div');
-        mid.className = 'flex-1';
+        mid.className = 'flex-1 min-w-0';
 
         const pTitle = document.createElement('p');
-        pTitle.className = 'font-bold text-sm text-white';
-        pTitle.textContent = `${q.title} (${q.progress}/${q.target})`;
+        pTitle.className = 'font-bold text-sm text-espresso truncate';
+        pTitle.textContent = `${q.title} [${q.progress}/${q.target}]`;
 
         const barWrap = document.createElement('div');
-        barWrap.className = 'h-2 bg-dungeon rounded-full mt-2 overflow-hidden';
+        barWrap.className = 'h-1.5 rounded-full bg-espresso/10 mt-2 overflow-hidden';
         const barFill = document.createElement('div');
-        barFill.className = `h-full ${q.done ? 'bg-correct' : 'bg-gold'} transition-all duration-300`;
+        barFill.className = `h-full rounded-full ${q.done ? 'bg-mint' : 'bg-cobalt'} transition-all duration-300 ease-tactile`;
         const pct = Math.min(100, Math.round((q.progress / Math.max(1, q.target)) * 100));
         barFill.style.width = `${pct}%`;
         barWrap.appendChild(barFill);
@@ -102,19 +147,20 @@ function renderQuestsDOM() {
 
         if (q.done && !q.claimed) {
             const btn = document.createElement('button');
-            btn.className = 'rpg-btn-gold px-4 py-2 rounded-xl text-xs shrink-0';
-            btn.textContent = `Nhận +${q.reward} ${q.reward_type === 'gold' ? '🪙' : 'XP'}`;
+            btn.type = 'button';
+            btn.className = 'btn-primary px-4 py-2 rounded-full text-xs shrink-0';
+            btn.textContent = `Nhận +${q.reward} ${q.reward_type === 'gold' ? 'XU' : 'XP'}`;
             btn.onclick = () => claimQuestNow(q.id);
             card.appendChild(btn);
         } else if (!q.done) {
             const progSpan = document.createElement('span');
-            progSpan.className = 'px-3 py-1.5 rounded-full bg-card border border-white/10 text-slate-300 font-bold text-xs shrink-0';
-            progSpan.textContent = `Chưa xong (${q.progress}/${q.target})`;
+            progSpan.className = 'px-3 py-1 rounded-full bg-ceramic border border-espresso/10 font-mono text-stone font-bold text-[11px] shrink-0';
+            progSpan.textContent = `${q.progress}/${q.target}`;
             card.appendChild(progSpan);
         } else {
             const doneSpan = document.createElement('span');
-            doneSpan.className = 'px-3 py-1.5 rounded-full bg-white/5 text-slate-400 font-bold text-xs shrink-0';
-            doneSpan.textContent = '✓ Đã nhận';
+            doneSpan.className = 'px-3 py-1 rounded-full bg-mint/12 border border-mint/30 sb-tag text-mint shrink-0';
+            doneSpan.textContent = '✓ ĐÃ NHẬN';
             card.appendChild(doneSpan);
         }
 
@@ -122,28 +168,102 @@ function renderQuestsDOM() {
     });
 }
 
+let questBusy = false;
+
+function updateWeeklyEventCountdown() {
+    const now = new Date();
+    const day = now.getDay();
+    const daysToSun = (7 - day) % 7;
+    const endOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysToSun, 23, 59, 59);
+    const diffMs = Math.max(0, endOfWeek - now);
+    const totalMins = Math.floor(diffMs / 60000);
+    const d = Math.floor(totalMins / (24 * 60));
+    const h = Math.floor((totalMins % (24 * 60)) / 60);
+    const m = totalMins % 60;
+    const dEl = document.getElementById('wk-cd-days');
+    const hEl = document.getElementById('wk-cd-hours');
+    const mEl = document.getElementById('wk-cd-mins');
+    if (dEl) dEl.textContent = `${d} ngày`;
+    if (hEl) hEl.textContent = `${String(h).padStart(2, '0')} giờ`;
+    if (mEl) mEl.textContent = `${String(m).padStart(2, '0')} phút`;
+}
+updateWeeklyEventCountdown();
+setInterval(updateWeeklyEventCountdown, 30000);
+
 async function claimQuestNow(id) {
-    const res = await fetch('/api/quests/claim', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({id})
-    });
-    const json = await res.json();
-    showToast(json.message);
-    if (json.ok) {
+    if (questBusy) return;
+    questBusy = true;
+    const targetQuest = QUESTS_DATA.find(q => q.id === id);
+    const errBox = document.getElementById('quest-error-box');
+    const errMsg = document.getElementById('quest-error-msg');
+    if (errBox) errBox.classList.add('hidden');
+
+    try {
+        const r = await safeApiFetch('/api/quests/claim', {
+            method: 'POST',
+            json: {id}
+        });
+        questBusy = false;
+
+        if (!r.ok || !r.data) {
+            const msg = r.error || 'Không thể nhận thưởng nhiệm vụ lúc này!';
+            if (errMsg) errMsg.textContent = msg;
+            if (errBox) errBox.classList.remove('hidden');
+            showToast(msg, 'error');
+            return;
+        }
+
+        const json = r.data;
+        showToast(json.message || 'Đã nhận thưởng!', 'success');
         if (json.quests) QUESTS_DATA = json.quests;
         renderQuestsDOM();
         updateGlobalUserStats(json.user);
+        if (json.user && typeof json.user.streak === 'number') {
+            const stEl = document.getElementById('quest-streak-val');
+            if (stEl) stEl.textContent = json.user.streak;
+        }
+        if (targetQuest && targetQuest.reward_type === 'xp') {
+            const todayCell = document.getElementById('streak-today-cell');
+            if (todayCell) {
+                todayCell.className = 'h-9 rounded-xl bg-mint text-[#FFFDF9] font-mono font-bold flex items-center justify-center mb-1 shadow-ceramic';
+                todayCell.textContent = '✓';
+            }
+            const todayXp = document.getElementById('streak-today-xp');
+            if (todayXp) {
+                const cur = parseInt(String(todayXp.textContent || '0').replace(/[^\d]/g, ''), 10) || 0;
+                const nextXp = cur + (targetQuest.reward || 0);
+                todayXp.textContent = `+${nextXp}`;
+                todayXp.className = 'block text-[9px] font-mono text-mint font-bold';
+            }
+        }
+    } catch (err) {
+        questBusy = false;
+        showToast('Lỗi kết nối khi nhận thưởng nhiệm vụ!', 'error');
     }
 }
 
 async function resetDailyQuests() {
-    const res = await fetch('/api/quests/reset', {method: 'POST'});
-    const json = await res.json();
-    showToast(json.message);
-    if (json.ok && json.quests) {
-        QUESTS_DATA = json.quests;
-        renderQuestsDOM();
+    if (questBusy) return;
+    questBusy = true;
+
+    try {
+        const r = await safeApiFetch('/api/quests/reset', {method: 'POST'});
+        questBusy = false;
+
+        if (!r.ok || !r.data) {
+            showToast(r.error || 'Không thể làm mới nhiệm vụ lúc này!', 'error');
+            return;
+        }
+
+        const json = r.data;
+        showToast(json.message || 'Đã làm mới nhiệm vụ ngày!', 'success');
+        if (json.quests) {
+            QUESTS_DATA = json.quests;
+            renderQuestsDOM();
+        }
+    } catch (err) {
+        questBusy = false;
+        showToast('Lỗi kết nối khi làm mới nhiệm vụ!', 'error');
     }
 }
 

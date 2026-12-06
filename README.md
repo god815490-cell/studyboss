@@ -37,3 +37,8 @@ python setup_offline.py
 # Sau đó build CSS tĩnh bằng Tailwind Standalone CLI v3:
 .\tailwindcss.exe -c tailwind.config.js -i input.css -o static/css/tailwind.min.css --minify
 ```
+
+## C?u h�nh AI (.env)
+
+Copy `.env.example` th�nh `.env` r?i di?n key (`AI_PROVIDER` = auto | gemini | openai_compatible | ollama). Ki?m tra nhanh: `python check_ai_connection.py`. Khi ch?y `python main.py` terminal in `[AI] Active Provider: ... | Model: ...`.
+

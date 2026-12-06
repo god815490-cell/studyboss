@@ -4,15 +4,20 @@ Chạy trực tiếp sau khi cài requirements.txt:
     python test_smoke.py
 Yêu cầu: pip install httpx (nếu chưa có) để chạy FastAPI TestClient.
 """
+import gc
 import io
 import os
 import sys
+import tempfile
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
-# Đảm bảo test chạy trên cấu hình mặc định an toàn (DEV_MODE=0)
+# Đảm bảo test chạy trên cấu hình mặc định an toàn (DEV_MODE=0) và DB tạm cô lập
 os.environ["DEV_MODE"] = "0"
-os.environ.pop("GEMINI_API_KEY", None)
+import conftest  # noqa: F401  (vô hiệu hóa mọi biến AI từ .env -> test chạy 100% offline)
+_smoke_tmp_dir = tempfile.TemporaryDirectory()
+os.environ.setdefault("STUDYBOSS_DB_PATH", str(Path(_smoke_tmp_dir.name) / "smoke_test.db"))
 
 try:
     from fastapi.testclient import TestClient
@@ -139,6 +144,17 @@ def run_all_tests():
         r_up = guest_client.post("/api/upload-pdf", files={"file": ("ML_Notes.txt", en_text.encode("utf-8"), "text/plain")})
         assert r_up.status_code == 200 and r_up.json()["quiz_count"] == 5
         new_realm_id = r_up.json()["realm"]["id"]
+        uploaded_nodes = r_up.json()["realm"]["nodes"]
+        uploaded_boss_ids = [n["boss_id"] for n in uploaded_nodes]
+        st_after_upload = database.get_full_state("guest")
+        assert len(uploaded_nodes) == 4 and len(set(uploaded_boss_ids)) == 4
+        assert all(
+            bid.startswith("boss_")
+            and bid not in {"slime", "dragon", "hydra", "golem", "titan"}
+            and bid in st_after_upload["bosses"]
+            and st_after_upload["bosses"][bid]["realm_id"] == new_realm_id
+            for bid in uploaded_boss_ids
+        )
         first_q_id = r_up.json()["realm"]["quiz_bank"][0]["id"]
         # Kiểm tra chấm điểm KHÔNG gửi realm_id vẫn tra đúng câu của ML_Notes.txt!
         r_ans_wrong = guest_client.post("/api/quiz/answer", json={"question_id": first_q_id, "selected_index": 0})
@@ -201,6 +217,8 @@ def run_all_tests():
         # 15. Xóa giáo trình mới tạo & xác nhận không ảnh hưởng dữ liệu Admin
         r_del = guest_client.post("/api/realm/delete", json={"realm_id": new_realm_id})
         assert r_del.status_code == 200
+        bosses_after_del = database.get_full_state("guest")["bosses"]
+        assert all(bid not in bosses_after_del for bid in uploaded_boss_ids)
         ok("Xóa giáo trình sạch sẽ (ON DELETE CASCADE) & tách biệt tài khoản")
 
         # 16. Chống farm vàng vô hạn ở Lịch học (toggle bật/tắt chỉ thưởng 1 lần)
@@ -244,4 +262,10 @@ def run_all_tests():
 
 
 if __name__ == "__main__":
-    run_all_tests()
+    try:
+        run_all_tests()
+    finally:
+        if getattr(database.default_repo, "_mem_conn", None) is not None:
+            database.default_repo._mem_conn.close()
+        gc.collect()
+        _smoke_tmp_dir.cleanup()

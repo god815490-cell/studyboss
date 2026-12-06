@@ -1,26 +1,26 @@
-"""Service điều phối nghiệp vụ học tập, phân tích tài liệu AI và Gia sư Gauss."""
+"""Service điều phối nghiệp vụ học tập: Upload tài liệu, Tái tạo Realm, Xóa Realm (0 raw SQL)."""
 
-import datetime
-import json
-import re
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
-from core.interfaces import AIGateway, DocumentExtractor
-from repositories.sqlite_repo import SqliteDataRepository
+from core.interfaces import DocumentExtractor, LLMProvider, StudyRepository
+from gateways.rag_retriever import chunk_document_by_pages
+from services.tutor_service import TutorService
 
 
 class StudyService:
-    """Orchestrator cho Upload tài liệu, Tái tạo Realm, Xóa Realm và Gia sư Gauss."""
+    """Orchestrator cho Upload, Regenerate, Delete Realm (delegates Gauss sang TutorService)."""
 
     def __init__(
         self,
-        repo: SqliteDataRepository,
+        repo: StudyRepository,
         extractor: DocumentExtractor,
-        ai_gateway: AIGateway,
+        ai_gateway: LLMProvider,
+        tutor_service: Optional[TutorService] = None,
     ):
         self.repo = repo
         self.extractor = extractor
         self.ai_gateway = ai_gateway
+        self.tutor_service = tutor_service or TutorService(repo=repo, ai_gateway=ai_gateway)
 
     def extract_document(self, filename: str, content_bytes: bytes) -> Dict[str, Any]:
         return self.extractor.extract(filename, content_bytes)
@@ -31,81 +31,17 @@ class StudyService:
     def save_uploaded_realm(
         self, acc_id: str, clean_name: str, extract_meta: dict, ai_result: dict
     ) -> dict:
-        now_iso = datetime.datetime.now().isoformat()
-        with self.repo.atomic_transaction() as (conn, cur):
-            base_slug = re.sub(r"[^a-z0-9]+", "-", clean_name.lower()).strip("-") or "realm"
-            realm_id = base_slug
-            idx_s = 1
-            while cur.execute("SELECT 1 FROM realms WHERE account_id = ? AND id = ?", (acc_id, realm_id)).fetchone():
-                idx_s += 1
-                realm_id = f"{base_slug}-{idx_s}"
-
-            boss_info = ai_result["boss"]
-            custom_boss_id = f"boss_{realm_id[:14].replace('-', '_')}"
-
-            cur.execute("""
-            INSERT INTO realms
-            (account_id, id, name, symbol, pages, analyzed_pages, was_truncated, summary, ai_source, ai_warning, raw_excerpt, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, (
-                acc_id, realm_id, clean_name, ai_result["symbol"],
-                extract_meta["total_pages"], extract_meta["analyzed_pages"],
-                1 if extract_meta["was_truncated"] else 0,
-                ai_result["summary"], ai_result["ai_source"], ai_result.get("ai_warning", ""),
-                extract_meta["full_text"][:2000], now_iso,
-            ))
-
-            cur.execute("""
-            INSERT OR REPLACE INTO boss_progress
-            (account_id, boss_id, name, chapter_label, realm_id, hp, max_hp, weakness, quote, svg_type, accent_color, reward_xp, reward_gold, defeated, phase2_matched_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '#f5c542', ?, ?, 0, '[]')
-            """, (
-                acc_id, custom_boss_id, boss_info["name"],
-                f"Boss Học Phần · {clean_name[:22]}", realm_id,
-                boss_info["hp"], boss_info["max_hp"], boss_info["weakness"],
-                boss_info["quote"], boss_info["svg_type"],
-                boss_info["reward_xp"], boss_info["reward_gold"],
-            ))
-
-            for i, n in enumerate(ai_result["nodes"]):
-                b_id = custom_boss_id if i == 0 else n["boss_id"]
-                b_name = boss_info["name"] if i == 0 else n["boss_name"]
-                cur.execute("""
-                INSERT INTO realm_nodes
-                (account_id, realm_id, num, name, area, boss_id, boss_name, status, quiz_count, fc_count, accuracy, quote)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, (
-                    acc_id, realm_id, n["num"], n["name"], n["area"],
-                    b_id, b_name, n["status"], len(ai_result["quiz_bank"]), len(ai_result["flashcards"]), 0, n["quote"],
-                ))
-
-            for q in ai_result["quiz_bank"]:
-                cur.execute("""
-                INSERT INTO questions
-                (account_id, realm_id, q_num, chapter, question, options_json, correct, explanation, solved, wrong_attempts)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0)
-                """, (
-                    acc_id, realm_id, q["id"], q["chapter"], q["question"],
-                    json.dumps(q["options"], ensure_ascii=False), q["correct"], q["explanation"],
-                ))
-
-            for fc in ai_result["flashcards"]:
-                cur.execute("""
-                INSERT INTO flashcards
-                (account_id, realm_id, fc_num, tag, front, prompt, back, next_review_date)
-                VALUES (?, ?, ?, ?, ?, ?, ?, '')
-                """, (acc_id, realm_id, fc["id"], fc["tag"], fc["front"], fc["prompt"], fc["back"]))
-
-            self.repo.reward_account_sql(cur, acc_id, xp_add=120, gold_add=80)
-            self.repo.log_activity(cur, acc_id, "upload", xp_earned=120, gold_earned=80, meta_text=clean_name)
-
-        st = self.repo.get_full_state(acc_id, include_answers=False)
-        return next(r for r in st["realms"] if r["id"] == realm_id)
+        doc_chunks = chunk_document_by_pages(extract_meta.get("full_text") or "")
+        return self.repo.create_realm_bundle(
+            acc_id=acc_id,
+            clean_name=clean_name,
+            extract_meta=extract_meta,
+            ai_result=ai_result,
+            doc_chunks=doc_chunks,
+        )
 
     def regenerate_realm(self, acc_id: str, realm_id: str, custom_topic: str) -> dict:
-        st_prev = self.repo.get_full_state(acc_id, include_answers=False)
-        realms = st_prev.get("realms") or []
-        realm_prev = next((r for r in realms if r["id"] == realm_id), realms[0] if realms else None)
+        realm_prev = self.repo.get_realm_for_regeneration(acc_id, realm_id)
         if not realm_prev or not realm_prev.get("id"):
             raise ValueError("Chưa có giáo trình nào để tái tạo nội dung!")
 
@@ -115,113 +51,160 @@ class StudyService:
             or realm_prev.get("summary")
             or " ".join(n.get("quote", "") for n in realm_prev.get("nodes", []))
         )
-        ai_result = self.ai_gateway.analyze_document(realm_prev["name"], source_text, realm_prev.get("pages", 10))
+        ai_result = self.ai_gateway.analyze_document(
+            realm_prev["name"], source_text, realm_prev.get("pages", 10)
+        )
+        return self.repo.replace_realm_content(
+            acc_id=acc_id,
+            realm_id=realm_prev["id"],
+            realm_name=realm_prev["name"],
+            ai_result=ai_result,
+        )
 
-        with self.repo.atomic_transaction() as (conn, cur):
-            cur.execute(
-                "UPDATE realms SET summary = ?, ai_source = ?, ai_warning = ? WHERE account_id = ? AND id = ?",
-                (ai_result["summary"], ai_result["ai_source"], ai_result.get("ai_warning", ""), acc_id, realm_prev["id"]),
-            )
-            boss_row = cur.execute(
-                "SELECT boss_id FROM boss_progress WHERE account_id = ? AND realm_id = ? ORDER BY boss_id LIMIT 1",
-                (acc_id, realm_prev["id"]),
-            ).fetchone()
-            if not boss_row:
-                raise ValueError("Không tìm thấy Boss của giáo trình cần tái tạo.")
-            custom_boss_id = boss_row["boss_id"]
-            boss_info = ai_result["boss"]
-            cur.execute(
-                """
-                UPDATE boss_progress
-                SET name = ?, chapter_label = ?, hp = ?, max_hp = ?, weakness = ?,
-                    quote = ?, svg_type = ?, reward_xp = ?, reward_gold = ?,
-                    defeated = 0, phase2_matched_json = '[]'
-                WHERE account_id = ? AND boss_id = ? AND realm_id = ?
-                """,
-                (
-                    boss_info["name"], f"Boss Học Phần · {realm_prev['name'][:22]}",
-                    boss_info["hp"], boss_info["max_hp"], boss_info["weakness"],
-                    boss_info["quote"], boss_info["svg_type"],
-                    boss_info["reward_xp"], boss_info["reward_gold"],
-                    acc_id, custom_boss_id, realm_prev["id"],
-                ),
-            )
-            cur.execute("DELETE FROM realm_nodes WHERE account_id = ? AND realm_id = ?", (acc_id, realm_prev["id"]))
-            for i, node in enumerate(ai_result["nodes"]):
-                node_boss_id = custom_boss_id if i == 0 else node["boss_id"]
-                node_boss_name = boss_info["name"] if i == 0 else node["boss_name"]
-                cur.execute(
-                    """
-                    INSERT INTO realm_nodes
-                    (account_id, realm_id, num, name, area, boss_id, boss_name, status,
-                     quiz_count, fc_count, accuracy, quote)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
-                    """,
-                    (
-                        acc_id, realm_prev["id"], node["num"], node["name"], node["area"],
-                        node_boss_id, node_boss_name, node["status"],
-                        len(ai_result["quiz_bank"]), len(ai_result["flashcards"]), node["quote"],
-                    ),
-                )
-            cur.execute("DELETE FROM questions WHERE account_id = ? AND realm_id = ?", (acc_id, realm_prev["id"]))
-            for q in ai_result["quiz_bank"]:
-                cur.execute(
-                    """
-                    INSERT INTO questions (account_id, realm_id, q_num, chapter, question, options_json, correct, explanation, solved, wrong_attempts)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0)
-                    """,
-                    (acc_id, realm_prev["id"], q["id"], q["chapter"], q["question"], json.dumps(q["options"], ensure_ascii=False), q["correct"], q["explanation"]),
-                )
-            cur.execute("DELETE FROM flashcards WHERE account_id = ? AND realm_id = ?", (acc_id, realm_prev["id"]))
-            for fc in ai_result["flashcards"]:
-                cur.execute(
-                    """
-                    INSERT INTO flashcards (account_id, realm_id, fc_num, tag, front, prompt, back, next_review_date)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, '')
-                    """,
-                    (acc_id, realm_prev["id"], fc["id"], fc["tag"], fc["front"], fc["prompt"], fc["back"]),
-                )
+    def ask_gauss(self, acc_id: str, question: str, realm_id: str = "") -> Tuple[dict, dict]:
+        # Đồng bộ động repo & ai_gateway để tương thích monkeypatch trong test
+        self.tutor_service.repo = self.repo
+        self.tutor_service.ai_gateway = self.ai_gateway
+        return self.tutor_service.ask_gauss(acc_id, question, realm_id)
 
-        st_after = self.repo.get_full_state(acc_id, include_answers=False)
-        return next((r for r in st_after["realms"] if r["id"] == realm_prev["id"]), st_after["realms"][0])
+    def solve_new_problem_split(
+        self, question: str, realm_id: str = "", account_id: str = "guest"
+    ) -> Dict[str, Any]:
+        self.tutor_service.repo = self.repo
+        self.tutor_service.ai_gateway = self.ai_gateway
+        return self.tutor_service.solve_new_problem_split(
+            question=question, realm_id=realm_id, account_id=account_id
+        )
 
-    def ask_gauss(self, acc_id: str, question: str, realm_id: str) -> Tuple[dict, dict]:
-        st_read = self.repo.get_full_state(acc_id, include_answers=False)
-        realms = st_read.get("realms") or []
-        realm = next((r for r in realms if r["id"] == realm_id), realms[0] if realms else {"name": "Chưa có giáo trình", "summary": "", "nodes": []})
-        realm_summary = realm.get("summary") or " ".join(n.get("quote", "") for n in realm.get("nodes", []))
-        reply = self.ai_gateway.ask_tutor(question, realm["name"], realm_summary, st_read["user"]["name"])
+    def ask_followup_right_pane(
+        self,
+        followup_question: str,
+        current_context: Optional[Dict[str, Any]],
+        realm_id: str = "",
+        account_id: str = "guest",
+    ) -> Dict[str, Any]:
+        self.tutor_service.repo = self.repo
+        self.tutor_service.ai_gateway = self.ai_gateway
+        return self.tutor_service.ask_followup_right_pane(
+            followup_question=followup_question,
+            current_context=current_context,
+            realm_id=realm_id,
+            account_id=account_id,
+        )
 
-        now_iso = datetime.datetime.now().isoformat()
-        with self.repo.atomic_transaction() as (conn, cur):
-            cur.execute(
-                "INSERT INTO chat_messages (account_id, role, text, formula_json, created_at) VALUES (?, 'user', ?, '[]', ?)",
-                (acc_id, question, now_iso),
+    def verify_solution_independently(
+        self,
+        question: str = "",
+        steps: Optional[List[Dict[str, Any]]] = None,
+        final_answer: str = "",
+        *,
+        conversation_id: Optional[str] = None,
+        account_id: str = "guest",
+    ) -> Optional[Dict[str, Any]]:
+        self.tutor_service.repo = self.repo
+        self.tutor_service.ai_gateway = self.ai_gateway
+        if conversation_id:
+            return self.tutor_service.verify_solution_independently(
+                conversation_id=conversation_id, account_id=account_id
             )
-            cur.execute(
-                "INSERT INTO chat_messages (account_id, role, text, formula_json, created_at) VALUES (?, 'assistant', ?, ?, ?)",
-                (acc_id, reply["text"], json.dumps(reply.get("formula", []), ensure_ascii=False), now_iso),
-            )
-            cur.execute("""
-            DELETE FROM chat_messages
-            WHERE account_id = ? AND id NOT IN (
-                SELECT id FROM chat_messages WHERE account_id = ? ORDER BY id DESC LIMIT 100
-            )
-            """, (acc_id, acc_id))
-            rewardable = bool(reply.get("rewardable", True))
-            if rewardable:
-                self.repo.reward_account_sql(cur, acc_id, xp_add=15, gold_add=10)
-                self.repo.log_activity(cur, acc_id, "gauss", xp_earned=15, gold_earned=10)
+        return self.tutor_service.verify_solution_stateless(
+            question=question, steps=steps or [], final_answer=final_answer
+        )
 
-        reply["rewardable"] = rewardable
-        return reply, self.repo.get_user_summary(acc_id)
+    def handle_smart_turn(
+        self,
+        message: str,
+        account_id: str,
+        conversation_id: Optional[str] = None,
+        topic_id: Optional[str] = None,
+        realm_id: Optional[str] = None,
+        custom_subject_name: Optional[str] = None,
+        force_new_problem: bool = False,
+    ) -> Dict[str, Any]:
+        self.tutor_service.repo = self.repo
+        self.tutor_service.ai_gateway = self.ai_gateway
+        return self.tutor_service.handle_smart_turn(
+            message=message,
+            account_id=account_id,
+            conversation_id=conversation_id,
+            topic_id=topic_id,
+            realm_id=realm_id,
+            custom_subject_name=custom_subject_name,
+            force_new_problem=force_new_problem,
+        )
+
+    def get_gauss_tree(self, account_id: str) -> Dict[str, Any]:
+        self.tutor_service.repo = self.repo
+        return self.tutor_service.get_tree(account_id)
+
+    def list_gauss_topics(self, account_id: str) -> List[Dict[str, Any]]:
+        self.tutor_service.repo = self.repo
+        return self.tutor_service.list_topics(account_id)
+
+    def create_gauss_topic(
+        self,
+        account_id: str,
+        name: str,
+        accent_color: Optional[str] = None,
+        realm_id: Optional[str] = None,
+        custom_subject_name: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        self.tutor_service.repo = self.repo
+        return self.tutor_service.create_topic(
+            account_id,
+            name,
+            accent_color=accent_color,
+            realm_id=realm_id,
+            custom_subject_name=custom_subject_name,
+        )
+
+    def update_gauss_topic(
+        self,
+        account_id: str,
+        topic_id: str,
+        name: Optional[str] = None,
+        accent_color: Optional[str] = None,
+        *,
+        update_subject: bool = False,
+        realm_id: Optional[str] = None,
+        custom_subject_name: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
+        self.tutor_service.repo = self.repo
+        return self.tutor_service.update_topic(
+            account_id,
+            topic_id,
+            name=name,
+            accent_color=accent_color,
+            update_subject=update_subject,
+            realm_id=realm_id,
+            custom_subject_name=custom_subject_name,
+        )
+
+    def delete_gauss_topic(
+        self, account_id: str, topic_id: str, delete_conversations: bool = False
+    ) -> Optional[Dict[str, Any]]:
+        self.tutor_service.repo = self.repo
+        return self.tutor_service.delete_topic(account_id, topic_id, delete_conversations=delete_conversations)
+
+    def get_gauss_conversation(self, account_id: str, conv_id: str) -> Optional[Dict[str, Any]]:
+        self.tutor_service.repo = self.repo
+        return self.tutor_service.get_conversation(account_id, conv_id)
+
+    def update_gauss_conversation(
+        self, account_id: str, conv_id: str, title: Optional[str] = None, topic_id: Optional[str] = None
+    ) -> Optional[Dict[str, Any]]:
+        self.tutor_service.repo = self.repo
+        return self.tutor_service.update_conversation(account_id, conv_id, title=title, topic_id=topic_id)
+
+    def delete_gauss_conversation(self, account_id: str, conv_id: str) -> bool:
+        self.tutor_service.repo = self.repo
+        return self.tutor_service.delete_conversation(account_id, conv_id)
 
     def delete_realm(self, acc_id: str, realm_id: str) -> Tuple[int, dict]:
-        with self.repo.atomic_transaction() as (conn, cur):
-            row = cur.execute("SELECT name FROM realms WHERE account_id = ? AND id = ?", (acc_id, realm_id)).fetchone()
-            if not row:
-                return 404, {"ok": False, "message": "Không tìm thấy giáo trình này!"}
-            cur.execute("DELETE FROM realms WHERE account_id = ? AND id = ?", (acc_id, realm_id))
-            cur.execute("DELETE FROM boss_progress WHERE account_id = ? AND realm_id = ? AND boss_id LIKE 'boss_%'", (acc_id, realm_id))
-            deleted_name = row["name"]
-        return 200, {"ok": True, "message": f"🗑️ Đã xóa giáo trình '{deleted_name}' cùng toàn bộ Quiz/Flashcard liên quan!"}
+        deleted_name = self.repo.delete_realm(acc_id, realm_id)
+        if not deleted_name:
+            return 404, {"ok": False, "message": "Không tìm thấy giáo trình này!"}
+        return 200, {
+            "ok": True,
+            "message": f"🗑️ Đã xóa giáo trình '{deleted_name}' cùng toàn bộ Quiz/Flashcard liên quan!",
+        }

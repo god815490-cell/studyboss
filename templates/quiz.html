@@ -1,84 +1,237 @@
 {% extends "base.html" %}
+{% from "components/ai_states.html" import ai_empty_state, ai_error_box, realm_switcher %}
 {% block content %}
-<div class="max-w-4xl w-full mx-auto px-6 py-7 space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-white/10">
-        <div class="flex items-center gap-3">
-            <a href="/realm?id={{ active_realm.id }}" class="px-3.5 py-1.5 rounded-xl bg-dungeon border border-white/10 text-xs text-slate-300 hover:text-white">✕ Thoát</a>
-            <span class="text-xs text-slate-400">Đang làm Quiz học phần: <strong class="text-gold">{{ active_realm.name }}</strong></span>
-        </div>
-        <div class="flex flex-wrap gap-1.5 text-xs">
-            {% for r in data.realms %}
-            <a href="/quiz?realm_id={{ r.id }}"
-               class="px-3 py-1 rounded-lg transition-all {% if r.id == active_realm.id %}bg-gold text-night font-bold{% else %}bg-card text-slate-300 hover:text-white{% endif %}">
-                {{ r.name }}
+<div class="max-w-4xl w-full mx-auto px-5 sm:px-6 py-4 sm:py-7 space-y-6">
+    <!-- Minimal Focused Frosted Glass Top Bar -->
+    <header class="sb-floating-nav glass-panel rounded-full px-3.5 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-3 shadow-pill">
+        <div class="flex items-center gap-3 min-w-0">
+            <a href="/realm?id={{ active_realm.id }}"
+               class="btn-ceramic px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                <span>Thoát</span>
             </a>
-            {% endfor %}
+            <div class="min-w-0">
+                <p class="sb-tag text-stone leading-none">LUYỆN QUIZ TẬP TRUNG</p>
+                <p class="text-xs sm:text-sm text-espresso font-bold truncate mt-0.5">{{ active_realm.name }}</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            {{ realm_switcher(data.realms, active_realm.id, "/quiz", "realm_id") }}
+            <button type="button" onclick="openSettingsModal('general')" aria-label="Cài đặt"
+                    class="w-8 h-8 rounded-full bg-ceramic border border-espresso/10 hover:border-espresso/25 text-stone hover:text-espresso flex items-center justify-center transition-colors shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Serene Progress Ring + Telemetry Strip -->
+    <div class="flex items-center justify-between gap-4 px-1">
+        <div class="flex items-center gap-3 flex-1 min-w-0">
+            <div class="relative w-9 h-9 shrink-0 flex items-center justify-center">
+                <svg class="w-9 h-9 -rotate-90" viewBox="0 0 36 36">
+                    <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(31,26,23,0.09)" stroke-width="2.5"/>
+                    <circle id="quiz-ring-arc" cx="18" cy="18" r="14" fill="none" stroke="#3B6EF6" stroke-width="2.5" stroke-linecap="round"
+                            class="sb-ring-arc"
+                            stroke-dasharray="87.96" stroke-dashoffset="70.37"/>
+                </svg>
+                <span id="quiz-ring-pct" class="absolute font-mono text-[9px] font-bold text-cobalt">20%</span>
+            </div>
+            <div class="flex-1 h-1.5 rounded-full bg-espresso/[0.08] overflow-hidden">
+                <div id="quiz-progress-bar" class="h-full bg-cobalt rounded-full w-[20%] transition-all duration-300 ease-tactile"></div>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 font-mono text-xs shrink-0">
+            <span class="px-3 py-1 rounded-full bg-ceramic border border-espresso/[0.08] text-espresso font-bold shadow-ceramic">
+                <span class="global-gold-val text-terracotta">{{ data.user.gold }}</span> XU
+            </span>
+            <span id="quiz-counter" class="px-3 py-1 rounded-full bg-espresso text-[#FFFDF9] font-bold">
+                1 / {{ active_quiz_bank|length }}
+            </span>
         </div>
     </div>
 
-    <div class="flex items-center justify-between gap-6">
-        <div class="flex-1 h-2.5 bg-dungeon rounded-full overflow-hidden">
-            <div id="quiz-progress-bar" class="h-full bg-gold w-[20%] rounded-full transition-all duration-300"></div>
+    {% if not active_quiz_bank or active_quiz_bank|length == 0 %}
+        {{ ai_empty_state(
+            title="Chưa có câu hỏi Quiz cho học phần này",
+            desc="Hãy tải giáo trình PDF/DOCX/TXT tại Sảnh chính để AI tự động sinh ngân hàng câu hỏi KaTeX kèm trích dẫn trang.",
+            cta_href="/dashboard",
+            cta_label="Về Sảnh chính tải giáo trình"
+        ) }}
+        <button id="next-question-btn" type="button" disabled class="hidden">Câu tiếp</button>
+    {% else %}
+    <!-- Main Centered Matte Ceramic Question Stage -->
+    <section class="ceramic-card-static rounded-[28px] overflow-hidden" id="quiz-card">
+        <!-- Metadata & AI Confidence Strip -->
+        <div class="px-6 sm:px-9 py-4 bg-sand/60 border-b border-espresso/[0.08] flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+                <span id="quiz-chapter" class="px-2.5 py-0.5 rounded-full sb-tag bg-ceramic text-espresso border border-espresso/10"></span>
+                <span id="quiz-diff-pill" class="px-2.5 py-0.5 rounded-full sb-tag bg-ceramic text-terracotta border border-terracotta/30">★ 3/5</span>
+                <span id="quiz-bloom-pill" class="px-2.5 py-0.5 rounded-full sb-tag bg-ceramic text-stone border border-espresso/10">Thông hiểu</span>
+                <span id="quiz-confidence-pill" class="px-2.5 py-0.5 rounded-full sb-tag bg-mint/12 text-mint border border-mint/30">ĐỘ TIN CẬY: CAO</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="hidden sm:inline-flex items-center gap-1 sb-tag text-stone">
+                    <span>PHÍM TẮT</span>
+                    <kbd class="px-1.5 py-0.5 rounded-md bg-ceramic border border-espresso/12 text-espresso font-mono text-[9px]">1–4</kbd>
+                    <kbd class="px-1.5 py-0.5 rounded-md bg-ceramic border border-espresso/12 text-espresso font-mono text-[9px]">ENTER</kbd>
+                </span>
+                <span id="quiz-combo" class="px-2.5 py-0.5 rounded-full bg-cobalt/12 text-cobalt font-mono text-xs font-bold">COMBO ×{{ data.adaptive.streak_correct }}</span>
+            </div>
         </div>
-        <div class="flex items-center gap-3 text-xs font-bold">
-            <span class="px-3 py-1 rounded-full bg-card border border-gold/40 text-gold">🪙 <span class="global-gold-val">{{ data.user.gold }}</span></span>
-            <span id="quiz-counter" class="text-sm text-gold">1 / {{ active_quiz_bank|length }}</span>
-        </div>
-    </div>
 
-    <div class="rpg-card rounded-2xl p-8 space-y-6" id="quiz-card">
-        <div class="flex items-center justify-between">
-            <span id="quiz-chapter" class="px-3 py-1 rounded-full text-[11px] font-bold bg-xp/20 text-purple-300"></span>
-            <span id="quiz-combo" class="text-xs font-bold text-gold">🔥 Combo ×{{ data.adaptive.streak_correct }}</span>
-        </div>
+        <!-- Question Statement & 4 Tactile Shortcut Options -->
+        <div class="p-6 sm:p-10 space-y-8">
+            <div class="py-1">
+                <h1 id="quiz-question" class="rich-math-text text-xl sm:text-[26px] font-bold text-espresso leading-[1.6] min-w-0 break-words overflow-x-auto max-w-full"></h1>
+            </div>
 
-        <h1 id="quiz-question" class="text-2xl font-bold text-white"></h1>
+            <div id="quiz-options" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
-        <div id="quiz-options" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-    </div>
+            <!-- Inline Error State -->
+            {{ ai_error_box(
+                box_id="quiz-error-box",
+                title_id="quiz-error-title",
+                msg_id="quiz-error-msg",
+                retry_onclick=""
+            ) }}
+        </div>
+    </section>
 
-    <div id="quiz-feedback" class="rounded-2xl p-5 bg-[#162736] border border-correct/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <p id="feedback-title" class="font-bold text-correct text-sm">Chọn một đáp án phía trên để kiểm tra và nhận Vàng (🪙)!</p>
-            <p id="feedback-desc" class="text-xs text-slate-300 mt-0.5">Bộ câu hỏi được chấm điểm an toàn 100% trên Server cho học phần <strong>{{ active_realm.name }}</strong>.</p>
+    <!-- Progressive Disclosure Explanation & [Trang X] Citation Frosted Glass Panel -->
+    <section id="quiz-feedback"
+             class="glass-panel quiz-reveal-panel rounded-[26px] p-5 sm:p-7 border-l-4 border-l-espresso/20 flex flex-col sm:flex-row sm:items-start justify-between gap-5">
+        <div class="min-w-0 flex-1 space-y-3">
+            <p id="feedback-title" class="font-semibold text-stone text-xs sm:text-sm">Chọn đáp án [A–D] hoặc bấm phím [1–4] để chấm điểm và mở giải thích.</p>
+            <div id="feedback-disclosure-body" class="space-y-3">
+                <p id="feedback-desc" class="rich-math-text text-xs sm:text-[13px] text-stone leading-relaxed whitespace-pre-line break-words overflow-x-auto">Câu hỏi được chấm 100% trên Server cho học phần <strong class="text-espresso">{{ active_realm.name }}</strong>.</p>
+                <!-- AI Source & Page Citation Block (Revealed on Answer) -->
+                <div id="feedback-citation-wrap" class="hidden pt-3 border-t border-espresso/[0.08] space-y-2.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="feedback-page-tag" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full sb-tag bg-espresso text-[#FFFDF9]"></span>
+                        <span id="feedback-ai-source" class="hidden px-2.5 py-1 rounded-full sb-tag bg-cobalt/10 border border-cobalt/25 text-cobalt"></span>
+                    </div>
+                    <p id="feedback-source" class="text-xs text-espresso/85 bg-ceramic/80 rounded-xl p-3 border border-espresso/[0.08] border-l-4 border-l-terracotta leading-relaxed whitespace-pre-line break-words overflow-x-auto"></p>
+                </div>
+            </div>
         </div>
-        <div class="flex items-center gap-3 shrink-0">
-            <a id="ask-gauss-current" href="/gauss?realm_id={{ active_realm.id }}" class="px-4 py-2.5 rounded-xl bg-night/60 border border-white/15 text-xs font-semibold hover:border-gold">✦ Hỏi AI Gauss giải thích</a>
-            <button id="next-question-btn" onclick="nextQuestion()" disabled class="rpg-btn-gold px-5 py-2.5 rounded-xl text-xs opacity-50 cursor-not-allowed">Câu tiếp →</button>
+        <div class="flex items-center gap-2.5 shrink-0 sm:pt-0.5">
+            <a id="ask-gauss-current" href="/gauss?realm_id={{ active_realm.id }}"
+               class="btn-ceramic px-4 py-2.5 rounded-full text-xs font-semibold">
+                Hỏi AI Gauss
+            </a>
+            <button id="next-question-btn" type="button" onclick="nextQuestion()" disabled
+                    class="btn-primary group px-5 py-2.5 rounded-full text-xs">
+                <span>Câu tiếp</span>
+                <svg class="w-3.5 h-3.5 transition-transform duration-200 ease-tactile group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+            </button>
         </div>
-    </div>
+    </section>
+    {% endif %}
 </div>
 
 <script>
 const QUIZ_BANK = {{ active_quiz_bank | tojson }};
-const ACTIVE_REALM_ID = "{{ active_realm.id }}";
+const ACTIVE_REALM_ID = {{ active_realm.id | tojson }};
+const ACTIVE_REALM_NAME = {{ active_realm.name | tojson }};
+const QUIZ_RING_C = 87.96;
 let currentIdx = 0;
 let combo = {{ data.adaptive.streak_correct }};
 let answered = false;
 let answerPending = false;
 let renderVersion = 0;
 
-function renderQuestion() {
-    if (!QUIZ_BANK || QUIZ_BANK.length === 0) {
-        document.getElementById('quiz-question').textContent = 'Chưa có câu hỏi Quiz nào! Hãy tải giáo trình lên ở Sảnh chính.';
-        return;
+function setFeedbackBorder(state) {
+    const fb = document.getElementById('quiz-feedback');
+    if (!fb) return;
+    const base = 'glass-panel quiz-reveal-panel rounded-[26px] p-5 sm:p-7 border-l-4 flex flex-col sm:flex-row sm:items-start justify-between gap-5';
+    if (state === 'correct') {
+        fb.className = `${base} border-l-mint`;
+    } else if (state === 'wrong') {
+        fb.className = `${base} border-l-coral`;
+    } else {
+        fb.className = `${base} border-l-espresso/20`;
     }
+}
+
+function setOptionsInteractive(enabled) {
+    document.querySelectorAll('#quiz-options button').forEach(btn => {
+        btn.disabled = !enabled;
+        btn.classList.toggle('opacity-65', !enabled);
+        btn.classList.toggle('cursor-not-allowed', !enabled);
+    });
+}
+
+function applyConfidencePill(level, score) {
+    const pill = document.getElementById('quiz-confidence-pill');
+    if (!pill) return;
+    const lv = String(level || 'high').toLowerCase();
+    const pct = (typeof score === 'number' && !isNaN(score)) ? ` · ${Math.round(score * 100)}%` : '';
+    if (lv === 'low') {
+        pill.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-coral/12 text-coral border border-coral/35';
+        pill.textContent = `AI DRAFT · CẦN KIỂM CHỨNG${pct}`;
+    } else if (lv === 'medium') {
+        pill.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-terracotta/12 text-gold border border-terracotta/35';
+        pill.textContent = `ĐỘ TIN CẬY: TRUNG BÌNH${pct}`;
+    } else {
+        pill.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-mint/12 text-mint border border-mint/30';
+        pill.textContent = `ĐỘ TIN CẬY: CAO${pct}`;
+    }
+}
+
+function updateQuizProgressRing(pct) {
+    const arc = document.getElementById('quiz-ring-arc');
+    const lbl = document.getElementById('quiz-ring-pct');
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    if (arc) {
+        arc.setAttribute('stroke-dashoffset', (QUIZ_RING_C * (1 - clamped / 100)).toFixed(2));
+    }
+    if (lbl) lbl.textContent = `${clamped}%`;
+}
+
+function renderQuestion() {
+    if (!QUIZ_BANK || QUIZ_BANK.length === 0) return;
+
+    const nextBtn = document.getElementById('next-question-btn');
+    if (nextBtn) nextBtn.disabled = true;
+    const errBox = document.getElementById('quiz-error-box');
+    if (errBox) errBox.classList.add('hidden');
+    setFeedbackBorder('neutral');
+
     answered = false;
     answerPending = false;
     renderVersion += 1;
-    const nextBtn = document.getElementById('next-question-btn');
-    nextBtn.disabled = true;
-    nextBtn.classList.add('opacity-50', 'cursor-not-allowed');
-    document.getElementById('feedback-title').textContent = 'Chọn một đáp án phía trên để kiểm tra và nhận Vàng (🪙)!';
-    document.getElementById('feedback-title').className = 'font-bold text-correct text-sm';
-    document.getElementById('feedback-desc').textContent = 'Bộ câu hỏi được chấm điểm an toàn 100% trên Server cho học phần {{ active_realm.name }}.';
+
+    document.getElementById('feedback-title').textContent = 'Chọn đáp án [A–D] hoặc bấm phím [1–4] để chấm điểm và xem giải thích.';
+    document.getElementById('feedback-title').className = 'font-semibold text-stone text-xs sm:text-sm';
+    document.getElementById('feedback-desc').textContent = `Câu hỏi được chấm điểm an toàn 100% trên Server cho học phần ${ACTIVE_REALM_NAME}.`;
+    const citeWrap = document.getElementById('feedback-citation-wrap');
+    if (citeWrap) citeWrap.classList.add('hidden');
+
     const q = QUIZ_BANK[currentIdx];
+    const bloomMap = {
+        remember: 'Nhận biết',
+        understand: 'Thông hiểu',
+        apply: 'Vận dụng',
+        analyze_trap: 'Bẫy tư duy'
+    };
+    const diffPill = document.getElementById('quiz-diff-pill');
+    if (diffPill) diffPill.textContent = `★ ĐỘ KHÓ ${Number(q.difficulty || 3)}/5`;
+    const bloomPill = document.getElementById('quiz-bloom-pill');
+    if (bloomPill) bloomPill.textContent = bloomMap[q.bloom_level] || 'Thông hiểu';
+    applyConfidencePill(q.confidence_level || q.confidence_band, q.confidence_score);
+
+    const pct = ((currentIdx + 1) / QUIZ_BANK.length) * 100;
     document.getElementById('ask-gauss-current').href =
         `/gauss?realm_id=${encodeURIComponent(ACTIVE_REALM_ID)}&question_id=${encodeURIComponent(q.id)}`;
     document.getElementById('quiz-counter').textContent = `${currentIdx + 1} / ${QUIZ_BANK.length}`;
-    document.getElementById('quiz-progress-bar').style.width = `${((currentIdx + 1) / QUIZ_BANK.length) * 100}%`;
+    document.getElementById('quiz-progress-bar').style.width = `${pct}%`;
+    updateQuizProgressRing(pct);
     document.getElementById('quiz-chapter').textContent = q.chapter;
-    document.getElementById('quiz-question').textContent = q.question;
+    window.renderStudyContent(document.getElementById('quiz-question'), q.question);
 
     const labels = ['A', 'B', 'C', 'D'];
     const container = document.getElementById('quiz-options');
@@ -87,61 +240,78 @@ function renderQuestion() {
     q.options.forEach((opt, idx) => {
         const btn = document.createElement('button');
         btn.id = `opt-${idx}`;
-        btn.className = 'p-4 rounded-xl bg-dungeon border border-white/10 flex items-center gap-3 text-left hover:border-gold/50 transition-all';
+        btn.type = 'button';
+        btn.className = 'ceramic-card group p-4 sm:p-5 rounded-2xl bg-sand/45 hover:bg-ceramic-elevated flex items-start gap-3.5 text-left min-w-0';
         btn.onclick = () => selectAnswer(idx);
 
         const badgeSpan = document.createElement('span');
         badgeSpan.id = `badge-${idx}`;
-        badgeSpan.className = 'w-7 h-7 rounded-lg bg-white/10 text-slate-200 font-bold text-xs flex items-center justify-center shrink-0';
+        badgeSpan.className = 'w-8 h-8 rounded-xl bg-ceramic border border-espresso/12 group-hover:bg-espresso group-hover:text-[#FFFDF9] group-hover:border-espresso text-espresso font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 transition-colors';
         badgeSpan.textContent = labels[idx];
 
         const optSpan = document.createElement('span');
-        optSpan.className = 'font-semibold text-base';
-        optSpan.textContent = opt;
+        optSpan.className = 'rich-math-text font-medium text-[15px] text-espresso leading-relaxed min-w-0 break-words overflow-x-auto flex-1';
+        window.renderStudyContent(optSpan, opt);
+
+        const keyHint = document.createElement('kbd');
+        keyHint.className = 'hidden sm:inline-flex items-center justify-center min-w-[24px] h-6 px-1.5 rounded-lg bg-ceramic border border-espresso/12 font-mono text-[10px] font-bold text-stone shrink-0 mt-1 shadow-ceramic';
+        keyHint.textContent = `${idx + 1}`;
 
         btn.appendChild(badgeSpan);
         btn.appendChild(optSpan);
+        btn.appendChild(keyHint);
         container.appendChild(btn);
     });
-    renderMathInPage(document.getElementById('quiz-card'));
+    window.renderStudyMath(document.getElementById('quiz-card'));
 }
 
 async function selectAnswer(idx) {
-    if (answered || answerPending) return;
+    if (answered || answerPending || !QUIZ_BANK || QUIZ_BANK.length === 0) return;
+    const q = QUIZ_BANK[currentIdx];
+    if (!q || idx < 0 || idx >= q.options.length) return;
+
     answered = true;
     answerPending = true;
-    const q = QUIZ_BANK[currentIdx];
+    setOptionsInteractive(false);
+    const errBox = document.getElementById('quiz-error-box');
+    const errMsg = document.getElementById('quiz-error-msg');
+    if (errBox) errBox.classList.add('hidden');
     const requestVersion = renderVersion;
 
     try {
-        const res = await fetch('/api/quiz/answer', {
+        const r = await safeApiFetch('/api/quiz/answer', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
+            json: {
                 question_id: q.id,
                 selected_index: idx,
                 realm_id: ACTIVE_REALM_ID
-            })
+            }
         });
-        const data = await res.json();
         if (requestVersion !== renderVersion) return;
-        if (data.ok && data.question_id !== undefined && data.question_id !== q.id) {
+
+        if (!r.ok || !r.data) {
             answered = false;
             answerPending = false;
-            showToast('Câu hỏi đã thay đổi, vui lòng chọn lại.');
+            setOptionsInteractive(true);
+            const msg = r.error || 'Không thể chấm câu hỏi lúc này. Vui lòng thử lại.';
+            if (errMsg) errMsg.textContent = msg;
+            if (errBox) errBox.classList.remove('hidden');
+            showToast(msg, 'error');
             return;
         }
-        if (!data.ok) {
-            showToast(data.message);
+
+        const data = r.data;
+        if (data.question_id !== undefined && data.question_id !== q.id) {
             answered = false;
             answerPending = false;
+            setOptionsInteractive(true);
+            showToast('Câu hỏi đã thay đổi, vui lòng chọn lại.', 'error');
             return;
         }
 
         answerPending = false;
         const nextBtn = document.getElementById('next-question-btn');
-        nextBtn.disabled = false;
-        nextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        if (nextBtn) nextBtn.disabled = false;
 
         const isCorrect = data.correct;
         const chosenBtn = document.getElementById(`opt-${idx}`);
@@ -150,58 +320,123 @@ async function selectAnswer(idx) {
         const correctBadge = document.getElementById(`badge-${data.correct_index}`);
 
         if (correctBtn && correctBadge) {
-            correctBtn.className = 'p-4 rounded-xl bg-correct/15 border border-correct flex items-center gap-3 text-left';
-            correctBadge.className = 'w-7 h-7 rounded-lg bg-correct text-night font-bold text-xs flex items-center justify-center shrink-0';
+            correctBtn.className = 'p-4 sm:p-5 rounded-2xl bg-mint/10 border-2 border-mint flex items-start gap-3.5 text-left min-w-0 opacity-100';
+            correctBadge.className = 'w-8 h-8 rounded-xl bg-mint text-[#FFFDF9] font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5';
         }
 
-        if (!isCorrect) {
-            chosenBtn.className = 'p-4 rounded-xl bg-hp/15 border border-hp/70 flex items-center gap-3 text-left';
-            chosenBadge.className = 'w-7 h-7 rounded-lg bg-hp text-white font-bold text-xs flex items-center justify-center shrink-0';
+        if (!isCorrect && chosenBtn && chosenBadge) {
+            chosenBtn.className = 'p-4 sm:p-5 rounded-2xl bg-coral/10 border-2 border-coral flex items-start gap-3.5 text-left min-w-0 opacity-100';
+            chosenBadge.className = 'w-8 h-8 rounded-xl bg-coral text-[#FFFDF9] font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5';
             combo = 0;
-        } else {
+        } else if (isCorrect) {
             combo += 1;
         }
 
-        document.getElementById('quiz-combo').textContent = `🔥 Combo ×${combo}`;
+        document.getElementById('quiz-combo').textContent = `COMBO ×${combo}`;
+        if (data.confidence_band || data.confidence_level) {
+            applyConfidencePill(data.confidence_level || data.confidence_band, data.confidence_score);
+        }
 
         const fbTitle = document.getElementById('feedback-title');
         const fbDesc = document.getElementById('feedback-desc');
         if (isCorrect) {
+            setFeedbackBorder('correct');
             if (data.rescued_from_dungeon) {
-                fbTitle.textContent = `⛓️ Giải cứu Hầm ngục thành công! (+${data.xp_gain} XP · +${data.gold_gain} 🪙 · +1 tiến độ nhiệm vụ Hầm ngục)`;
-                showToast('⛓️ Đã giải cứu 1 câu khỏi Hầm ngục (+1 tiến độ q3)!');
+                fbTitle.textContent = `Giải cứu Hầm ngục thành công! (+${data.xp_gain} XP · +${data.gold_gain} XU)`;
+                showToast('Đã giải cứu 1 câu khỏi Hầm ngục (+1 tiến độ nhiệm vụ)!', 'success');
             } else if (data.already_rewarded) {
                 fbTitle.textContent = '✓ Chính xác! (Câu này bạn đã nhận thưởng trước đó — chế độ ôn tập)';
-                showToast('✓ Chính xác! (Ôn lại câu đã giải)');
+                showToast('Chính xác! (Ôn tập)', 'success');
             } else {
-                fbTitle.textContent = `Chính xác! +${data.xp_gain} XP · +${data.gold_gain} 🪙 Vàng!`;
-                showToast(`+${data.xp_gain} XP · +${data.gold_gain} 🪙!`);
+                fbTitle.textContent = `✓ Chính xác! +${data.xp_gain} XP · +${data.gold_gain} XU`;
+                showToast(`+${data.xp_gain} XP · +${data.gold_gain} XU!`, 'success');
             }
-            fbTitle.className = 'font-bold text-correct text-sm';
+            fbTitle.className = 'font-bold text-mint text-sm';
             updateGlobalUserStats(data.user);
         } else {
-            fbTitle.textContent = 'Chưa chính xác! Đã lưu vào Hầm ngục để ôn lại.';
-            fbTitle.className = 'font-bold text-hp text-sm';
+            setFeedbackBorder('wrong');
+            fbTitle.textContent = '✕ Chưa chính xác! Đã lưu vào Hầm ngục để ôn lại.';
+            fbTitle.className = 'font-bold text-coral text-sm';
         }
-        fbDesc.textContent = data.explanation;
-        renderMathInPage(document.getElementById('quiz-feedback'));
-    } catch (error) {
+        fbDesc.className = 'rich-math-text text-xs sm:text-[13.5px] text-espresso leading-relaxed whitespace-pre-line break-words overflow-x-auto';
+        window.renderStudyContent(fbDesc, data.explanation);
+
+        const citeWrap = document.getElementById('feedback-citation-wrap');
+        const pageTag = document.getElementById('feedback-page-tag');
+        const aiSrcTag = document.getElementById('feedback-ai-source');
+        const fbSource = document.getElementById('feedback-source');
+
+        let hasCite = false;
+        if (pageTag) {
+            if (data.source_page && Number(data.source_page) > 0) {
+                pageTag.textContent = `[Trang ${data.source_page}]`;
+                pageTag.classList.remove('hidden');
+                hasCite = true;
+            } else {
+                pageTag.classList.add('hidden');
+            }
+        }
+        if (aiSrcTag) {
+            if (data.ai_source) {
+                aiSrcTag.textContent = `NGUỒN AI: ${data.ai_source}`;
+                aiSrcTag.classList.remove('hidden');
+                hasCite = true;
+            } else {
+                aiSrcTag.classList.add('hidden');
+            }
+        }
+        if (fbSource) {
+            if (data.source_excerpt) {
+                window.renderStudyContent(fbSource, `Trích dẫn gốc: « ${data.source_excerpt} »`);
+                fbSource.classList.remove('hidden');
+                hasCite = true;
+            } else {
+                fbSource.textContent = '';
+                fbSource.classList.add('hidden');
+            }
+        }
+        if (citeWrap) citeWrap.classList.toggle('hidden', !hasCite);
+        window.renderStudyMath(document.getElementById('quiz-feedback'));
+    } catch (err) {
         if (requestVersion !== renderVersion) return;
         answered = false;
         answerPending = false;
-        showToast('Không thể chấm câu hỏi lúc này. Vui lòng thử lại.');
+        setOptionsInteractive(true);
+        showToast('Lỗi kết nối khi chấm câu hỏi. Vui lòng thử lại.', 'error');
     }
 }
 
 function nextQuestion() {
+    if (!QUIZ_BANK || QUIZ_BANK.length === 0) return;
     if (!answered || answerPending) return;
     if (currentIdx < QUIZ_BANK.length - 1) {
         currentIdx += 1;
         renderQuestion();
     } else {
-        window.location.href = '/boss?realm_id=' + ACTIVE_REALM_ID;
+        window.location.href = '/boss?realm_id=' + encodeURIComponent(ACTIVE_REALM_ID);
     }
 }
+
+/* Keyboard shortcuts: 1-4 / A-D to select option, Enter / ArrowRight for next question */
+document.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const modals = ['account-modal', 'gold-mine-modal', 'settings-modal'];
+    if (modals.some(id => {
+        const m = document.getElementById(id);
+        return m && !m.classList.contains('hidden');
+    })) return;
+
+    const key = e.key.toLowerCase();
+    const keyMap = {'1': 0, '2': 1, '3': 2, '4': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3};
+    if (key in keyMap && !answered && !answerPending) {
+        e.preventDefault();
+        selectAnswer(keyMap[key]);
+    } else if ((e.key === 'Enter' || e.key === 'ArrowRight') && answered && !answerPending) {
+        e.preventDefault();
+        nextQuestion();
+    }
+});
 
 renderQuestion();
 </script>

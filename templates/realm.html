@@ -1,152 +1,488 @@
 {% extends "base.html" %}
+{% from "components/ai_states.html" import ai_empty_state, ai_loading_state, ai_partial_notice, ai_error_box, ai_draft_badge, realm_switcher %}
 {% block content %}
-<div class="max-w-6xl w-full mx-auto px-8 py-7 space-y-6">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-2 mb-1">
-                <span class="text-xs text-slate-400">Vùng đất · Tài liệu {{ realm.pages }} trang</span>
-                <span id="realm-ai-source" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gold/15 text-gold border border-gold/30">
-                    ✦ {{ realm.ai_source or 'AI Đã Tóm Tắt & Tạo Quiz' }}
-                </span>
-                {% if realm.was_truncated %}
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-hp/20 text-rose-200 border border-hp/40">
-                    ⚠️ Tài liệu dài: Đã phân tích {{ realm.analyzed_pages }}/{{ realm.pages }} trang đầu
-                </span>
+<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-4 sm:py-6 space-y-7">
+    <!-- Top Realm Header & Switcher Card -->
+    <section class="ceramic-card p-6 sm:p-7 space-y-5">
+        {% if data.realms|length > 1 %}
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-espresso/[0.08]">
+            <span class="sb-tag text-stone">CHUYỂN HỌC PHẦN</span>
+            {{ realm_switcher(data.realms, realm.id, "/realm", "id") }}
+        </div>
+        {% endif %}
+
+        <div class="flex flex-wrap items-start justify-between gap-5">
+            <div class="space-y-2.5 min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-sand border border-espresso/10 sb-tag text-stone">HỒ SƠ HỌC PHẦN · {{ realm.pages }} TRANG</span>
+                    <span id="realm-ai-source" class="px-2.5 py-0.5 rounded-full sb-tag bg-cobalt/10 text-cobalt border border-cobalt/25">
+                        {{ realm.ai_source or 'AI Đã Tóm Tắt & Tạo Quiz' }}
+                    </span>
+                </div>
+                <h1 class="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-espresso leading-tight break-words">{{ realm.name }}</h1>
+                {% if realm.ai_warning %}
+                <p class="text-xs text-gold font-medium border-l-2 border-terracotta pl-3 leading-relaxed">{{ realm.ai_warning }}</p>
                 {% endif %}
             </div>
-            <h1 class="font-serif text-4xl font-bold text-white">{{ realm.name }}</h1>
-            {% if realm.ai_warning %}
-            <p class="text-xs text-gold mt-1">ℹ️ {{ realm.ai_warning }}</p>
-            {% endif %}
-        </div>
-        <div class="flex flex-wrap items-center gap-2.5 text-xs">
-            <a href="/quiz?realm_id={{ realm.id }}" class="rpg-btn-gold px-4 py-2 rounded-xl">📝 Làm Quiz ({{ (realm.quiz_bank or data.quiz_bank)|length }} câu)</a>
-            <a href="/flashcard?realm_id={{ realm.id }}" class="rpg-btn-outline px-4 py-2 rounded-xl font-bold">⚡ Ôn Flashcard ({{ (realm.flashcards or data.flashcards)|length }} thẻ)</a>
-            <a href="/map?realm_id={{ realm.id }}" class="rpg-btn-outline px-4 py-2 rounded-xl">🗺️ Bản đồ ải</a>
-            {% if realm.id %}
-            <button onclick="deleteThisRealm()" class="px-3.5 py-2 rounded-xl bg-hp/15 border border-hp/40 text-rose-200 hover:bg-hp hover:text-white font-bold transition-all">🗑️ Xóa giáo trình</button>
-            {% endif %}
-        </div>
-    </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-8 space-y-3.5">
-            {% for ch in realm.chapters %}
-            <div data-chapter-idx="{{ loop.index0 }}"
-                 class="cursor-pointer transition-all {% if ch.status == 'current' %}rounded-2xl p-4 bg-card border-2 border-gold shadow-gold-glow{% elif ch.status == 'done' %}rpg-card rounded-2xl p-4 hover:border-correct{% else %}rpg-card rounded-2xl p-4 opacity-75 hover:opacity-100{% endif %} flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="flex items-start sm:items-center gap-4 flex-1">
-                    {% if ch.status == 'done' %}
-                    <span class="w-11 h-11 rounded-xl bg-correct/20 text-correct flex items-center justify-center font-bold shrink-0">✓</span>
-                    {% elif ch.status == 'current' %}
-                    <span class="w-11 h-11 rounded-xl bg-gold text-night font-bold flex items-center justify-center shrink-0">{{ ch.num }}</span>
-                    {% else %}
-                    <span class="w-11 h-11 rounded-xl bg-white/5 flex items-center justify-center shrink-0">🔒</span>
+            <div class="flex flex-wrap items-center gap-2.5 text-xs shrink-0">
+                <!-- Single Primary Espresso CTA -->
+                <a href="/quiz?realm_id={{ realm.id }}" class="btn-primary group px-5 py-2.5 rounded-full text-xs">
+                    <span>Làm Quiz (<span id="realm-quiz-count" class="font-mono">{{ (realm.quiz_bank or [])|length }}</span>)</span>
+                    <svg class="w-3.5 h-3.5 transition-transform duration-200 ease-tactile group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+                </a>
+                <a href="/flashcard?realm_id={{ realm.id }}" class="btn-ceramic px-4 py-2.5 rounded-full text-xs font-semibold">
+                    Flashcard (<span id="realm-fc-count" class="font-mono">{{ (realm.flashcards or [])|length }}</span>)
+                </a>
+                <a href="/map?realm_id={{ realm.id }}" class="btn-ceramic px-4 py-2.5 rounded-full text-xs font-semibold">Bản đồ ải</a>
+                {% if realm.id %}
+                <button type="button" onclick="deleteThisRealm()" id="btn-delete-realm"
+                        class="ceramic-pressable px-3.5 py-2.5 rounded-full bg-coral/10 border border-coral/35 text-coral hover:bg-coral hover:text-[#FFFDF9] font-semibold">
+                    Xóa
+                </button>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- AI State: Partial Analysis Notice -->
+        {% if realm.was_truncated %}
+            {{ ai_partial_notice(realm.analyzed_pages, realm.pages) }}
+        {% endif %}
+    </section>
+
+    <!-- Asymmetric Editorial Bento Grid (7 / 5) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        <!-- Left Column (7/12): Vertical Chapter Roadmap with Clear Status Dots -->
+        <div class="lg:col-span-7 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                <span class="sb-tag text-espresso">LỘ TRÌNH CHƯƠNG HỌC</span>
+                <div class="flex items-center gap-3 text-[11px] font-medium text-stone">
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-mint"></span>Đã xong</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cobalt"></span>Đang học</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-espresso/25"></span>Khóa</span>
+                </div>
+            </div>
+
+            <div id="realm-chapters-list" class="relative space-y-4">
+                {% if realm.chapters|length == 0 %}
+                    {{ ai_empty_state(
+                        title="Chưa có chương học nào",
+                        desc="Hãy quay lại Sảnh chính để tải giáo trình PDF/DOCX/TXT lên, AI sẽ tự động phân chương, tạo Quiz và Flashcard.",
+                        cta_href="/dashboard",
+                        cta_label="Về Sảnh chính tải giáo trình"
+                    ) }}
+                {% else %}
+                <div class="hidden sm:block absolute left-[19px] top-7 bottom-7 w-0.5 bg-espresso/10 rounded-full pointer-events-none"></div>
+                {% endif %}
+
+                {% for ch in realm.chapters %}
+                <div data-chapter-idx="{{ loop.index0 }}" class="relative sm:pl-12 cursor-pointer group">
+                    <!-- Vertical Axis Status Dot -->
+                    <div class="hidden sm:flex absolute left-0 top-6 w-10 h-10 rounded-full items-center justify-center font-mono text-xs font-bold z-10 border-2 transition-all duration-200 ease-tactile
+                                {% if ch.status == 'done' %}bg-mint text-[#FFFDF9] border-[#FFFDF9] shadow-ceramic{% elif ch.status == 'current' %}bg-cobalt text-[#FFFDF9] border-[#FFFDF9] ring-4 ring-cobalt/15 shadow-ceramic{% else %}bg-ceramic border-espresso/15 text-stone{% endif %}">
+                        {% if ch.status == 'done' %}
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                        {% elif ch.status == 'current' %}
+                        {{ "%02d"|format(ch.num) }}
+                        {% else %}
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+                        {% endif %}
+                    </div>
+
+                    <!-- Ceramic Chapter Card -->
+                    <div class="ceramic-card ceramic-pressable p-5 sm:p-6
+                                {% if ch.status == 'current' %}ring-1 ring-cobalt/35 border-cobalt/40 bg-ceramic-elevated{% elif ch.status == 'done' %}border-mint/25{% else %}opacity-90 hover:opacity-100{% endif %}">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="sm:hidden font-mono text-[11px] font-bold {% if ch.status == 'current' %}text-cobalt{% elif ch.status == 'done' %}text-mint{% else %}text-stone{% endif %}">#{{ "%02d"|format(ch.num) }}</span>
+                                {% if ch.status == 'done' %}
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full sb-tag bg-mint/15 text-mint">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-mint"></span>ĐÃ XONG
+                                </span>
+                                {% elif ch.status == 'current' %}
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full sb-tag bg-cobalt text-[#FFFDF9]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#FFFDF9]"></span>ĐANG HỌC
+                                </span>
+                                {% else %}
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full sb-tag bg-sand text-stone border border-espresso/10">
+                                    KHÓA
+                                </span>
+                                {% endif %}
+                                <span class="font-mono text-[11px] text-stone truncate">BOSS: {{ ch.boss }}</span>
+                            </div>
+                            <span class="font-mono text-[10px] text-stone shrink-0">{{ ch.quiz_count }} QUIZ · {{ ch.fc_count }} FC</span>
+                        </div>
+
+                        <h3 class="font-serif text-xl font-bold text-espresso group-hover:text-terracotta transition-colors">{{ ch.title }}</h3>
+                        <p class="rich-math-text text-[13px] text-stone mt-2 leading-relaxed whitespace-pre-line break-words overflow-x-auto">{{ ch.summary }}</p>
+
+                        <div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-3.5 border-t border-espresso/[0.08]">
+                            <span class="inline-flex items-center gap-1 sb-tag text-stone group-hover:text-espresso transition-colors">
+                                <span>ĐỌC TÓM TẮT CHƯƠNG</span>
+                                <svg class="w-3.5 h-3.5 transition-transform duration-200 ease-tactile group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+                            </span>
+                            <div class="flex items-center gap-2">
+                                <a href="/quiz?realm_id={{ realm.id }}" onclick="event.stopPropagation()" class="btn-ceramic px-3.5 py-1.5 rounded-full text-xs font-semibold">Làm Quiz</a>
+                                <a href="/boss?boss_id={{ ch.boss_id }}&amp;realm_id={{ realm.id }}" onclick="event.stopPropagation()" class="ceramic-pressable px-3.5 py-1.5 rounded-full bg-coral/12 border border-coral/35 text-coral hover:bg-coral hover:text-[#FFFDF9] text-xs font-semibold">Đánh Boss</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Right Column (5/12): Editorial Liquid Glass AI Summary Magazine Reader -->
+        <aside class="lg:col-span-5 lg:sticky lg:top-24 space-y-5">
+            <div class="glass-panel rounded-3xl overflow-hidden">
+                <!-- Magazine Header Strip -->
+                <div class="px-6 py-4 border-b border-espresso/[0.08] flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-espresso text-[#FFFDF9] sb-tag">AI DRAFT</span>
+                        <span class="sb-tag text-stone">TÓM TẮT BIÊN TẬP</span>
+                    </div>
+                    {% if realm.pages %}
+                    <span class="px-2.5 py-0.5 rounded-full bg-ceramic border border-espresso/10 font-mono text-[10px] font-bold text-espresso">[Trang 1–{{ realm.analyzed_pages or realm.pages }}]</span>
                     {% endif %}
+                </div>
 
-                    <div class="flex-1">
-                        <p class="font-bold text-sm text-white">{{ ch.title }}</p>
-                        <p class="text-xs text-slate-300 mt-0.5">{{ ch.summary }}</p>
-                        <p class="text-[11px] text-gold mt-1">🐉 Boss: {{ ch.boss }} · {{ ch.quiz_count }} câu quiz · {{ ch.fc_count }} flashcard</p>
+                <!-- Slim Mastery Meter -->
+                <div class="px-6 py-4 border-b border-espresso/[0.08] space-y-2">
+                    <div class="flex items-baseline justify-between">
+                        <span class="sb-tag text-stone">TIẾN ĐỘ HỌC PHẦN</span>
+                        <div class="flex items-baseline gap-2">
+                            <span id="realm-progress-pct" class="font-mono text-2xl font-bold text-espresso">{{ realm.progress }}%</span>
+                            <span id="realm-chapters-ratio" class="font-mono text-xs text-stone">{{ realm.chapters_done }}/{{ realm.chapters_total }} chương</span>
+                        </div>
+                    </div>
+                    <div class="h-1.5 rounded-full bg-espresso/10 overflow-hidden">
+                        <div id="realm-progress-bar" class="h-full bg-mint rounded-full transition-all duration-300 ease-tactile" style="width: {{ realm.progress }}%"></div>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2 shrink-0">
-                    {% if ch.status == 'done' %}
-                    <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-correct/20 text-correct">HOÀN THÀNH</span>
-                    {% endif %}
-                    <a href="/quiz?realm_id={{ realm.id }}" onclick="event.stopPropagation()" class="rpg-btn-gold px-4 py-2 rounded-xl text-xs">Làm Quiz</a>
-                    <a href="/boss?boss_id={{ ch.boss_id }}&realm_id={{ realm.id }}" onclick="event.stopPropagation()" class="rpg-btn-outline px-3.5 py-2 rounded-xl text-xs font-bold">⚔️ Boss</a>
+                <!-- Editorial Document Reader Body -->
+                <div class="p-6 space-y-5">
+                    <div class="space-y-1">
+                        <p class="sb-tag text-terracotta">TẠP CHÍ TRI THỨC · KATEX</p>
+                        <h3 id="summary-heading" class="font-serif text-xl font-bold text-espresso leading-snug">TÓM TẮT TRỌNG TÂM HỌC PHẦN</h3>
+                    </div>
+
+                    <article id="summary-body"
+                             class="rich-math-text text-[14px] text-espresso leading-[1.85] bg-ceramic/90 p-5 rounded-2xl border border-espresso/[0.08] shadow-ceramic whitespace-pre-line break-words overflow-x-auto max-h-[360px] overflow-y-auto">
+                        {{ realm.summary or (realm.chapters[0].summary if realm.chapters|length > 0 else 'Chưa có tóm tắt.') }}
+                    </article>
+
+                    <!-- AI State: AI Draft / Confidence + [Trang X] Citation + Quick Regenerate -->
+                    {{ ai_draft_badge(
+                        ai_source=realm.ai_source or 'AI Nội Bộ (Offline RAG)',
+                        confidence_band=realm.confidence_band or 'high',
+                        source_page=1 if realm.pages else 0,
+                        source_excerpt=realm.source_excerpt or '',
+                        regen_onclick="regenerateRealmAI()" if realm.id else ""
+                    ) }}
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                        <a href="/flashcard?realm_id={{ realm.id }}"
+                           class="btn-ceramic px-4 py-2.5 rounded-full text-xs font-semibold text-center">
+                            <span id="realm-fc-pill-count" class="font-mono text-terracotta">{{ (realm.flashcards or [])|length }}</span> Flashcard
+                        </a>
+                        <a href="/gauss?realm_id={{ realm.id }}"
+                           class="btn-primary px-4 py-2.5 rounded-full text-xs text-center">
+                            Hỏi Gia sư Gauss →
+                        </a>
+                    </div>
                 </div>
             </div>
-            {% endfor %}
-        </div>
 
-        <div class="lg:col-span-4 rpg-card rounded-2xl p-6 space-y-6">
-            <div>
-                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">TIẾN ĐỘ VÙNG ĐẤT</h2>
-                <div class="w-32 h-32 mx-auto rounded-full border-[9px] border-white/10 border-t-gold border-r-gold flex flex-col items-center justify-center">
-                    <span class="text-3xl font-bold text-gold">{{ realm.progress }}%</span>
-                    <span class="text-xs text-slate-400">{{ realm.chapters_done }}/{{ realm.chapters_total }} chương</span>
-                </div>
-            </div>
-
-            <div class="space-y-3 pt-3 border-t border-white/10">
+            <!-- AI Regeneration Console Ceramic Card -->
+            <div class="ceramic-card p-6 space-y-3.5 text-xs">
                 <div class="flex items-center justify-between">
-                    <h3 id="summary-heading" class="text-xs font-bold uppercase tracking-wider text-gold">✦ AI TÓM TẮT TRỌNG TÂM</h3>
-                    <span class="text-[10px] text-slate-400">Bấm từng chương để xem</span>
+                    <p class="sb-tag text-espresso">TÁI TẠO NỘI DUNG AI</p>
+                    <span class="sb-tag text-cobalt">CUSTOM FOCUS</span>
                 </div>
-                <p id="summary-body" class="text-xs text-slate-200 leading-relaxed bg-night/70 p-3.5 rounded-xl border border-white/5">
-                    {{ realm.summary or (realm.chapters[0].summary if realm.chapters|length > 0 else 'Chưa có tóm tắt.') }}
-                </p>
-                <div class="flex flex-wrap gap-2 pt-1">
-                    <a href="/flashcard?realm_id={{ realm.id }}" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-xp/20 text-purple-300 border border-xp/40 hover:border-gold">
-                        ⚡ {{ (realm.flashcards or data.flashcards)|length }} Flashcard của tài liệu
-                    </a>
-                    <a href="/gauss?realm_id={{ realm.id }}" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-correct/20 text-emerald-300 border border-correct/40 hover:border-gold">
-                        🧙‍♂️ Hỏi Gia sư Gauss về bài này
-                    </a>
-                </div>
-            </div>
+                <p class="text-stone leading-relaxed">Yêu cầu AI tái tổng hợp tóm tắt, Quiz và Flashcard xoáy sâu vào một chủ đề cụ thể của tài liệu.</p>
+                <input id="custom-ai-topic" type="text" placeholder="Nhập trọng tâm muốn AI xoáy sâu (tùy chọn)..."
+                       class="w-full px-4 py-2.5 rounded-xl bg-sand/70 border border-espresso/12 text-espresso placeholder:text-stone focus:border-cobalt focus:bg-ceramic-elevated focus:outline-none transition-colors">
 
-            <div class="pt-3 border-t border-white/10 space-y-2.5 text-xs">
-                <p class="font-bold text-white">🤖 Yêu cầu AI tạo bộ Quiz &amp; Tóm tắt mới</p>
-                <input id="custom-ai-topic" type="text" placeholder="Nhập trọng tâm muốn AI xoáy sâu (tuỳ chọn)..."
-                       class="w-full px-3.5 py-2.5 rounded-xl bg-dungeon border border-white/15 text-white focus:border-gold focus:outline-none">
-                <button onclick="regenerateRealmAI()" id="btn-regen-ai" class="rpg-btn-gold w-full py-2.5 rounded-xl text-xs">
-                    ✨ AI Sinh lại Tóm tắt, Quiz &amp; Flashcard
+                {{ ai_loading_state(
+                    wrap_id="regen-loading-wrap",
+                    s1_id="regen-step-1",
+                    s2_id="regen-step-2",
+                    s3_id="regen-step-3",
+                    bar_id="regen-progress-bar",
+                    text_id="regen-step-text",
+                    label_1="01. ĐỌC NGỮ CẢNH",
+                    label_2="02. SINH QUIZ MỚI",
+                    label_3="03. QUALITY GATE"
+                ) }}
+
+                {{ ai_error_box(
+                    box_id="regen-error-box",
+                    title_id="regen-error-title",
+                    msg_id="regen-error-msg",
+                    retry_onclick="regenerateRealmAI()"
+                ) }}
+
+                <button type="button" onclick="regenerateRealmAI()" id="btn-regen-ai" {% if not realm.id %}disabled{% endif %}
+                        class="btn-ceramic w-full py-2.5 rounded-full text-xs font-semibold">
+                    Tái tạo Tóm tắt, Quiz &amp; Flashcard
                 </button>
             </div>
-        </div>
+        </aside>
     </div>
 </div>
 
 <script>
-const CHAPTERS = {{ realm.chapters | tojson }};
-const REALM_ID = "{{ realm.id }}";
+let CHAPTERS = {{ realm.chapters | tojson }};
+const REALM_ID = {{ realm.id | tojson }};
+let regenBusy = false;
 
-document.addEventListener('click', (e) => { const el = e.target.closest('[data-chapter-idx]'); if (el && !e.target.closest('a')) selectChapterSummary(parseInt(el.dataset.chapterIdx, 10)); });
+document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-chapter-idx]');
+    if (el && !e.target.closest('a')) selectChapterSummary(parseInt(el.dataset.chapterIdx, 10));
+});
+
 function selectChapterSummary(idx) {
     const ch = CHAPTERS[idx];
     if (!ch) return;
-    document.getElementById('summary-heading').textContent = `✦ AI TÓM TẮT: ${ch.title.toUpperCase()}`;
-    document.getElementById('summary-body').textContent = ch.summary;
-    renderMathInPage(document.getElementById('summary-body'));
+    document.getElementById('summary-heading').textContent = `TÓM TẮT: ${ch.title.toUpperCase()}`;
+    window.renderStudyContent(document.getElementById('summary-body'), ch.summary);
+    window.renderStudyMath(document.getElementById('summary-body'));
+}
+
+function renderChaptersDOM(chapters) {
+    const box = document.getElementById('realm-chapters-list');
+    if (!box || !Array.isArray(chapters)) return;
+    box.textContent = '';
+
+    if (chapters.length > 0) {
+        const axis = document.createElement('div');
+        axis.className = 'hidden sm:block absolute left-[19px] top-7 bottom-7 w-0.5 bg-espresso/10 rounded-full pointer-events-none';
+        box.appendChild(axis);
+    }
+
+    chapters.forEach((ch, idx) => {
+        const wrapper = document.createElement('div');
+        wrapper.dataset.chapterIdx = String(idx);
+        wrapper.className = 'relative sm:pl-12 cursor-pointer group';
+
+        const node = document.createElement('div');
+        if (ch.status === 'done') {
+            node.className = 'hidden sm:flex absolute left-0 top-6 w-10 h-10 rounded-full items-center justify-center font-mono text-xs font-bold z-10 border-2 bg-mint text-[#FFFDF9] border-[#FFFDF9] shadow-ceramic';
+            node.textContent = '✓';
+        } else if (ch.status === 'current') {
+            node.className = 'hidden sm:flex absolute left-0 top-6 w-10 h-10 rounded-full items-center justify-center font-mono text-xs font-bold z-10 border-2 bg-cobalt text-[#FFFDF9] border-[#FFFDF9] ring-4 ring-cobalt/15 shadow-ceramic';
+            node.textContent = String(ch.num).padStart(2, '0');
+        } else {
+            node.className = 'hidden sm:flex absolute left-0 top-6 w-10 h-10 rounded-full items-center justify-center font-mono text-[10px] font-bold z-10 border-2 bg-ceramic border-espresso/15 text-stone';
+            node.textContent = 'LOCK';
+        }
+
+        const card = document.createElement('div');
+        const stClass = (ch.status === 'current')
+            ? 'ring-1 ring-cobalt/35 border-cobalt/40 bg-ceramic-elevated'
+            : (ch.status === 'done'
+                ? 'border-mint/25'
+                : 'opacity-90 hover:opacity-100');
+        card.className = `ceramic-card ceramic-pressable p-5 sm:p-6 ${stClass}`;
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex flex-wrap items-center justify-between gap-2 mb-2.5';
+
+        const topLeft = document.createElement('div');
+        topLeft.className = 'flex items-center gap-2 min-w-0';
+
+        const badge = document.createElement('span');
+        if (ch.status === 'done') {
+            badge.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-mint/15 text-mint';
+            badge.textContent = 'ĐÃ XONG';
+        } else if (ch.status === 'current') {
+            badge.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-cobalt text-[#FFFDF9]';
+            badge.textContent = 'ĐANG HỌC';
+        } else {
+            badge.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-sand text-stone border border-espresso/10';
+            badge.textContent = 'KHÓA';
+        }
+
+        const bossMeta = document.createElement('span');
+        bossMeta.className = 'font-mono text-[11px] text-stone truncate';
+        bossMeta.textContent = `BOSS: ${ch.boss}`;
+        topLeft.appendChild(badge);
+        topLeft.appendChild(bossMeta);
+
+        const countMeta = document.createElement('span');
+        countMeta.className = 'font-mono text-[10px] text-stone shrink-0';
+        countMeta.textContent = `${ch.quiz_count} QUIZ · ${ch.fc_count} FC`;
+        topRow.appendChild(topLeft);
+        topRow.appendChild(countMeta);
+
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'font-serif text-xl font-bold text-espresso group-hover:text-terracotta transition-colors';
+        titleEl.textContent = ch.title;
+
+        const sumP = document.createElement('p');
+        sumP.className = 'rich-math-text text-[13px] text-stone mt-2 leading-relaxed whitespace-pre-line break-words overflow-x-auto';
+        window.renderStudyContent(sumP, ch.summary);
+
+        const footer = document.createElement('div');
+        footer.className = 'flex flex-wrap items-center justify-between gap-3 mt-4 pt-3.5 border-t border-espresso/[0.08]';
+
+        const hint = document.createElement('span');
+        hint.className = 'sb-tag text-stone group-hover:text-espresso transition-colors';
+        hint.textContent = 'ĐỌC TÓM TẮT CHƯƠNG →';
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-2';
+
+        const quizLink = document.createElement('a');
+        quizLink.href = `/quiz?realm_id=${encodeURIComponent(REALM_ID)}`;
+        quizLink.className = 'btn-ceramic px-3.5 py-1.5 rounded-full text-xs font-semibold';
+        quizLink.textContent = 'Làm Quiz';
+
+        const bossLink = document.createElement('a');
+        bossLink.href = `/boss?boss_id=${encodeURIComponent(ch.boss_id)}&realm_id=${encodeURIComponent(REALM_ID)}`;
+        bossLink.className = 'ceramic-pressable px-3.5 py-1.5 rounded-full bg-coral/12 border border-coral/35 text-coral hover:bg-coral hover:text-[#FFFDF9] text-xs font-semibold';
+        bossLink.textContent = 'Đánh Boss';
+
+        actions.appendChild(quizLink);
+        actions.appendChild(bossLink);
+        footer.appendChild(hint);
+        footer.appendChild(actions);
+
+        card.appendChild(topRow);
+        card.appendChild(titleEl);
+        card.appendChild(sumP);
+        card.appendChild(footer);
+        wrapper.appendChild(node);
+        wrapper.appendChild(card);
+        box.appendChild(wrapper);
+    });
+    window.renderStudyMath(box);
 }
 
 async function deleteThisRealm() {
     if (!REALM_ID) return;
     if (!confirm('Bạn có chắc muốn xóa giáo trình này cùng toàn bộ Quiz & Flashcard liên quan không?')) return;
-    const res = await fetch('/api/realm/delete', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({realm_id: REALM_ID})
-    });
-    const json = await res.json();
-    showToast(json.message);
-    if (json.ok) {
-        setTimeout(() => { window.location.href = '/dashboard'; }, 550);
+    const delBtn = document.getElementById('btn-delete-realm');
+    if (delBtn) delBtn.disabled = true;
+    try {
+        const r = await safeApiFetch('/api/realm/delete', {method: 'POST', json: {realm_id: REALM_ID}});
+        showToast((r.data && r.data.message) || r.error || 'Đã xử lý!', r.ok ? 'success' : 'error');
+        if (r.ok) {
+            setTimeout(() => { window.location.href = '/dashboard'; }, 550);
+        } else if (delBtn) {
+            delBtn.disabled = false;
+        }
+    } catch (err) {
+        if (delBtn) delBtn.disabled = false;
+        showToast('Lỗi kết nối khi xóa giáo trình!', 'error');
     }
 }
 
-async function regenerateRealmAI() {
-    const btn = document.getElementById('btn-regen-ai');
-    const topic = document.getElementById('custom-ai-topic').value;
-    btn.textContent = '⏳ AI đang phân tích và tạo bộ câu hỏi mới...';
-    btn.disabled = true;
-
-    const res = await fetch('/api/ai/regenerate-realm', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({realm_id: REALM_ID, topic})
+function setRegenStep(step) {
+    const ids = ['regen-step-1', 'regen-step-2', 'regen-step-3'];
+    const activeCls = 'px-2.5 py-1.5 rounded-xl bg-cobalt/12 border border-cobalt/45 text-cobalt font-bold truncate';
+    const doneCls = 'px-2.5 py-1.5 rounded-xl bg-mint/15 border border-mint/45 text-mint font-bold truncate';
+    const idleCls = 'px-2.5 py-1.5 rounded-xl bg-ceramic border border-espresso/10 text-stone truncate';
+    ids.forEach((id, i) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const n = i + 1;
+        el.className = step > n ? doneCls : (step === n ? activeCls : idleCls);
     });
-    const json = await res.json();
-    showToast(json.message);
-    btn.textContent = '✨ AI Sinh lại Tóm tắt, Quiz & Flashcard';
-    btn.disabled = false;
-    if (json.ok && json.realm) {
-        document.getElementById('summary-body').textContent = json.realm.summary || '';
-        document.getElementById('realm-ai-source').textContent = '✦ ' + (json.realm.ai_source || 'AI Engine');
-        renderMathInPage(document.getElementById('summary-body'));
+}
+
+async function regenerateRealmAI() {
+    if (!REALM_ID || regenBusy) return;
+    const btn = document.getElementById('btn-regen-ai');
+    const topic = (document.getElementById('custom-ai-topic') || {}).value || '';
+    const loadWrap = document.getElementById('regen-loading-wrap');
+    const progBar = document.getElementById('regen-progress-bar');
+    const stepTxt = document.getElementById('regen-step-text');
+    const errBox = document.getElementById('regen-error-box');
+    const errMsg = document.getElementById('regen-error-msg');
+
+    regenBusy = true;
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Đang tái tạo nội dung AI...';
+    }
+    if (errBox) errBox.classList.add('hidden');
+    if (loadWrap) loadWrap.classList.remove('hidden');
+    setRegenStep(1);
+    if (progBar) progBar.style.width = '30%';
+    if (stepTxt) stepTxt.textContent = 'Bước 1/3: Đang đọc ngữ cảnh giáo trình...';
+
+    const t1 = setTimeout(() => {
+        setRegenStep(2);
+        if (progBar) progBar.style.width = '70%';
+        if (stepTxt) stepTxt.textContent = 'Bước 2/3: AI đang tạo lại Quiz, Flashcard và kiểm định chất lượng...';
+    }, 750);
+
+    try {
+        const r = await safeApiFetch('/api/ai/regenerate-realm', {
+            method: 'POST',
+            json: {realm_id: REALM_ID, topic}
+        });
+        clearTimeout(t1);
+
+        if (!r.ok || !r.data || !r.data.realm) {
+            if (loadWrap) loadWrap.classList.add('hidden');
+            const msg = r.error || 'Không thể tái tạo nội dung AI lúc này.';
+            if (errMsg) errMsg.textContent = msg;
+            if (errBox) errBox.classList.remove('hidden');
+            showToast(msg, 'error');
+        } else {
+            setRegenStep(3);
+            if (progBar) progBar.style.width = '100%';
+            if (stepTxt) stepTxt.textContent = 'Bước 3/3: Đã cập nhật bộ câu hỏi và tóm tắt mới!';
+            setTimeout(() => { if (loadWrap) loadWrap.classList.add('hidden'); }, 900);
+            showToast(r.data.message || 'Đã tái tạo nội dung AI!', 'success');
+
+            const rm = r.data.realm;
+            const qCount = Array.isArray(rm.quiz_bank) ? rm.quiz_bank.length : 0;
+            const fcCount = Array.isArray(rm.flashcards) ? rm.flashcards.length : 0;
+
+            document.getElementById('realm-quiz-count').textContent = String(qCount);
+            document.getElementById('realm-fc-count').textContent = String(fcCount);
+            document.getElementById('realm-fc-pill-count').textContent = String(fcCount);
+            document.getElementById('summary-heading').textContent = 'TÓM TẮT TRỌNG TÂM HỌC PHẦN';
+            window.renderStudyContent(document.getElementById('summary-body'), rm.summary || '');
+            document.getElementById('realm-ai-source').textContent = rm.ai_source || 'AI Engine';
+            document.getElementById('realm-progress-pct').textContent = `${rm.progress || 0}%`;
+            document.getElementById('realm-chapters-ratio').textContent = `${rm.chapters_done || 0}/${rm.chapters_total || 0} chương`;
+            const pBar = document.getElementById('realm-progress-bar');
+            if (pBar) pBar.style.width = `${rm.progress || 0}%`;
+
+            if (Array.isArray(rm.nodes)) {
+                CHAPTERS = rm.nodes.map(n => ({
+                    num: n.num,
+                    title: `Ch.${n.num} ${n.name}`,
+                    boss: n.boss_name,
+                    boss_id: n.boss_id,
+                    accuracy: n.accuracy || 0,
+                    quiz_count: n.quiz_count || qCount,
+                    fc_count: n.fc_count || fcCount,
+                    status: String(n.status || '').includes('done') ? 'done' : (n.status === 'current' ? 'current' : 'locked'),
+                    summary: n.quote || ''
+                }));
+                renderChaptersDOM(CHAPTERS);
+            }
+            window.renderStudyMath(document.getElementById('summary-body'));
+        }
+    } catch (err) {
+        clearTimeout(t1);
+        if (loadWrap) loadWrap.classList.add('hidden');
+        const msg = 'Lỗi kết nối khi tái tạo nội dung AI.';
+        if (errMsg) errMsg.textContent = msg;
+        if (errBox) errBox.classList.remove('hidden');
+        showToast(msg, 'error');
+    } finally {
+        regenBusy = false;
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Tái tạo Tóm tắt, Quiz & Flashcard';
+        }
     }
 }
 </script>

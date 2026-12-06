@@ -1,63 +1,115 @@
 {% extends "base.html" %}
+{% from "components/ai_states.html" import ai_empty_state %}
 {% block content %}
-<div class="max-w-6xl w-full mx-auto px-8 py-7 space-y-6">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <p class="text-xs text-slate-400">{{ data.user.full_name }} · Tuần {{ data.calendar_meta.week_number }} ({{ data.calendar_meta.month_label }}) · Mục tiêu {{ data.user.daily_minutes }} phút/ngày</p>
-            <h1 class="font-serif text-4xl font-bold text-white">Sổ tay chiến tích</h1>
-        </div>
-        <div class="flex gap-2 text-xs">
-            <a href="/weekly-summary" class="rpg-btn-gold px-4 py-2 rounded-xl">🏆 Xem Tổng kết Tuần {{ data.calendar_meta.week_number }}</a>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="rpg-card rounded-2xl p-5"><p class="text-xs font-bold uppercase text-slate-400">TỔNG ĐIỂM XP</p><p class="text-3xl font-bold text-white mt-2">{{ data.user.total_xp }}</p><p class="text-xs text-correct mt-1">▲ Cấp {{ data.user.level }} · Hạng #{{ data.user.rank }}</p></div>
-        <div class="rpg-card rounded-2xl p-5"><p class="text-xs font-bold uppercase text-slate-400">ĐỘ CHÍNH XÁC TUẦN NÀY</p><p class="text-3xl font-bold text-gold mt-2">{{ data.stats_summary.accuracy_pct }}%</p><p class="text-xs text-correct mt-1">{{ data.stats_summary.total_answered }} lượt trả lời được ghi nhận</p></div>
-        <div class="rpg-card rounded-2xl p-5"><p class="text-xs font-bold uppercase text-slate-400">KHO BÁU VÀNG</p><p class="text-3xl font-bold text-gold mt-2">🪙 {{ data.user.gold }}</p><p class="text-xs text-correct mt-1">Boss đã hạ: {{ data.stats_summary.bosses_defeated }}</p></div>
-        <div class="rpg-card rounded-2xl p-5"><p class="text-xs font-bold uppercase text-slate-400">CHUỖI NGÀY</p><p class="text-3xl font-bold text-gold mt-2">🔥 {{ data.user.streak }}</p><p class="text-xs text-correct mt-1">Nhắc học lúc {{ data.user.reminder_time }}</p></div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-6 rpg-card rounded-2xl p-6 flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">XP THEO NGÀY (DỮ LIỆU THỰC TUẦN {{ data.calendar_meta.week_number }})</h2>
-                <span class="text-xs font-bold text-gold">+{{ data.stats_summary.weekly_xp_total }} XP</span>
+<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-4 sm:py-6 space-y-7">
+    <!-- Header & 4-Column Sunlit Ceramic KPI Strip -->
+    <section class="ceramic-card rounded-3xl p-6 sm:p-7 space-y-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="space-y-1.5">
+                <p class="sb-tag text-terracotta flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-terracotta"></span>
+                    <span>SỔ TAY CHIẾN TÍCH · TUẦN {{ data.calendar_meta.week_number }} · {{ data.calendar_meta.month_label|upper }}</span>
+                </p>
+                <h1 class="font-serif text-3xl sm:text-4xl font-bold text-espresso tracking-tight">
+                    Chiến tích của <span class="text-terracotta">{{ data.user.full_name }}</span>
+                </h1>
             </div>
-            <div class="flex items-end justify-between gap-3 h-56 pt-8 px-2">
-                {% for bar in data.stats_summary.daily_xp_bars %}
-                <div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-                    <span class="text-[10px] font-mono {% if bar.is_today %}text-gold font-bold{% else %}text-slate-400{% endif %}">{{ bar.xp }}</span>
-                    <div class="w-full rounded-t-lg transition-all {% if bar.is_today %}bg-gradient-to-t from-amber-500 to-gold shadow-gold-glow{% elif bar.xp > 0 %}bg-gradient-to-t from-xp to-purple-400{% else %}bg-white/10{% endif %}"
-                         style="height: {{ bar.height_pct }}%"></div>
-                    <span class="text-[11px] {% if bar.is_today %}text-gold font-bold{% else %}text-slate-400{% endif %}">{{ bar.label }}</span>
-                </div>
-                {% endfor %}
-            </div>
+            <a href="/weekly-summary" class="btn-primary group px-5 py-2.5 rounded-full text-xs">
+                <span>Tổng kết Tuần {{ data.calendar_meta.week_number }}</span>
+                <svg class="w-3.5 h-3.5 transition-transform duration-200 ease-tactile group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+            </a>
         </div>
 
-        <div class="lg:col-span-6 rpg-card rounded-2xl p-6 space-y-4">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">TIẾN ĐỘ CÁC VÙNG ĐẤT CỦA BẠN</h2>
-            <div class="space-y-3 text-xs">
-                {% for r in data.realms[:4] %}
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 pt-4 border-t border-espresso/[0.08]">
+            <div class="p-4 sm:p-5 rounded-2xl bg-sand/70 border border-espresso/[0.06]">
+                <p class="sb-tag text-stone">01 · TỔNG ĐIỂM XP</p>
+                <p class="font-mono text-2xl sm:text-3xl font-bold text-espresso mt-2">{{ data.user.total_xp }}</p>
+                <p class="font-mono text-[11px] text-cobalt font-bold mt-1">▲ LV.{{ data.user.level }} · RANK #{{ data.user.rank }}</p>
+            </div>
+            <div class="p-4 sm:p-5 rounded-2xl bg-sand/70 border border-espresso/[0.06]">
+                <p class="sb-tag text-stone">02 · ĐỘ CHÍNH XÁC TUẦN</p>
+                <p class="font-mono text-2xl sm:text-3xl font-bold text-mint mt-2">{{ data.stats_summary.accuracy_pct }}%</p>
+                <p class="text-xs text-stone mt-1">{{ data.stats_summary.total_answered }} lượt trả lời đã chấm</p>
+            </div>
+            <div class="p-4 sm:p-5 rounded-2xl bg-sand/70 border border-espresso/[0.06]">
+                <p class="sb-tag text-stone">03 · KHO BÁU VÀNG</p>
+                <p class="font-mono text-2xl sm:text-3xl font-bold text-terracotta mt-2">{{ data.user.gold }} <span class="text-sm text-stone">XU</span></p>
+                <p class="text-xs text-mint font-semibold mt-1">Boss đã hạ: {{ data.stats_summary.bosses_defeated }}</p>
+            </div>
+            <div class="p-4 sm:p-5 rounded-2xl bg-sand/70 border border-espresso/[0.06]">
+                <p class="sb-tag text-stone">04 · CHUỖI KỶ LUẬT</p>
+                <p class="font-mono text-2xl sm:text-3xl font-bold text-espresso mt-2">{{ data.user.streak }} <span class="text-sm text-terracotta">NGÀY</span></p>
+                <p class="text-xs text-stone mt-1">{{ data.user.daily_minutes }} phút/ngày · {{ data.user.reminder_time }}</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Asymmetric 7 / 5 Analytics Bento -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
+        <!-- Left (7/12): Daily XP Histogram -->
+        <section class="lg:col-span-7 ceramic-card rounded-3xl p-6 flex flex-col justify-between space-y-6">
+            <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3.5">
                 <div>
-                    <div class="flex justify-between mb-1">
-                        <span>{{ r.name }} ({{ r.chapters_done }}/{{ r.chapters_total }} chương)</span>
-                        <span class="text-gold font-bold">{{ r.progress }}%</span>
-                    </div>
-                    <div class="h-2 bg-night rounded-full overflow-hidden">
-                        <div class="h-full {% if r.progress >= 70 %}bg-correct{% elif r.progress >= 30 %}bg-gold{% else %}bg-hp{% endif %}" style="width: {{ r.progress }}%"></div>
-                    </div>
+                    <p class="sb-tag text-stone">BIỂU ĐỒ TÍCH LŨY NGÀY</p>
+                    <h2 class="font-serif text-2xl font-bold text-espresso mt-0.5">XP Tuần {{ data.calendar_meta.week_number }}</h2>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-cobalt/12 border border-cobalt/30 font-mono text-xs font-bold text-cobalt">+{{ data.stats_summary.weekly_xp_total }} XP</span>
+            </div>
+
+            <div class="sb-tactical-grid rounded-2xl border border-espresso/[0.08] bg-sand/65 p-5 pt-8 flex items-end justify-between gap-3 h-64">
+                {% for bar in data.stats_summary.daily_xp_bars %}
+                <div class="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                    <span class="text-[10px] font-mono {% if bar.is_today %}text-terracotta font-bold{% else %}text-stone{% endif %}">{{ bar.xp }}</span>
+                    <div class="w-full rounded-t-xl transition-all duration-300 ease-tactile border {% if bar.is_today %}bg-terracotta border-terracotta shadow-ceramic{% elif bar.xp > 0 %}bg-cobalt/80 border-cobalt{% else %}bg-ceramic border-espresso/10{% endif %}"
+                         style="height: {{ [bar.height_pct, 6]|max }}%"></div>
+                    <span class="font-mono text-[11px] {% if bar.is_today %}text-terracotta font-bold{% else %}text-stone{% endif %}">{{ bar.label }}</span>
                 </div>
                 {% endfor %}
             </div>
-            <div class="p-4 rounded-xl bg-card border border-xp/30 text-xs space-y-1">
-                <p class="font-bold text-purple-300">✦ AI nhận xét động</p>
-                <p class="text-slate-300 leading-relaxed">
-                    Tuần {{ data.calendar_meta.week_number }}, bạn đã ghi nhận <strong>{{ data.stats_summary.total_answered }}</strong> lượt luyện tập với độ chính xác <strong>{{ data.stats_summary.accuracy_pct }}%</strong> và thu về <strong>{{ data.stats_summary.weekly_xp_total }} XP</strong>.
+        </section>
+
+        <!-- Right (5/12): Realm Mastery & Liquid Glass Briefing -->
+        <section class="lg:col-span-5 ceramic-card rounded-3xl p-6 flex flex-col justify-between space-y-5">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3.5">
+                    <div>
+                        <p class="sb-tag text-stone">LÀM CHỦ HỌC PHẦN</p>
+                        <h2 class="font-serif text-2xl font-bold text-espresso mt-0.5">Tiến độ giáo trình</h2>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-sand border border-espresso/10 font-mono text-xs text-stone">{{ data.realms|length }} REALMS</span>
+                </div>
+
+                {% if data.realms and data.realms|length > 0 %}
+                <div class="space-y-3 text-xs max-h-64 overflow-y-auto pr-1">
+                    {% for r in data.realms %}
+                    <a href="/realm?id={{ r.id }}" class="ceramic-pressable block p-3.5 rounded-2xl bg-sand/60 border border-espresso/[0.08] hover:border-terracotta hover:bg-ceramic-elevated shadow-ceramic">
+                        <div class="flex justify-between mb-2 gap-2">
+                            <span class="text-espresso font-semibold truncate">{{ r.name }} <span class="font-mono text-stone">({{ r.chapters_done }}/{{ r.chapters_total }})</span></span>
+                            <span class="font-mono font-bold shrink-0 {% if r.progress >= 70 %}text-mint{% elif r.progress >= 30 %}text-cobalt{% else %}text-terracotta{% endif %}">{{ r.progress }}%</span>
+                        </div>
+                        <div class="h-1.5 rounded-full bg-espresso/10 overflow-hidden">
+                            <div class="h-full rounded-full {% if r.progress >= 70 %}bg-mint{% elif r.progress >= 30 %}bg-cobalt{% else %}bg-terracotta{% endif %}" style="width: {{ r.progress }}%"></div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                    {{ ai_empty_state(
+                        title="Chưa có giáo trình nào",
+                        desc="Tải PDF/DOCX/TXT tại Sảnh chính để theo dõi tiến độ từng chương.",
+                        cta_href="/dashboard",
+                        cta_label="Tải giáo trình ngay"
+                    ) }}
+                {% endif %}
+            </div>
+
+            <div class="glass-panel p-4 sm:p-5 rounded-2xl border-l-4 border-l-terracotta text-xs space-y-1.5">
+                <p class="sb-tag text-terracotta">NHẬN ĐỊNH TỪ HỆ THỐNG</p>
+                <p class="text-espresso/90 leading-relaxed">
+                    Tuần {{ data.calendar_meta.week_number }}, bạn đã thực hiện <strong class="font-mono text-espresso">{{ data.stats_summary.total_answered }}</strong> lượt luyện tập với độ chính xác <strong class="font-mono text-mint">{{ data.stats_summary.accuracy_pct }}%</strong>, tích lũy <strong class="font-mono text-cobalt">+{{ data.stats_summary.weekly_xp_total }} XP</strong>.
                 </p>
             </div>
-        </div>
+        </section>
     </div>
 </div>
 {% endblock %}
