@@ -1,7 +1,7 @@
 """Pydantic Request DTOs (StrictRequest extra='forbid') & hằng số chống gian lận client-side."""
 
 from typing import Any, Dict, List, Literal, Optional
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 FORBIDDEN_CHEAT_FIELDS = {
     "gold", "xp", "damage", "correct", "player_score",
@@ -35,6 +35,14 @@ class AccountCreateRequest(StrictRequest):
     password: str = Field(default="studyboss123", min_length=6, max_length=128)
     rpg_class: Literal["Chiến binh", "Pháp sư", "Hộ vệ"] = "Chiến binh"
 
+    @field_validator("full_name")
+    @classmethod
+    def strip_non_empty_full_name(cls, v: str) -> str:
+        clean = v.strip()
+        if not clean:
+            raise ValueError("Họ tên không được để trống hoặc chỉ chứa khoảng trắng.")
+        return clean
+
 
 class RealmDeleteRequest(StrictRequest):
     realm_id: str = Field(..., min_length=1, max_length=80)
@@ -46,6 +54,14 @@ class CalendarAddRequest(StrictRequest):
     title: str = Field(..., min_length=1, max_length=100)
     sub: str = Field(default="15 phút", max_length=60)
     type: Literal["quiz", "boss", "flashcard", "dungeon", "ai", "freeze"] = "quiz"
+
+    @field_validator("title")
+    @classmethod
+    def strip_non_empty_title(cls, v: str) -> str:
+        clean = v.strip()
+        if not clean:
+            raise ValueError("Tiêu đề lịch học không được để trống.")
+        return clean
 
 
 class CalendarEventIdRequest(StrictRequest):
@@ -60,6 +76,14 @@ class RegenerateRealmRequest(StrictRequest):
 class GaussAskRequest(StrictRequest):
     question: str = Field(..., min_length=1, max_length=1000)
     realm_id: str = Field(default="", max_length=80)
+
+    @field_validator("question")
+    @classmethod
+    def strip_non_empty_question(cls, v: str) -> str:
+        clean = v.strip()
+        if not clean:
+            raise ValueError("Câu hỏi không được để trống.")
+        return clean
 
 
 class GaussSolveSplitRequest(StrictRequest):

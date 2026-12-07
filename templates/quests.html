@@ -87,7 +87,7 @@
                         {% elif bar.is_today %}
                         <div id="streak-today-cell" class="h-9 rounded-xl bg-sand border-2 border-dashed border-terracotta text-terracotta font-mono font-bold flex items-center justify-center mb-1">!</div>
                         {% elif is_frozen %}
-                        <div class="h-9 rounded-xl bg-cobalt/12 border border-cobalt/40 text-cobalt font-mono text-[10px] font-bold flex items-center justify-center mb-1">ICE</div>
+                        <div class="h-9 rounded-xl bg-cobalt/[0.12] border border-cobalt/40 text-cobalt font-mono text-[10px] font-bold flex items-center justify-center mb-1">ICE</div>
                         {% elif ns.before_today %}
                         <div class="h-9 rounded-xl bg-sand/70 border border-espresso/10 text-stone flex items-center justify-center mb-1">–</div>
                         {% else %}
@@ -121,7 +121,7 @@ function renderQuestsDOM() {
         card.className = `p-4 rounded-2xl ${(q.done && !q.claimed) ? 'bg-ceramic-elevated border-2 border-terracotta shadow-ceramic-hover' : 'bg-sand/60 border border-espresso/10'} flex items-center gap-3.5 transition-colors`;
 
         const badge = document.createElement('span');
-        badge.className = `w-10 h-10 rounded-2xl font-mono text-xs ${q.done ? 'bg-mint text-[#FFFDF9]' : 'bg-ceramic border border-espresso/12 text-espresso'} font-bold flex items-center justify-center shrink-0 shadow-ceramic`;
+        badge.className = `w-10 h-10 rounded-2xl font-mono text-xs ${q.done ? 'bg-mint text-[#FFFDF9]' : 'bg-ceramic border border-espresso/[0.12] text-espresso'} font-bold flex items-center justify-center shrink-0 shadow-ceramic`;
         badge.textContent = q.done ? '✓' : String(idx + 1).padStart(2, '0');
 
         const mid = document.createElement('div');
@@ -159,7 +159,7 @@ function renderQuestsDOM() {
             card.appendChild(progSpan);
         } else {
             const doneSpan = document.createElement('span');
-            doneSpan.className = 'px-3 py-1 rounded-full bg-mint/12 border border-mint/30 sb-tag text-mint shrink-0';
+            doneSpan.className = 'px-3 py-1 rounded-full bg-mint/[0.12] border border-mint/30 sb-tag text-mint shrink-0';
             doneSpan.textContent = '✓ ĐÃ NHẬN';
             card.appendChild(doneSpan);
         }

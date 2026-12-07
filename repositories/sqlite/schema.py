@@ -333,6 +333,8 @@ def run_safe_migrations(cur: sqlite3.Cursor) -> None:
     cur.execute("CREATE INDEX IF NOT EXISTS idx_chat_acc_realm_id ON chat_messages(account_id, realm_id, id)")
     cur.execute("CREATE INDEX IF NOT EXISTS idx_schedule_acc_day ON schedule_events(account_id, day_index)")
     cur.execute("CREATE INDEX IF NOT EXISTS idx_realm_chunks_acc_realm ON realm_chunks(account_id, realm_id, page_num, chunk_index)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_accounts_email_lower ON accounts(LOWER(email))")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_activity_acc_type_meta ON activity_logs(account_id, event_type, meta_text)")
     ensure_gauss_studio_schema(cur)
 
 
@@ -356,6 +358,7 @@ def init_sqlite_schema(repo, force_reset: bool = False) -> None:
         conn = repo.get_conn()
         if not repo._is_memory:
             conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("PRAGMA synchronous=NORMAL;")
         cur = conn.cursor()
 
         needs_rebuild = False
@@ -363,12 +366,15 @@ def init_sqlite_schema(repo, force_reset: bool = False) -> None:
             row = cur.execute("SELECT value FROM app_meta WHERE key = 'schema_version'").fetchone()
             if not row or row["value"] != SCHEMA_VERSION:
                 needs_rebuild = True
-        except Exception:
+        except Exception as exc:
+            logger.warning("Không đọc được app_meta.schema_version (%s); tiến hành khởi tạo mới schema.", exc)
             needs_rebuild = True
 
         if needs_rebuild:
             logger.info("Khởi tạo cơ sở dữ liệu StudyBoss chuẩn hóa phiên bản %s...", SCHEMA_VERSION)
             cur.executescript(DDL_SCRIPT)
+            cur.execute("CREATE INDEX IF NOT EXISTS idx_accounts_email_lower ON accounts(LOWER(email))")
+            cur.execute("CREATE INDEX IF NOT EXISTS idx_activity_acc_type_meta ON activity_logs(account_id, event_type, meta_text)")
 
             session_sec = os.environ.get("SESSION_SECRET", "").strip() or secrets.token_hex(32)
             repo._cached_session_secret = session_sec
@@ -376,7 +382,7 @@ def init_sqlite_schema(repo, force_reset: bool = False) -> None:
             cur.execute("INSERT INTO app_meta VALUES ('session_secret', ?)", (session_sec,))
 
             demo_hash = hash_password(DEMO_DEFAULT_PASSWORD)
-            inv_guest = json.dumps({"owned": {"heal": 3, "fifty": 4, "skip": 2, "freeze": 1, "av_knight": 1, "th_night": 1, "fr_gold": 1}, "equipped": {"avatar": "av_knight", "theme": "th_night", "frame": "fr_gold"}})
+            inv_guest = json.dumps({"owned": {"heal": 3, "fifty": 4, "skip": 2, "freeze": 1, "av_knight": 1, "th_night": 1, "th_sunset": 1, "fr_gold": 1}, "equipped": {"avatar": "av_knight", "theme": "th_night", "frame": "fr_gold"}})
             inv_peter = json.dumps({"owned": {"heal": 3, "fifty": 5, "skip": 2, "freeze": 2, "av_knight": 1, "th_night": 1, "fr_gold": 1}, "equipped": {"avatar": "av_knight", "theme": "th_night", "frame": "fr_gold"}})
             inv_linh = json.dumps({"owned": {"heal": 4, "fifty": 4, "skip": 1, "freeze": 1, "av_knight": 1, "av_mage": 1, "th_night": 1, "fr_gold": 1, "fr_ice": 1}, "equipped": {"avatar": "av_mage", "theme": "th_night", "frame": "fr_ice"}})
             inv_minh = json.dumps({"owned": {"heal": 5, "fifty": 6, "skip": 3, "freeze": 2, "av_knight": 1, "av_dragon": 1, "th_night": 1, "fr_gold": 1, "fr_fire": 1}, "equipped": {"avatar": "av_dragon", "theme": "th_night", "frame": "fr_fire"}})

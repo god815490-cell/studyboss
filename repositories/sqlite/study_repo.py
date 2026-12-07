@@ -168,13 +168,13 @@ def create_realm_bundle_sql(
 def get_realm_for_regeneration_sql(repo, acc_id: str, realm_id: str) -> Optional[dict]:
     conn = repo.get_conn()
     try:
-        row = None
-        if realm_id:
+        clean_realm_id = (realm_id or "").strip()
+        if clean_realm_id:
             row = conn.execute(
                 "SELECT id, name, pages, summary, raw_excerpt FROM realms WHERE account_id = ? AND id = ?",
-                (acc_id, realm_id),
+                (acc_id, clean_realm_id),
             ).fetchone()
-        if not row:
+        else:
             row = conn.execute(
                 "SELECT id, name, pages, summary, raw_excerpt FROM realms WHERE account_id = ? ORDER BY created_at DESC LIMIT 1",
                 (acc_id,),

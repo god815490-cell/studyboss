@@ -1,5 +1,6 @@
 """Pydantic validation models và JSON schemas cho dữ liệu AI sinh ra."""
 
+import re
 from typing import Any, Dict, List, Optional
 import uuid
 from pydantic import BaseModel, Field, field_validator, model_validator, ValidationError
@@ -288,6 +289,20 @@ class AIAnalysisResult(BaseModel):
     ai_warning: str = ""
     confidence_band: str = "high"
     source_excerpt: str = ""
+
+    @field_validator("symbol", mode="before")
+    @classmethod
+    def normalize_symbol(cls, v: Any) -> str:
+        s = str(v or "").strip()
+        if not s:
+            return r"$\Omega$"
+        inner = s.strip("$").strip()
+        # Chỉ cho phép 1 ký hiệu ngắn (vd: \Omega, \int, \sum, \pi hoặc 1-2 ký tự đơn)
+        if re.fullmatch(r"\\[A-Za-z]{1,12}", inner):
+            return f"${inner}$"
+        if len(inner) <= 2 and "\\" not in inner and "{" not in inner:
+            return s if (s.startswith("$") and s.endswith("$")) else inner
+        return r"$\Omega$"
 
     @field_validator("nodes", mode="before")
     @classmethod

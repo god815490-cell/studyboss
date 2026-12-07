@@ -222,12 +222,19 @@ def boss_action_tx(
     verified_matched_list = []
 
     with repo.atomic_transaction() as (conn, cur):
-        boss_row = cur.execute(
-            "SELECT * FROM boss_progress WHERE account_id = ? AND boss_id = ?",
-            (acc_id, boss_id),
-        ).fetchone()
+        clean_boss_id = (boss_id or "").strip()
+        if clean_boss_id:
+            boss_row = cur.execute(
+                "SELECT * FROM boss_progress WHERE account_id = ? AND boss_id = ?",
+                (acc_id, clean_boss_id),
+            ).fetchone()
+        else:
+            boss_row = cur.execute(
+                "SELECT * FROM boss_progress WHERE account_id = ? LIMIT 1",
+                (acc_id,),
+            ).fetchone()
         if not boss_row:
-            boss_row = cur.execute("SELECT * FROM boss_progress WHERE account_id = ? LIMIT 1", (acc_id,)).fetchone()
+            return 404, {"ok": False, "message": "Không tìm thấy Boss tương ứng cho tài khoản này."}
         boss = dict(boss_row)
         actual_boss_id = boss["boss_id"]
         user = dict(cur.execute("SELECT * FROM accounts WHERE id = ?", (acc_id,)).fetchone())

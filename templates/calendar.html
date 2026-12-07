@@ -26,22 +26,22 @@
         <!-- Quick-Add Event Form -->
         <form onsubmit="addScheduleEvent(event)" class="px-6 py-4 bg-sand/65 flex flex-wrap items-center gap-2.5 text-xs">
             <span class="sb-tag text-terracotta shrink-0">+ THÊM BUỔI HỌC</span>
-            <select id="cal-day-idx" class="px-3.5 py-2 rounded-xl bg-ceramic border border-espresso/12 text-espresso font-semibold focus:border-cobalt focus:outline-none">
+            <select id="cal-day-idx" class="px-3.5 py-2 rounded-xl bg-ceramic border border-espresso/[0.12] text-espresso font-semibold focus:border-cobalt focus:outline-none">
                 {% for d in data.schedule %}
                 <option value="{{ loop.index0 }}" {% if d.is_today %}selected{% endif %}>{{ d.day }} (Ngày {{ d.date }})</option>
                 {% endfor %}
             </select>
             <input id="cal-time" type="time" value="{{ data.user.reminder_time }}" required
-                   class="px-3.5 py-2 rounded-xl bg-ceramic border border-espresso/12 text-espresso font-mono font-bold focus:border-cobalt focus:outline-none">
+                   class="px-3.5 py-2 rounded-xl bg-ceramic border border-espresso/[0.12] text-espresso font-mono font-bold focus:border-cobalt focus:outline-none">
             <input id="cal-title" type="text" placeholder="Tên hoạt động (VD: Ôn Tích phân Ch.3)" required
-                   class="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl bg-ceramic border border-espresso/12 text-espresso placeholder:text-stone focus:border-cobalt focus:outline-none">
-            <select id="cal-sub" class="px-3.5 py-2 rounded-xl bg-ceramic border border-espresso/12 text-espresso focus:border-cobalt focus:outline-none">
+                   class="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl bg-ceramic border border-espresso/[0.12] text-espresso placeholder:text-stone focus:border-cobalt focus:outline-none">
+            <select id="cal-sub" class="px-3.5 py-2 rounded-xl bg-ceramic border border-espresso/[0.12] text-espresso focus:border-cobalt focus:outline-none">
                 <option value="15 phút">15 phút</option>
                 <option value="30 phút">30 phút</option>
                 <option value="45 phút">45 phút</option>
                 <option value="60 phút">60 phút</option>
             </select>
-            <select id="cal-type" class="px-3.5 py-2 rounded-xl bg-ceramic border border-espresso/12 text-espresso focus:border-cobalt focus:outline-none">
+            <select id="cal-type" class="px-3.5 py-2 rounded-xl bg-ceramic border border-espresso/[0.12] text-espresso focus:border-cobalt focus:outline-none">
                 <option value="quiz">Làm Quiz</option>
                 <option value="boss">Đánh Boss</option>
                 <option value="flashcard">Flashcard</option>

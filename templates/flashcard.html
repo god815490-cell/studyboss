@@ -89,13 +89,13 @@
                      class="fc-perspective cursor-pointer select-none focus:outline-none">
                     <div id="fc-flip-inner" class="fc-flip-inner">
                         <!-- FRONT FACE: Matte Sunlit Ceramic -->
-                        <div class="fc-face ceramic-card-static rounded-3xl bg-ceramic-elevated border border-espresso/12 hover:border-terracotta/45 p-7 sm:p-9 flex flex-col justify-between shadow-ceramic-hover transition-colors">
+                        <div class="fc-face ceramic-card-static rounded-3xl bg-ceramic-elevated border border-espresso/[0.12] hover:border-terracotta/45 p-7 sm:p-9 flex flex-col justify-between shadow-ceramic-hover transition-colors">
                             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-espresso/[0.08] pb-3.5">
                                 <div class="flex items-center gap-2">
                                     <span class="px-2.5 py-0.5 rounded-full bg-sand border border-espresso/10 sb-tag text-stone">MẶT TRƯỚC</span>
                                     <span id="fc-tag" class="px-2.5 py-0.5 rounded-full sb-tag bg-cobalt/10 text-cobalt border border-cobalt/25">KHÁI NIỆM</span>
                                 </div>
-                                <span id="fc-srs-badge" class="px-3 py-0.5 rounded-full font-mono text-[11px] font-bold bg-terracotta/12 text-gold border border-terracotta/35">
+                                <span id="fc-srs-badge" class="px-3 py-0.5 rounded-full font-mono text-[11px] font-bold bg-terracotta/[0.12] text-gold border border-terracotta/35">
                                     SRS // HÔM NAY
                                 </span>
                             </div>
@@ -119,9 +119,9 @@
                             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-espresso/[0.08] pb-3.5">
                                 <div class="flex items-center gap-1.5">
                                     <span class="px-2.5 py-0.5 rounded-full sb-tag bg-espresso text-[#FFFDF9]">MẶT SAU · ĐÁP ÁN</span>
-                                    <span id="fc-conf-badge" class="px-2.5 py-0.5 rounded-full sb-tag bg-mint/12 text-mint border border-mint/35">TIN CẬY CAO</span>
+                                    <span id="fc-conf-badge" class="px-2.5 py-0.5 rounded-full sb-tag bg-mint/[0.12] text-mint border border-mint/35">TIN CẬY CAO</span>
                                 </div>
-                                <span id="fc-srs-badge-back" class="px-3 py-0.5 rounded-full font-mono text-[11px] font-bold bg-terracotta/12 text-gold border border-terracotta/35">
+                                <span id="fc-srs-badge-back" class="px-3 py-0.5 rounded-full font-mono text-[11px] font-bold bg-terracotta/[0.12] text-gold border border-terracotta/35">
                                     SRS // HÔM NAY
                                 </span>
                             </div>
@@ -197,7 +197,7 @@
         <aside class="lg:col-span-3 ceramic-card rounded-3xl p-5 space-y-4 text-xs">
             <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3">
                 <h2 class="sb-tag text-espresso">NHỊP ÔN NGẮT QUÃNG</h2>
-                <span class="px-2 py-0.5 rounded-full bg-mint/12 text-mint sb-tag">SM-2</span>
+                <span class="px-2 py-0.5 rounded-full bg-mint/[0.12] text-mint sb-tag">SM-2</span>
             </div>
             <p class="text-stone leading-relaxed">
                 Thuật toán lặp lại ngắt quãng giãn lịch ôn tự động theo mức phản xạ của bạn. Thẻ chưa đến hạn vẫn có thể lật ôn tự do mà không cộng thưởng trùng lặp.
@@ -248,7 +248,7 @@ function updateSrsBadge(card) {
     if (!srsEl || !card) return;
 
     if (card.is_due || !card.next_review_date) {
-        const dueCls = 'px-3 py-0.5 rounded-full font-mono text-[11px] font-bold bg-terracotta/12 text-gold border border-terracotta/35';
+        const dueCls = 'px-3 py-0.5 rounded-full font-mono text-[11px] font-bold bg-terracotta/[0.12] text-gold border border-terracotta/35';
         srsEl.textContent = 'SRS // HÔM NAY';
         srsEl.className = dueCls;
         if (srsBack) {
@@ -256,7 +256,7 @@ function updateSrsBadge(card) {
             srsBack.className = dueCls;
         }
     } else {
-        const schedCls = 'px-3 py-0.5 rounded-full font-mono text-[11px] font-bold bg-mint/12 text-mint border border-mint/35';
+        const schedCls = 'px-3 py-0.5 rounded-full font-mono text-[11px] font-bold bg-mint/[0.12] text-mint border border-mint/35';
         srsEl.textContent = `SRS // ${card.next_review_date}`;
         srsEl.className = schedCls;
         if (srsBack) {
@@ -275,13 +275,13 @@ function updateConfidenceMeta(card) {
     if (confEl) {
         const band = String(card.confidence_band || 'high').toLowerCase();
         if (band === 'low') {
-            confEl.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-coral/12 text-coral border border-coral/35';
+            confEl.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-coral/[0.12] text-coral border border-coral/35';
             confEl.textContent = 'CẦN KIỂM CHỨNG';
         } else if (band === 'medium') {
-            confEl.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-terracotta/12 text-gold border border-terracotta/35';
+            confEl.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-terracotta/[0.12] text-gold border border-terracotta/35';
             confEl.textContent = 'TIN CẬY TB';
         } else {
-            confEl.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-mint/12 text-mint border border-mint/35';
+            confEl.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-mint/[0.12] text-mint border border-mint/35';
             confEl.textContent = 'TIN CẬY CAO';
         }
     }

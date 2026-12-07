@@ -57,8 +57,20 @@ class SqliteConnectionMixin:
         )
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA busy_timeout=30000;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
         conn.execute("PRAGMA foreign_keys=ON;")
         return conn
+
+    def wal_checkpoint_truncate(self) -> None:
+        """Gộp toàn bộ WAL vào file DB chính khi tắt server (bỏ qua nếu dùng :memory:)."""
+        if self._is_memory:
+            return
+        with self._lock:
+            conn = self.get_conn()
+            try:
+                conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+            finally:
+                self._close_conn(conn)
 
     def _close_conn(self, conn: sqlite3.Connection) -> None:
         if not self._is_memory:

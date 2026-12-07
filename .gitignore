@@ -12,6 +12,7 @@
 __pycache__/
 *.py[cod]
 *.pyo
+.pytest_cache/
 .venv/
 venv/
 env/
@@ -29,8 +30,10 @@ logs/
 # Upload temp
 uploads/
 
-# Build binaries
+# Build binaries & internal audit drafts
 tailwindcss*.exe
+REVIEW_REPORT.md
+FINAL_AUDIT_REPORT.md
 
 # Cho phép commit file mẫu
 !.env.example

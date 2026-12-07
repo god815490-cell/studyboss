@@ -23,11 +23,11 @@
     <div id="split-studio-view" class="flex-1 flex gap-4 min-h-0 relative">
         <!-- Mobile Sidebar Backdrop -->
         <div id="gauss-mobile-backdrop" onclick="toggleFolderSidebar(false)"
-             class="fixed inset-0 bg-espresso/25 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+             class="fixed inset-0 bg-espresso/25 backdrop-blur-sm z-30 hidden lg:hidden"></div>
 
         <!-- ==================== REGION 1: COLLAPSIBLE 3-TIER GLASS SIDEBAR (~280px) ==================== -->
         <aside id="gauss-folder-sidebar"
-               class="gauss-sidebar-shell glass-panel rounded-[24px] flex flex-col overflow-hidden fixed lg:relative inset-y-20 left-3 z-40 lg:inset-auto lg:z-10 h-[calc(100vh-10rem)] lg:h-[calc(100vh-7.5rem)] lg:min-h-[600px] lg:max-h-[860px] hidden lg:flex">
+               class="gauss-sidebar-shell glass-panel rounded-[24px] flex flex-col overflow-hidden fixed lg:relative inset-y-20 left-3 z-40 lg:inset-auto lg:z-10 h-[calc(100vh-10rem)] lg:h-[calc(100vh-8.5rem)] lg:min-h-[480px] lg:max-h-[860px] hidden lg:flex">
             <!-- Sidebar Header -->
             <div class="px-4 py-3.5 border-b border-espresso/[0.08] bg-ceramic/75 flex items-center justify-between gap-2 shrink-0">
                 <div class="flex items-center gap-2 min-w-0">
@@ -103,7 +103,7 @@
         </aside>
 
         <!-- ==================== REGION 2 + 3: MAIN 2-COLUMN WORKSPACE + SINGLE SMART CHAT BAR ==================== -->
-        <div class="flex-1 min-w-0 flex flex-col gap-3 lg:h-[calc(100vh-7.5rem)] lg:min-h-[600px] lg:max-h-[860px]">
+        <div class="flex-1 min-w-0 flex flex-col gap-3 lg:h-[calc(100vh-8.5rem)] lg:min-h-[480px] lg:max-h-[860px]">
             <!-- Top Breadcrumb Bar: Toggle + Môn học / Chủ đề / Tên bài + RAG Badge + Intent Chip + Verify -->
             <header class="ceramic-card-static rounded-[20px] px-3.5 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
                 <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -117,7 +117,7 @@
                     <!-- 3-Level Breadcrumb: Môn học / Chủ đề / Tên bài toán -->
                     <div class="flex items-center gap-1.5 min-w-0 relative flex-wrap sm:flex-nowrap" id="breadcrumb-root">
                         <span id="breadcrumb-subject-name"
-                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-ceramic border border-espresso/12 text-[11px] font-bold text-espresso max-w-[140px] truncate shrink-0">
+                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-ceramic border border-espresso/[0.12] text-[11px] font-bold text-espresso max-w-[140px] truncate shrink-0">
                             Tự do / Ngoài giáo trình
                         </span>
                         <span class="text-stone text-xs shrink-0">/</span>
@@ -141,7 +141,7 @@
                 <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
                     <!-- RAG / General Knowledge Context Badge -->
                     <span id="rag-context-badge"
-                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border sb-tag bg-sand/80 text-stone border-espresso/12 max-w-[180px] truncate">
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border sb-tag bg-sand/80 text-stone border-espresso/[0.12] max-w-[180px] truncate">
                         Kiến thức chung
                     </span>
 
@@ -283,7 +283,7 @@
                         <!-- Empty State -->
                         <div id="right-empty-state" class="h-full flex flex-col justify-center py-4">
                             <div class="ceramic-card-static p-5 space-y-2.5">
-                                <span class="inline-flex px-2.5 py-0.5 rounded-full bg-cobalt/12 text-cobalt border border-cobalt/25 sb-tag">3 PHẦN TÁCH BẠCH</span>
+                                <span class="inline-flex px-2.5 py-0.5 rounded-full bg-cobalt/[0.12] text-cobalt border border-cobalt/25 sb-tag">3 PHẦN TÁCH BẠCH</span>
                                 <h3 class="font-serif text-base font-bold text-espresso">Giải thích trực quan &amp; Lưu theo Môn học</h3>
                                 <ul class="text-xs sm:text-sm text-stone space-y-1.5 leading-relaxed">
                                     <li><strong class="text-espresso">01 · Giải thích bài chính:</strong> Bản chất từng bước khớp 1-1, định lý, trích dẫn <code class="font-mono text-espresso">[Trang X]</code>, kiểm tra kết quả &amp; lỗi hay mắc.</li>
@@ -310,7 +310,7 @@
                         <div id="right-sec-main" class="hidden space-y-3.5">
                             <div class="flex items-center gap-2.5">
                                 <span class="sb-tag text-espresso shrink-0">01 · Giải thích bài chính</span>
-                                <div class="h-px flex-1 bg-espresso/12"></div>
+                                <div class="h-px flex-1 bg-espresso/[0.12]"></div>
                             </div>
 
                             <div id="right-main-steps-list" class="space-y-2.5"></div>
@@ -318,7 +318,7 @@
                             <div class="ceramic-card-static p-3.5 rounded-2xl bg-sand/70 border border-espresso/10 border-l-4 border-l-mint space-y-1.5">
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="sb-tag text-mint">KIỂM TRA LẠI KẾT QUẢ</span>
-                                    <span id="right-ver-status" class="sb-tag px-2 py-0.5 rounded-full bg-mint/12 text-mint"></span>
+                                    <span id="right-ver-status" class="sb-tag px-2 py-0.5 rounded-full bg-mint/[0.12] text-mint"></span>
                                 </div>
                                 <p id="right-ver-method" class="text-xs font-semibold text-espresso"></p>
                                 <div id="right-ver-math" class="rich-math-text text-xs sm:text-sm text-espresso overflow-x-auto"></div>
@@ -383,7 +383,7 @@
                     <!-- Quick Subject Context Selector (synced with 3-tier Sidebar) -->
                     <select id="smart-subject-select" onchange="handleComposerSubjectChange()"
                             aria-label="Chọn ngữ cảnh Môn học đang hỏi"
-                            class="px-2.5 py-2 rounded-xl bg-sand/85 border border-espresso/12 text-xs font-semibold text-espresso max-w-[175px] truncate shrink-0 focus:outline-none focus:border-cobalt"></select>
+                            class="px-2.5 py-2 rounded-xl bg-sand/85 border border-espresso/[0.12] text-xs font-semibold text-espresso max-w-[175px] truncate shrink-0 focus:outline-none focus:border-cobalt"></select>
 
                     <input id="smart-turn-input" type="text" autocomplete="off"
                            placeholder="Nhập bài toán mới, hỏi kỹ hơn về một bước, hoặc gõ 'cho thêm ví dụ'..."
@@ -451,7 +451,7 @@
                 {% for msg in data.gauss_chat %}
                 {% if msg.role == 'user' %}
                 <div class="flex justify-end">
-                    <div class="max-w-2xl px-5 py-3.5 rounded-2xl rounded-tr-sm bg-sand/85 border border-espresso/12 text-sm text-espresso shadow-ceramic">
+                    <div class="max-w-2xl px-5 py-3.5 rounded-2xl rounded-tr-sm bg-sand/85 border border-espresso/[0.12] text-sm text-espresso shadow-ceramic">
                         <p class="leading-relaxed break-words font-medium">{{ msg.text }}</p>
                     </div>
                 </div>
@@ -525,9 +525,9 @@ const studioState = {
 };
 
 const EXAMPLE_PALETTES = [
-    {badge: 'bg-cobalt/12 text-cobalt border-cobalt/35', border: 'border-l-cobalt', line: 'bg-cobalt/25'},
-    {badge: 'bg-mint/12 text-mint border-mint/35', border: 'border-l-mint', line: 'bg-mint/25'},
-    {badge: 'bg-terracotta/12 text-gold border-terracotta/35', border: 'border-l-terracotta', line: 'bg-terracotta/25'}
+    {badge: 'bg-cobalt/[0.12] text-cobalt border-cobalt/35', border: 'border-l-cobalt', line: 'bg-cobalt/25'},
+    {badge: 'bg-mint/[0.12] text-mint border-mint/35', border: 'border-l-mint', line: 'bg-mint/25'},
+    {badge: 'bg-terracotta/[0.12] text-gold border-terracotta/35', border: 'border-l-terracotta', line: 'bg-terracotta/25'}
 ];
 
 let hoverScrollTimer = null;
@@ -753,14 +753,14 @@ function setIntentChip(intent) {
     el.classList.remove(
         'hidden',
         'bg-espresso', 'text-[#FFFDF9]', 'border-espresso',
-        'bg-cobalt/12', 'text-cobalt', 'border-cobalt/30',
-        'bg-mint/12', 'text-mint', 'border-mint/30'
+        'bg-cobalt/[0.12]', 'text-cobalt', 'border-cobalt/30',
+        'bg-mint/[0.12]', 'text-mint', 'border-mint/30'
     );
     if (intent === 'add_example') {
-        el.classList.add('bg-cobalt/12', 'text-cobalt', 'border-cobalt/30');
+        el.classList.add('bg-cobalt/[0.12]', 'text-cobalt', 'border-cobalt/30');
         el.textContent = 'Ví dụ bổ sung';
     } else if (intent === 'explain_followup') {
-        el.classList.add('bg-mint/12', 'text-mint', 'border-mint/30');
+        el.classList.add('bg-mint/[0.12]', 'text-mint', 'border-mint/30');
         el.textContent = 'Giải thích thêm';
     } else {
         el.classList.add('bg-espresso', 'text-[#FFFDF9]', 'border-espresso');
@@ -771,15 +771,15 @@ function setIntentChip(intent) {
 function applyConfidenceBadge(el, band) {
     if (!el) return;
     const lv = String(band || 'medium').toLowerCase();
-    el.classList.remove('hidden', 'bg-mint/12', 'text-mint', 'border-mint/30', 'bg-coral/12', 'text-coral', 'border-coral/35', 'bg-terracotta/12', 'text-gold', 'border-terracotta/35');
+    el.classList.remove('hidden', 'bg-mint/[0.12]', 'text-mint', 'border-mint/30', 'bg-coral/[0.12]', 'text-coral', 'border-coral/35', 'bg-terracotta/[0.12]', 'text-gold', 'border-terracotta/35');
     if (lv === 'high') {
-        el.classList.add('bg-mint/12', 'text-mint', 'border-mint/30');
+        el.classList.add('bg-mint/[0.12]', 'text-mint', 'border-mint/30');
         el.textContent = 'TIN CẬY: CAO';
     } else if (lv === 'low') {
-        el.classList.add('bg-coral/12', 'text-coral', 'border-coral/35');
+        el.classList.add('bg-coral/[0.12]', 'text-coral', 'border-coral/35');
         el.textContent = 'TIN CẬY: THẤP';
     } else {
-        el.classList.add('bg-terracotta/12', 'text-gold', 'border-terracotta/35');
+        el.classList.add('bg-terracotta/[0.12]', 'text-gold', 'border-terracotta/35');
         el.textContent = 'TIN CẬY: TB';
     }
 }
@@ -832,14 +832,14 @@ function updateBreadcrumbAndRagBadge() {
 
     subjEl.textContent = subjectName;
     ragBadge.classList.remove(
-        'bg-mint/12', 'text-mint', 'border-mint/30',
-        'bg-sand/80', 'text-stone', 'border-espresso/12'
+        'bg-mint/[0.12]', 'text-mint', 'border-mint/30',
+        'bg-sand/80', 'text-stone', 'border-espresso/[0.12]'
     );
     if (hasRag && ragName) {
-        ragBadge.classList.add('bg-mint/12', 'text-mint', 'border-mint/30');
+        ragBadge.classList.add('bg-mint/[0.12]', 'text-mint', 'border-mint/30');
         ragBadge.textContent = `RAG: ${ragName}`;
     } else {
-        ragBadge.classList.add('bg-sand/80', 'text-stone', 'border-espresso/12');
+        ragBadge.classList.add('bg-sand/80', 'text-stone', 'border-espresso/[0.12]');
         ragBadge.textContent = 'Kiến thức chung';
     }
 }
@@ -951,7 +951,7 @@ function renderThreeTierTree() {
         // Tầng 1 — Môn học
         const subjBox = document.createElement('div');
         subjBox.className = 'rounded-2xl transition-colors ' + (
-            isSelectedSubj ? 'bg-ceramic/85 border border-espresso/12 shadow-ceramic' : 'bg-transparent'
+            isSelectedSubj ? 'bg-ceramic/85 border border-espresso/[0.12] shadow-ceramic' : 'bg-transparent'
         );
 
         const subjHeader = document.createElement('div');
@@ -987,7 +987,7 @@ function renderThreeTierTree() {
             sChip.className = 'font-mono text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-mint/15 text-mint border border-mint/30 shrink-0';
             sChip.textContent = 'RAG PDF';
         } else if (subj.type === 'custom') {
-            sChip.className = 'font-mono text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-cobalt/12 text-cobalt border border-cobalt/25 shrink-0';
+            sChip.className = 'font-mono text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-cobalt/[0.12] text-cobalt border border-cobalt/25 shrink-0';
             sChip.textContent = 'Tự tạo';
         } else {
             sChip.className = 'font-mono text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-sand text-stone border border-espresso/10 shrink-0';
@@ -1887,7 +1887,7 @@ function renderFollowupCard(fuItem, scrollToNew = false) {
     if (fuItem.related_step_no) {
         const relBtn = document.createElement('button');
         relBtn.type = 'button';
-        relBtn.className = 'ceramic-pressable px-2.5 py-0.5 rounded-full bg-cobalt/12 text-cobalt border border-cobalt/30 sb-tag';
+        relBtn.className = 'ceramic-pressable px-2.5 py-0.5 rounded-full bg-cobalt/[0.12] text-cobalt border border-cobalt/30 sb-tag';
         relBtn.textContent = `Liên quan: Bước ${fuItem.related_step_no}`;
         relBtn.onclick = () => pulseRelatedLeftStep(fuItem.related_step_no);
         headRow.appendChild(relBtn);
@@ -1941,15 +1941,15 @@ function renderIndependentVerification(verData, scrollToBox = false) {
     box.classList.remove('hidden', 'border-l-mint', 'border-l-coral', 'border-l-terracotta');
 
     const verdict = String(verData.verdict || verData.status || 'verified').toLowerCase();
-    let badgeCls = 'bg-mint/12 text-mint border-mint/30';
+    let badgeCls = 'bg-mint/[0.12] text-mint border-mint/30';
     let badgeTxt = 'ĐÃ KIỂM CHỨNG · CHÍNH XÁC';
     let borderCls = 'border-l-mint';
     if (verdict === 'error_found') {
-        badgeCls = 'bg-coral/12 text-coral border-coral/35';
+        badgeCls = 'bg-coral/[0.12] text-coral border-coral/35';
         badgeTxt = 'PHÁT HIỆN LỖI CẦN SỬA';
         borderCls = 'border-l-coral';
     } else if (verdict === 'needs_review') {
-        badgeCls = 'bg-terracotta/12 text-gold border-terracotta/35';
+        badgeCls = 'bg-terracotta/[0.12] text-gold border-terracotta/35';
         badgeTxt = 'CẦN RÀ SOÁT THÊM';
         borderCls = 'border-l-terracotta';
     }
@@ -1990,7 +1990,7 @@ function renderIndependentVerification(verData, scrollToBox = false) {
             if (it.step_no) {
                 const jBtn = document.createElement('button');
                 jBtn.type = 'button';
-                jBtn.className = 'sb-tag px-2 py-0.5 rounded-full bg-cobalt/12 text-cobalt hover:bg-cobalt hover:text-[#FFFDF9]';
+                jBtn.className = 'sb-tag px-2 py-0.5 rounded-full bg-cobalt/[0.12] text-cobalt hover:bg-cobalt hover:text-[#FFFDF9]';
                 jBtn.textContent = `Bước ${it.step_no}`;
                 jBtn.onclick = () => pulseRelatedLeftStep(it.step_no);
                 rHead.appendChild(jBtn);
@@ -2331,7 +2331,7 @@ async function askGauss(qText) {
     const uDiv = document.createElement('div');
     uDiv.className = 'flex justify-end';
     const uBubble = document.createElement('div');
-    uBubble.className = 'max-w-2xl px-5 py-3.5 rounded-2xl rounded-tr-sm bg-sand/85 border border-espresso/12 text-sm text-espresso font-medium shadow-ceramic break-words';
+    uBubble.className = 'max-w-2xl px-5 py-3.5 rounded-2xl rounded-tr-sm bg-sand/85 border border-espresso/[0.12] text-sm text-espresso font-medium shadow-ceramic break-words';
     uBubble.textContent = cleanQ;
     uDiv.appendChild(uBubble);
     historyBox.appendChild(uDiv);

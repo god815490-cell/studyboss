@@ -42,7 +42,7 @@
         <span class="font-mono text-[10px] text-stone">3-STAGE SYNC</span>
     </div>
     <div class="grid grid-cols-3 gap-2 font-mono text-[10px]">
-        <div id="{{ s1_id }}" class="px-2.5 py-1.5 rounded-xl bg-cobalt/12 border border-cobalt/45 text-cobalt font-bold truncate">{{ label_1 }}</div>
+        <div id="{{ s1_id }}" class="px-2.5 py-1.5 rounded-xl bg-cobalt/[0.12] border border-cobalt/45 text-cobalt font-bold truncate">{{ label_1 }}</div>
         <div id="{{ s2_id }}" class="px-2.5 py-1.5 rounded-xl bg-ceramic border border-espresso/10 text-stone truncate">{{ label_2 }}</div>
         <div id="{{ s3_id }}" class="px-2.5 py-1.5 rounded-xl bg-ceramic border border-espresso/10 text-stone truncate">{{ label_3 }}</div>
     </div>
@@ -98,13 +98,13 @@
 {% set conf_key = (confidence_band or 'medium')|lower %}
 {% if conf_key == 'high' %}
     {% set conf_label = 'ĐỘ TIN CẬY CAO' %}
-    {% set conf_cls = 'bg-mint/12 text-mint border-mint/35' %}
+    {% set conf_cls = 'bg-mint/[0.12] text-mint border-mint/35' %}
 {% elif conf_key == 'low' %}
     {% set conf_label = 'AI DRAFT · CẦN KIỂM CHỨNG' %}
-    {% set conf_cls = 'bg-coral/12 text-coral border-coral/35' %}
+    {% set conf_cls = 'bg-coral/[0.12] text-coral border-coral/35' %}
 {% else %}
     {% set conf_label = 'AI DRAFT · TRUNG BÌNH' %}
-    {% set conf_cls = 'bg-terracotta/12 text-gold border-terracotta/35' %}
+    {% set conf_cls = 'bg-terracotta/[0.12] text-gold border-terracotta/35' %}
 {% endif %}
 <div class="p-4 rounded-2xl bg-sand/70 border border-espresso/[0.08] space-y-2.5 text-xs">
     <div class="flex flex-wrap items-center justify-between gap-2">

@@ -45,7 +45,7 @@
 
             <div class="p-6 flex flex-col items-center text-center space-y-5">
                 <div class="relative">
-                    <div id="profile-avatar-box" class="w-24 h-24 rounded-3xl bg-sand border border-espresso/12 text-espresso flex items-center justify-center text-3xl font-bold shadow-ceramic transition-colors {{ data.user.frame_id }}">
+                    <div id="profile-avatar-box" class="w-24 h-24 rounded-3xl bg-sand border border-espresso/[0.12] text-espresso flex items-center justify-center text-3xl font-bold shadow-ceramic transition-colors {{ data.user.frame_id }}">
                         {{ data.user.avatar }}
                     </div>
                     <span class="px-3 py-0.5 rounded-full bg-espresso text-[#FFFDF9] font-mono font-bold text-[10px] absolute -bottom-2.5 left-1/2 -translate-x-1/2 shadow-ceramic whitespace-nowrap">
@@ -120,7 +120,7 @@ function syncEquippedAvatarAndFrame(user) {
     const avatarBox = document.getElementById('profile-avatar-box');
     if (avatarBox) {
         avatarBox.textContent = avatarText;
-        avatarBox.className = `w-24 h-24 rounded-3xl bg-sand border border-espresso/12 text-espresso flex items-center justify-center text-3xl font-bold shadow-ceramic transition-colors ${user.frame_id || ''}`;
+        avatarBox.className = `w-24 h-24 rounded-3xl bg-sand border border-espresso/[0.12] text-espresso flex items-center justify-center text-3xl font-bold shadow-ceramic transition-colors ${user.frame_id || ''}`;
     }
 
     const titleEl = document.getElementById('profile-title');

@@ -1,5 +1,6 @@
 """Service chuyên trách Gia sư AI Gauss: Page-RAG, trí nhớ hội thoại tách theo môn (realm_id), điểm yếu & Split AI Studio."""
 
+import logging
 from typing import Any, Dict, List, Optional, Tuple
 
 from core.interfaces import LLMProvider, StudyRepository
@@ -11,6 +12,10 @@ from gateways.schemas import (
     normalize_split_solve_result,
     normalize_verify_solution_result,
 )
+
+logger = logging.getLogger("studyboss.tutor_service")
+MAX_CONVERSATION_EXAMPLES = 20
+MAX_CONVERSATION_FOLLOWUPS = 40
 
 
 class TutorService:
@@ -67,12 +72,14 @@ class TutorService:
         if not clean_rid:
             try:
                 user = self.repo.get_user_summary(account_id) or {}
-            except Exception:
+            except Exception as exc:
+                logger.warning("Không đọc được user summary cho '%s': %s", account_id, exc)
                 user = {}
             return {}, "", "Kiến thức nền tảng", "", str(user.get("name") or "Học viên")
         try:
             ctx = self.repo.get_realm_tutor_context(account_id, clean_rid)
-        except Exception:
+        except Exception as exc:
+            logger.warning("Không đọc được ngữ cảnh realm '%s' cho '%s': %s", clean_rid, account_id, exc)
             ctx = {}
         if not isinstance(ctx, dict):
             ctx = {}
@@ -101,7 +108,8 @@ class TutorService:
                 user_name,
                 realm_context=ctx,
             )
-        except Exception:
+        except Exception as exc:
+            logger.warning("Fallback solve_problem_split sang Offline RAG: %s", exc)
             raw_result = self._offline_fallback.solve_problem_split(
                 clean_q,
                 realm_name,
@@ -142,7 +150,8 @@ class TutorService:
                 user_name,
                 realm_context=ctx,
             )
-        except Exception:
+        except Exception as exc:
+            logger.warning("Fallback ask_followup_split sang Offline RAG: %s", exc)
             raw_result = self._offline_fallback.ask_followup_split(
                 clean_q,
                 curr,
@@ -175,7 +184,8 @@ class TutorService:
 
         try:
             raw_result = self.ai_gateway.verify_solution(clean_q, step_list, clean_ans)
-        except Exception:
+        except Exception as exc:
+            logger.warning("Fallback verify_solution sang Offline: %s", exc)
             raw_result = self._offline_fallback.verify_solution(clean_q, step_list, clean_ans)
 
         normalized = normalize_verify_solution_result(
@@ -369,7 +379,8 @@ class TutorService:
                 realm_context=ctx,
                 force_new_problem=bool(force_new_problem),
             )
-        except Exception:
+        except Exception as exc:
+            logger.warning("Fallback smart_turn sang Offline RAG: %s", exc)
             raw_turn = self._offline_fallback.smart_turn(
                 clean_msg,
                 existing_topics=existing_topic_names,
@@ -505,7 +516,7 @@ class TutorService:
                 "ai_source": turn["ai_source"],
                 "ai_warning": turn.get("ai_warning", ""),
             }
-            state_copy["examples"] = [*state_copy["examples"], ex_item]
+            state_copy["examples"] = [*state_copy["examples"], ex_item][-MAX_CONVERSATION_EXAMPLES:]
             state_copy["last_intent"] = "add_example"
             saved_conv = self.repo.update_gauss_conversation(account_id, active_conv["id"], state=state_copy)
             fresh_tree = self.repo.get_gauss_tree(account_id)
@@ -527,7 +538,7 @@ class TutorService:
             "ai_source": turn["ai_source"],
             "ai_warning": turn.get("ai_warning", ""),
         }
-        state_copy["followups"] = [*state_copy["followups"], fu_item]
+        state_copy["followups"] = [*state_copy["followups"], fu_item][-MAX_CONVERSATION_FOLLOWUPS:]
         state_copy["last_intent"] = "explain_followup"
         saved_conv = self.repo.update_gauss_conversation(account_id, active_conv["id"], state=state_copy)
         fresh_tree = self.repo.get_gauss_tree(account_id)

@@ -15,7 +15,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from core.ai_config import PROVIDER_OPENAI, get_openai_config, openai_display_name
 from core.interfaces import LLMGateway
-from core.security import neutralize_prompt_tags, sanitize_obj
+from core.security import neutralize_prompt_tags, parse_llm_json_safe, sanitize_obj
 from gateways.errors import LLMGatewayError, get_llm_timeout
 from gateways.llm_gateway import BaseStructuredLLMGateway
 
@@ -104,15 +104,10 @@ def call_openai_compatible_json(
                     raise LLMGatewayError(f"API ({model}) trả về nội dung rỗng.")
                 if choices[0].get("finish_reason") == "length":
                     raise LLMGatewayError(f"Phản hồi từ {model} bị cắt ngắn do vượt giới hạn token (finish_reason=length).")
-                content = re.sub(r"^```(?:json)?\s*", "", content)
-                content = re.sub(r"\s*```$", "", content)
                 try:
-                    return sanitize_obj(json.loads(content))
+                    return sanitize_obj(parse_llm_json_safe(content))
                 except json.JSONDecodeError:
-                    m = re.search(r"\{.*\}", content, re.S)
-                    if not m:
-                        raise LLMGatewayError(f"Phản hồi JSON từ {model} không hợp lệ.")
-                    return sanitize_obj(json.loads(m.group(0)))
+                    raise LLMGatewayError(f"Phản hồi JSON từ {model} không hợp lệ.")
             except urllib.error.HTTPError as http_err:
                 status = http_err.code
                 body = ""
@@ -137,7 +132,7 @@ def call_openai_compatible_json(
                     last_error = LLMGatewayError(
                         f"API đang quá tải hoặc hết quota tạm thời (HTTP {status}).", status_code=status
                     )
-                    if attempt < 2:
+                    if attempt < 3:
                         time.sleep(1.5)
                         continue
                     break

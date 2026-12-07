@@ -64,7 +64,7 @@
             <!-- Specular Top Glass Glint -->
             <div class="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#FFFDF9]/40 to-transparent" aria-hidden="true"></div>
 
-            <div class="px-5 py-3.5 bg-white/[0.04] border-b border-white/12 flex items-center justify-between">
+            <div class="px-5 py-3.5 bg-white/[0.04] border-b border-white/[0.12] flex items-center justify-between">
                 <span class="inline-flex items-center gap-1.5 sb-tag text-coral">
                     <span class="w-1.5 h-1.5 rounded-full bg-coral animate-pulse"></span>
                     ENRAGED · PHA 02
@@ -175,7 +175,7 @@
         <section class="lg:col-span-7 ceramic-card rounded-3xl overflow-hidden">
             <div class="px-6 py-4 bg-sand/70 border-b border-espresso/[0.08] flex flex-wrap items-center justify-between gap-2">
                 <span class="sb-tag text-terracotta">MA TRẬN NỐI CẶP · CHẤM TRÊN SERVER</span>
-                <span id="match-progress" class="px-3 py-1 rounded-full bg-mint/12 text-mint font-mono text-xs font-bold">Đã xác thực: {{ p2_matched|length }} / 4 cặp</span>
+                <span id="match-progress" class="px-3 py-1 rounded-full bg-mint/[0.12] text-mint font-mono text-xs font-bold">Đã xác thực: {{ p2_matched|length }} / 4 cặp</span>
             </div>
 
             <div class="p-6 sm:p-7 space-y-6">
@@ -204,10 +204,10 @@
                         <p class="sb-tag text-stone">CỘT B · BIỂU THỨC ĐÍCH</p>
                         {% for ridx in phase2_right_order %}
                         {% set pair = phase2_pairs[ridx] %}
-                        <button type="button" onclick="pickRight({{ pair.id }})" id="right-{{ pair.id }}"
+                        <button type="button" onclick="pickRightSlot({{ loop.index0 }})" id="right-slot-{{ loop.index0 }}"
                                 class="ceramic-pressable w-full p-4 rounded-2xl bg-sand/60 border border-espresso/10 hover:border-terracotta font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 shadow-ceramic">
                             <span class="rich-math-text min-w-0 break-words overflow-x-auto flex-1">{{ pair.right }}</span>
-                            <span id="status-r-{{ pair.id }}" class="font-mono text-[11px] text-stone shrink-0">NỐI</span>
+                            <span id="status-r-slot-{{ loop.index0 }}" class="font-mono text-[11px] text-stone shrink-0">NỐI</span>
                         </button>
                         {% endfor %}
                     </div>
@@ -229,6 +229,7 @@
 
 <script>
 const BOSS_ID = {{ (current_boss.id or 'dragon') | tojson }};
+const RIGHT_SLOT_ORDER = {{ phase2_right_order | tojson }};
 let activeLeft = null;
 let verifiedSet = new Set({{ (current_boss.phase2_matched or []) | tojson }});
 let pendingPairs = {};
@@ -317,9 +318,10 @@ function updateP2BossHp(boss) {
 function refreshPairStyles() {
     [0, 1, 2, 3].forEach(i => {
         const lBtn = document.getElementById('left-' + i);
-        const rBtn = document.getElementById('right-' + i);
+        const rSlot = RIGHT_SLOT_ORDER.indexOf(i);
+        const rBtn = document.getElementById('right-slot-' + rSlot);
         const sl = document.getElementById('status-l-' + i);
-        const sr = document.getElementById('status-r-' + i);
+        const sr = document.getElementById('status-r-slot-' + rSlot);
         if (!lBtn || !rBtn || !sl || !sr) return;
 
         if (verifiedSet.has(i)) {
@@ -359,8 +361,9 @@ function pickLeft(id) {
     refreshPairStyles();
 }
 
-function pickRight(id) {
-    if (p2Busy || activeLeft === null || verifiedSet.has(id)) return;
+function pickRightSlot(slotIdx) {
+    const id = RIGHT_SLOT_ORDER[slotIdx];
+    if (id === undefined || p2Busy || activeLeft === null || verifiedSet.has(id)) return;
     pendingPairs[activeLeft] = id;
     activeLeft = null;
     refreshPairStyles();

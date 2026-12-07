@@ -67,13 +67,20 @@ def check_latex_balanced(text: str) -> bool:
         return False
     for block in _MATH_BLOCK_RE.findall(s):
         depth = 0
-        for ch in block:
+        i = 0
+        n = len(block)
+        while i < n:
+            ch = block[i]
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
             if ch == "{":
                 depth += 1
             elif ch == "}":
                 depth -= 1
                 if depth < 0:
                     return False
+            i += 1
         if depth != 0:
             return False
     return True
@@ -119,16 +126,28 @@ def repair_latex_delimiters(text: str) -> str:
         else:
             open_d, close_d = "$", "$"
         inner = blk[len(open_d):-len(close_d)]
-        opens = inner.count("{")
-        closes = inner.count("}")
+        opens = 0
+        closes = 0
+        close_positions: list[int] = []
+        i = 0
+        n = len(inner)
+        while i < n:
+            ch = inner[i]
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            if ch == "{":
+                opens += 1
+            elif ch == "}":
+                closes += 1
+                close_positions.append(i)
+            i += 1
         if opens > closes:
             inner = inner + ("}" * (opens - closes))
         elif closes > opens:
             extra = closes - opens
-            for _ in range(extra):
-                pos = inner.rfind("}")
-                if pos != -1:
-                    inner = inner[:pos] + inner[pos + 1:]
+            for pos in reversed(close_positions[-extra:]):
+                inner = inner[:pos] + inner[pos + 1:]
         return f"{open_d}{inner}{close_d}"
 
     s = _MATH_BLOCK_RE.sub(_fix_block, s)

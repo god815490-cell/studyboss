@@ -50,7 +50,13 @@ async def lifespan(app: FastAPI):
     init_db(False)
     logger.info("%s", provider_log_line(get_ai_status()))
     logger.info("StudyBoss 3.1 đã khởi động (DEV_MODE=%s).", DEV_MODE)
-    yield
+    try:
+        yield
+    finally:
+        try:
+            default_repo.wal_checkpoint_truncate()
+        except Exception as exc:
+            logger.warning("WAL checkpoint khi tắt server thất bại: %s", exc)
 
 
 app = FastAPI(title="StudyBoss 3.1 — Củng Cố Học Tập AI RPG", lifespan=lifespan)
@@ -78,13 +84,12 @@ async def security_headers(request: Request, call_next):
 @app.middleware("http")
 async def csrf_origin_guard(request: Request, call_next):
     if request.method in ("POST", "PUT", "DELETE", "PATCH"):
-        host = request.headers.get("host", "")
-        origin = request.headers.get("origin")
-        referer = request.headers.get("referer")
-        check_url = origin or referer
-        if check_url and host:
-            parsed = urlparse(check_url)
-            if parsed.netloc and parsed.netloc != host:
+        _norm = lambda h: (h or "").split(",")[0].strip().lower().removesuffix(":80").removesuffix(":443")
+        allowed_hosts = {_norm(request.headers.get("host", "")), _norm(request.headers.get("x-forwarded-host", ""))} - {""}
+        check_url = request.headers.get("origin") or request.headers.get("referer")
+        if check_url and allowed_hosts:
+            parsed_host = _norm(urlparse(check_url).netloc)
+            if parsed_host and parsed_host not in allowed_hosts:
                 return JSONResponse(
                     {"ok": False, "message": "Từ chối truy cập: Nguồn gốc yêu cầu (Origin/Referer) không hợp lệ (CSRF Guard)."},
                     status_code=403,
@@ -126,5 +131,6 @@ app.include_router(calendar_router.router)
 
 if __name__ == "__main__":
     print(provider_log_line(get_ai_status()), flush=True)
-    debug_reload = os.environ.get("DEBUG", "0") == "1"
-    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=debug_reload)
+    host = os.environ.get("HOST", "127.0.0.1")
+    port = int(os.environ.get("PORT", "8000"))
+    uvicorn.run("main:app", host=host, port=port, reload=os.environ.get("DEBUG", "0") == "1", proxy_headers=True, forwarded_allow_ips="*")

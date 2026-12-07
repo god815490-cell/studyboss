@@ -48,7 +48,7 @@
                     <span id="ad-q-counter" class="px-2.5 py-0.5 rounded-full sb-tag bg-espresso text-[#FFFDF9]">CÂU {{ 1 if data.quiz_bank|length > 0 else 0 }} / {{ data.quiz_bank|length }}</span>
                     <span id="ad-q-diff-pill" class="px-2.5 py-0.5 rounded-full sb-tag bg-ceramic text-terracotta border border-terracotta/35">★ 3/5</span>
                     <span id="ad-q-bloom-pill" class="px-2.5 py-0.5 rounded-full sb-tag bg-ceramic text-stone border border-espresso/10">Thông hiểu</span>
-                    <span id="ad-q-conf-pill" class="px-2.5 py-0.5 rounded-full sb-tag bg-mint/12 text-mint border border-mint/35">TIN CẬY CAO</span>
+                    <span id="ad-q-conf-pill" class="px-2.5 py-0.5 rounded-full sb-tag bg-mint/[0.12] text-mint border border-mint/35">TIN CẬY CAO</span>
                 </div>
                 <span class="hidden sm:inline sb-tag text-stone">PHÍM: [1–4] · [ENTER]</span>
             </div>
@@ -93,7 +93,7 @@
             <div class="space-y-3.5">
                 <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3">
                     <h2 class="sb-tag text-espresso">PHỔ FLOW ZONE 5 BẬC</h2>
-                    <span class="px-2.5 py-0.5 rounded-full bg-mint/12 text-mint sb-tag">TỐI ƯU: 3–4</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-mint/[0.12] text-mint sb-tag">TỐI ƯU: 3–4</span>
                 </div>
 
                 <!-- Segmented 5-Level Ceramic Gauge -->
@@ -143,7 +143,7 @@
                     <span class="text-stone leading-relaxed">Sai 2 câu liên tiếp: giảm 1 bậc độ khó và tự động hiển thị lời giải từng bước.</span>
                 </div>
                 <div class="p-3.5 flex items-start gap-3">
-                    <span class="px-2 py-0.5 rounded-full bg-ceramic border border-espresso/12 font-mono font-bold text-espresso shrink-0">CFG</span>
+                    <span class="px-2 py-0.5 rounded-full bg-ceramic border border-espresso/[0.12] font-mono font-bold text-espresso shrink-0">CFG</span>
                     <span class="text-stone leading-relaxed">Đồng bộ trực tiếp với hồ sơ Hệ <strong class="text-espresso">{{ data.user.rpg_class }}</strong> ({{ data.user.daily_minutes }} phút/ngày).</span>
                 </div>
             </div>
@@ -230,13 +230,13 @@ function applyAdaptiveConfidence(level, score) {
     const lv = String(level || 'high').toLowerCase();
     const pct = (typeof score === 'number' && !isNaN(score)) ? ` (${Math.round(score * 100)}%)` : '';
     if (lv === 'low') {
-        pill.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-coral/12 text-coral border border-coral/35';
+        pill.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-coral/[0.12] text-coral border border-coral/35';
         pill.textContent = `CẦN KIỂM CHỨNG${pct}`;
     } else if (lv === 'medium') {
-        pill.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-terracotta/12 text-gold border border-terracotta/35';
+        pill.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-terracotta/[0.12] text-gold border border-terracotta/35';
         pill.textContent = `TIN CẬY TB${pct}`;
     } else {
-        pill.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-mint/12 text-mint border border-mint/35';
+        pill.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-mint/[0.12] text-mint border border-mint/35';
         pill.textContent = `TIN CẬY CAO${pct}`;
     }
 }
@@ -308,7 +308,7 @@ function renderAdaptiveQuestion() {
 
         const badge = document.createElement('span');
         badge.id = `ad-badge-${i}`;
-        badge.className = 'w-7 h-7 rounded-xl bg-ceramic border border-espresso/12 group-hover:bg-espresso group-hover:text-[#FFFDF9] group-hover:border-espresso text-espresso font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors';
+        badge.className = 'w-7 h-7 rounded-xl bg-ceramic border border-espresso/[0.12] group-hover:bg-espresso group-hover:text-[#FFFDF9] group-hover:border-espresso text-espresso font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors';
         badge.textContent = labels[i];
 
         const textSpan = document.createElement('span');

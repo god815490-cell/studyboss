@@ -25,6 +25,9 @@ def get_account_auth_by_email_sql(repo, email: str) -> Optional[dict]:
 def create_account_tx(
     repo, full_name: str, email: str, password_hash: str, rpg_class: str
 ) -> Tuple[int, dict, Optional[str]]:
+    full_name = (full_name or "").strip()
+    if not full_name:
+        return 422, {"ok": False, "message": "Họ tên không được để trống."}, None
     short_name = full_name.split()[-1]
     base_id = re.sub(r"[^a-z0-9]+", "", full_name.lower())[:12] or "knight"
 
@@ -81,9 +84,26 @@ def update_onboarding_tx(
     return repo.get_user_summary(acc_id)
 
 
-def update_theme_tx(repo, acc_id: str, theme: str) -> None:
+def update_theme_tx(repo, acc_id: str, theme: str) -> Tuple[int, dict]:
     with repo.atomic_transaction() as (conn, cur):
+        shop_row = cur.execute(
+            "SELECT id, name, price FROM shop_catalog WHERE category = 'theme' AND meta_value = ? AND price > 0",
+            (theme,),
+        ).fetchone()
+        if shop_row:
+            acc_row = cur.execute(
+                "SELECT inventory_json FROM accounts WHERE id = ?",
+                (acc_id,),
+            ).fetchone()
+            inv = json.loads((acc_row["inventory_json"] if acc_row else None) or "{}")
+            owned = inv.get("owned") or {}
+            if not owned.get(shop_row["id"]):
+                return 403, {
+                    "ok": False,
+                    "message": f"🔒 Bạn chưa sở hữu chủ đề '{shop_row['name']}' (cần mở khóa tại Cửa hàng).",
+                }
         cur.execute("UPDATE accounts SET theme_id = ? WHERE id = ?", (theme, acc_id))
+    return 200, {"ok": True, "theme": theme, "message": "🎨 Đã đổi giao diện chủ đề!"}
 
 
 def calendar_add_tx(

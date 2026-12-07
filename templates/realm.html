@@ -123,7 +123,7 @@
                             </span>
                             <div class="flex items-center gap-2">
                                 <a href="/quiz?realm_id={{ realm.id }}" onclick="event.stopPropagation()" class="btn-ceramic px-3.5 py-1.5 rounded-full text-xs font-semibold">Làm Quiz</a>
-                                <a href="/boss?boss_id={{ ch.boss_id }}&amp;realm_id={{ realm.id }}" onclick="event.stopPropagation()" class="ceramic-pressable px-3.5 py-1.5 rounded-full bg-coral/12 border border-coral/35 text-coral hover:bg-coral hover:text-[#FFFDF9] text-xs font-semibold">Đánh Boss</a>
+                                <a href="/boss?boss_id={{ ch.boss_id }}&amp;realm_id={{ realm.id }}" onclick="event.stopPropagation()" class="ceramic-pressable px-3.5 py-1.5 rounded-full bg-coral/[0.12] border border-coral/35 text-coral hover:bg-coral hover:text-[#FFFDF9] text-xs font-semibold">Đánh Boss</a>
                             </div>
                         </div>
                     </div>
@@ -202,7 +202,7 @@
                 </div>
                 <p class="text-stone leading-relaxed">Yêu cầu AI tái tổng hợp tóm tắt, Quiz và Flashcard xoáy sâu vào một chủ đề cụ thể của tài liệu.</p>
                 <input id="custom-ai-topic" type="text" placeholder="Nhập trọng tâm muốn AI xoáy sâu (tùy chọn)..."
-                       class="w-full px-4 py-2.5 rounded-xl bg-sand/70 border border-espresso/12 text-espresso placeholder:text-stone focus:border-cobalt focus:bg-ceramic-elevated focus:outline-none transition-colors">
+                       class="w-full px-4 py-2.5 rounded-xl bg-sand/70 border border-espresso/[0.12] text-espresso placeholder:text-stone focus:border-cobalt focus:bg-ceramic-elevated focus:outline-none transition-colors">
 
                 {{ ai_loading_state(
                     wrap_id="regen-loading-wrap",
@@ -341,7 +341,7 @@ function renderChaptersDOM(chapters) {
 
         const bossLink = document.createElement('a');
         bossLink.href = `/boss?boss_id=${encodeURIComponent(ch.boss_id)}&realm_id=${encodeURIComponent(REALM_ID)}`;
-        bossLink.className = 'ceramic-pressable px-3.5 py-1.5 rounded-full bg-coral/12 border border-coral/35 text-coral hover:bg-coral hover:text-[#FFFDF9] text-xs font-semibold';
+        bossLink.className = 'ceramic-pressable px-3.5 py-1.5 rounded-full bg-coral/[0.12] border border-coral/35 text-coral hover:bg-coral hover:text-[#FFFDF9] text-xs font-semibold';
         bossLink.textContent = 'Đánh Boss';
 
         actions.appendChild(quizLink);
@@ -381,7 +381,7 @@ async function deleteThisRealm() {
 
 function setRegenStep(step) {
     const ids = ['regen-step-1', 'regen-step-2', 'regen-step-3'];
-    const activeCls = 'px-2.5 py-1.5 rounded-xl bg-cobalt/12 border border-cobalt/45 text-cobalt font-bold truncate';
+    const activeCls = 'px-2.5 py-1.5 rounded-xl bg-cobalt/[0.12] border border-cobalt/45 text-cobalt font-bold truncate';
     const doneCls = 'px-2.5 py-1.5 rounded-xl bg-mint/15 border border-mint/45 text-mint font-bold truncate';
     const idleCls = 'px-2.5 py-1.5 rounded-xl bg-ceramic border border-espresso/10 text-stone truncate';
     ids.forEach((id, i) => {

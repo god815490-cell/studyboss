@@ -327,7 +327,7 @@
                        class="btn-primary px-3.5 py-1.5 rounded-full text-[11px]">
                         PHA 2 →
                     </a>
-                    <span id="timer-display" class="px-3 py-1 rounded-full bg-coral/12 border border-coral/35 font-mono font-bold text-coral">00:18</span>
+                    <span id="timer-display" class="px-3 py-1 rounded-full bg-coral/[0.12] border border-coral/35 font-mono font-bold text-coral">00:18</span>
                 </div>
             </div>
 
@@ -455,7 +455,7 @@ function renderBossQuestion() {
         btn.onclick = () => attackBoss(i);
 
         const badge = document.createElement('span');
-        badge.className = 'w-7 h-7 rounded-xl bg-ceramic border border-espresso/12 group-hover:bg-espresso group-hover:text-[#FFFDF9] group-hover:border-espresso font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors';
+        badge.className = 'w-7 h-7 rounded-xl bg-ceramic border border-espresso/[0.12] group-hover:bg-espresso group-hover:text-[#FFFDF9] group-hover:border-espresso font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors';
         badge.textContent = labels[i] || String(i + 1);
 
         const textSpan = document.createElement('span');

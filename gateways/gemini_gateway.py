@@ -11,7 +11,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from core.ai_config import PROVIDER_GEMINI, gemini_primary_model
 from core.interfaces import LLMGateway
-from core.security import neutralize_prompt_tags, sanitize_obj
+from core.security import neutralize_prompt_tags, parse_llm_json_safe, sanitize_obj
 from gateways.errors import (
     DEFAULT_GEMINI_TIMEOUT_SEC,
     GeminiAPIError,
@@ -241,9 +241,7 @@ def call_gemini_json(
                     raise GeminiAPIError("Gemini trả về phần nội dung rỗng.")
 
                 raw_text = "\n".join(text_parts).strip()
-                raw_text = re.sub(r"^```(?:json)?\s*", "", raw_text)
-                raw_text = re.sub(r"\s*```$", "", raw_text)
-                parsed = json.loads(raw_text)
+                parsed = parse_llm_json_safe(raw_text)
                 return sanitize_obj(parsed)
 
             except urllib.error.HTTPError as http_err:
@@ -270,7 +268,7 @@ def call_gemini_json(
                         f"Gemini API Key không hợp lệ hoặc không có quyền truy cập (HTTP 401/403){detail}.",
                         status_code=status,
                     )
-                if status in (429, 503):
+                if status in (429, 500, 502, 503, 504):
                     detail = f" ({google_msg})" if google_msg else ""
                     last_error = GeminiAPIError(
                         f"Gemini API đang quá tải hoặc hết hạn mức tạm thời (HTTP {status}){detail}.",

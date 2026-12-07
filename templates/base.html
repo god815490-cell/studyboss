@@ -101,6 +101,9 @@
             const opts = Object.assign({}, options);
             const headers = Object.assign({'X-Requested-With': 'StudyBoss-UI'}, opts.headers || {});
             const isFormData = (typeof FormData !== 'undefined') && (opts.body instanceof FormData);
+            const isSlowAiOrUpload = /\/api\/(upload-pdf|ai\/|gauss\/)/.test(String(url || ''));
+            const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : (isSlowAiOrUpload ? 90000 : 45000);
+            delete opts.timeoutMs;
 
             if (opts.json !== undefined) {
                 headers['Content-Type'] = 'application/json';
@@ -111,6 +114,13 @@
                 opts.body = JSON.stringify(opts.body);
             }
             opts.headers = headers;
+
+            const controller = (typeof AbortController !== 'undefined' && !opts.signal) ? new AbortController() : null;
+            let timerId = null;
+            if (controller) {
+                opts.signal = controller.signal;
+                timerId = setTimeout(() => controller.abort(), timeoutMs);
+            }
 
             try {
                 const res = await fetch(url, opts);
@@ -132,12 +142,22 @@
                 }
                 return {ok: true, status: res.status, data, error: ''};
             } catch (err) {
+                if (err && err.name === 'AbortError') {
+                    return {
+                        ok: false,
+                        status: 408,
+                        data: null,
+                        error: `Hết thời gian chờ phản hồi (${Math.round(timeoutMs / 1000)}s). Vui lòng thử lại.`
+                    };
+                }
                 return {
                     ok: false,
                     status: 0,
                     data: null,
                     error: 'Không thể kết nối tới máy chủ cục bộ. Vui lòng kiểm tra mạng hoặc khởi động lại StudyBoss.'
                 };
+            } finally {
+                if (timerId !== null) clearTimeout(timerId);
             }
         }
     </script>

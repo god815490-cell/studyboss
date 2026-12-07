@@ -17,7 +17,7 @@
 
     <!-- Top Contrasting Espresso Raid Colossus Stage (#1E1916) -->
     <section class="boss-stage-espresso rounded-[28px] overflow-hidden relative">
-        <div class="px-6 py-3.5 bg-white/[0.04] border-b border-white/12 flex flex-wrap items-center justify-between gap-2">
+        <div class="px-6 py-3.5 bg-white/[0.04] border-b border-white/[0.12] flex flex-wrap items-center justify-between gap-2">
             <span class="inline-flex items-center gap-2 sb-tag text-[#F0C28A]">
                 <span class="w-1.5 h-1.5 rounded-full bg-coral"></span>
                 RAID COLOSSUS · TITAN ÔN THI (100.000 HP)
@@ -52,7 +52,7 @@
                 {% set hp_pct = ((data.raid_boss.hp or 0) / raid_max_hp * 100)|int %}
                 {% set dealt_pct = 100 - hp_pct %}
                 <div class="space-y-2">
-                    <div class="h-4 rounded-full bg-black/40 border border-white/12 relative overflow-hidden">
+                    <div class="h-4 rounded-full bg-black/40 border border-white/[0.12] relative overflow-hidden">
                         <div id="raid-hp-bar" class="h-full bg-coral rounded-full transition-all duration-500 ease-tactile" style="width: {{ hp_pct }}%"></div>
                         <div class="hp-segmented-dark absolute inset-0 pointer-events-none"></div>
                     </div>
@@ -121,7 +121,7 @@
             <div class="space-y-4">
                 <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3">
                     <h2 class="sb-tag text-terracotta">ĐÒN HỢP KÍCH TỔ ĐỘI</h2>
-                    <span class="px-2.5 py-0.5 rounded-full bg-coral/12 text-coral font-mono text-[11px] font-bold">-1.380 HP / HIT</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-coral/[0.12] text-coral font-mono text-[11px] font-bold">-1.380 HP / HIT</span>
                 </div>
 
                 <div class="flex flex-wrap gap-1.5 text-[11px] font-mono">
@@ -259,7 +259,7 @@ function renderRaidQuestion() {
         btn.className = 'ceramic-pressable group p-3.5 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta hover:bg-ceramic-elevated font-medium text-espresso text-left min-w-0 flex items-start gap-2.5 shadow-ceramic';
 
         const badge = document.createElement('span');
-        badge.className = 'w-6 h-6 rounded-lg bg-sand border border-espresso/12 group-hover:bg-espresso group-hover:text-[#FFFDF9] font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors';
+        badge.className = 'w-6 h-6 rounded-lg bg-sand border border-espresso/[0.12] group-hover:bg-espresso group-hover:text-[#FFFDF9] font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors';
         badge.textContent = labels[i] || String(i + 1);
 
         const txt = document.createElement('span');

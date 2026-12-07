@@ -43,7 +43,7 @@ class StudyService:
     def regenerate_realm(self, acc_id: str, realm_id: str, custom_topic: str) -> dict:
         realm_prev = self.repo.get_realm_for_regeneration(acc_id, realm_id)
         if not realm_prev or not realm_prev.get("id"):
-            raise ValueError("Chưa có giáo trình nào để tái tạo nội dung!")
+            raise LookupError("Không tìm thấy giáo trình tương ứng để tái tạo nội dung!")
 
         source_text = (
             custom_topic

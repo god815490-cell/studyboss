@@ -665,6 +665,14 @@ body:not([data-theme="void"]) .border-white\/10 {
 body:not([data-theme="void"]) .border-white\/15 {
   border-color: rgba(31, 26, 23, 0.13);
 }
+body:not([data-theme="void"]) .boss-stage-espresso .border-white\/10,
+body:not([data-theme="void"]) .boss-stage-espresso.border-white\/10 {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+body:not([data-theme="void"]) .boss-stage-espresso .border-white\/15,
+body:not([data-theme="void"]) .boss-stage-espresso.border-white\/15 {
+  border-color: rgba(255, 255, 255, 0.22);
+}
 body:not([data-theme="void"]) .border-white\/20 {
   border-color: rgba(31, 26, 23, 0.18);
 }

@@ -275,8 +275,9 @@ class TestAIEngineUnit:
         assert pdf_meta["analyzed_pages"] == MAX_PDF_PAGES_ANALYZED
         assert pdf_meta["was_truncated"] is True
 
-        # File TXT > 12.000 ký tự -> was_truncated=True, analyzed_chars == 12.000
-        long_txt = ("Machine Learning is defined as a branch of AI.\n" * 400).encode("utf-8")
+        # File TXT > MAX_AI_TEXT_CHARS ký tự -> was_truncated=True, analyzed_chars == MAX_AI_TEXT_CHARS
+        repeat_n = (MAX_AI_TEXT_CHARS // 40) + 50
+        long_txt = ("Machine Learning is defined as a branch of AI.\n" * repeat_n).encode("utf-8")
         assert len(long_txt) > MAX_AI_TEXT_CHARS
         txt_meta = ai_engine.extract_text_from_bytes("long.txt", long_txt)
         assert txt_meta["total_chars"] > MAX_AI_TEXT_CHARS

@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 
 from core.ai_config import PROVIDER_OLLAMA
 from core.interfaces import LLMGateway
-from core.security import neutralize_prompt_tags, sanitize_obj
+from core.security import neutralize_prompt_tags, parse_llm_json_safe, sanitize_obj
 from gateways.document_extractor import MAX_AI_TEXT_CHARS
 from gateways.errors import LLMGatewayError
 from gateways.llm_gateway import BaseStructuredLLMGateway
@@ -147,9 +147,7 @@ def call_ollama_chat_json(
     content = ((resp_data.get("message") or {}).get("content") or "").strip()
     if not content:
         raise LLMGatewayError("Ollama trả về phản hồi rỗng.")
-    content = re.sub(r"^```(?:json)?\s*", "", content)
-    content = re.sub(r"\s*```$", "", content)
-    return sanitize_obj(json.loads(content))
+    return sanitize_obj(parse_llm_json_safe(content))
 
 
 class OllamaGateway(BaseStructuredLLMGateway):

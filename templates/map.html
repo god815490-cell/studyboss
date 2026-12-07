@@ -97,7 +97,7 @@
                     <span>Đánh Boss ải này</span>
                 </a>
                 <button id="pop-btn-unlock" type="button" onclick="unlockSelectedNode()"
-                        class="hidden ceramic-pressable inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-cobalt/12 border border-cobalt/40 text-cobalt hover:bg-cobalt hover:text-[#FFFDF9] text-xs font-mono font-bold">
+                        class="hidden ceramic-pressable inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-cobalt/[0.12] border border-cobalt/40 text-cobalt hover:bg-cobalt hover:text-[#FFFDF9] text-xs font-mono font-bold">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V7a4 4 0 017.5-1.8"/></svg>
                     <span>MỞ KHÓA ẢI</span>
                 </button>
@@ -179,7 +179,7 @@
                         </span>
 
                         {% else %}
-                        <span class="w-[52px] h-[52px] rounded-2xl bg-ceramic border border-espresso/12 text-stone flex items-center justify-center shadow-ceramic group-hover:border-terracotta/60 group-hover:text-espresso group-hover:-translate-y-0.5 transition-all duration-200 ease-tactile">
+                        <span class="w-[52px] h-[52px] rounded-2xl bg-ceramic border border-espresso/[0.12] text-stone flex items-center justify-center shadow-ceramic group-hover:border-terracotta/60 group-hover:text-espresso group-hover:-translate-y-0.5 transition-all duration-200 ease-tactile">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V7a4 4 0 018 0v4"/></svg>
                         </span>
                         <span class="px-2.5 py-1 rounded-full bg-ceramic border border-espresso/10 text-[11px] text-stone group-hover:text-espresso max-w-[140px] text-center truncate shadow-ceramic transition-colors">
@@ -339,7 +339,7 @@ function renderMapGraph() {
             box.textContent = 'BOSS';
             lbl.className = 'px-2.5 py-1 rounded-full bg-ceramic border border-espresso/10 text-[11px] font-medium text-stone group-hover:text-espresso max-w-[140px] text-center truncate shadow-ceramic transition-colors';
         } else {
-            box.className = `w-[52px] h-[52px] rounded-2xl bg-ceramic border border-espresso/12 text-stone flex items-center justify-center shadow-ceramic group-hover:border-terracotta/60 group-hover:text-espresso group-hover:-translate-y-0.5 transition-all duration-200 ease-tactile${ringCls}`;
+            box.className = `w-[52px] h-[52px] rounded-2xl bg-ceramic border border-espresso/[0.12] text-stone flex items-center justify-center shadow-ceramic group-hover:border-terracotta/60 group-hover:text-espresso group-hover:-translate-y-0.5 transition-all duration-200 ease-tactile${ringCls}`;
             box.appendChild(buildSvgLockIcon());
             lbl.className = 'px-2.5 py-1 rounded-full bg-ceramic border border-espresso/10 text-[11px] text-stone group-hover:text-espresso max-w-[140px] text-center truncate shadow-ceramic transition-colors';
         }
@@ -381,7 +381,7 @@ function selectMapNode(idx) {
         unlockBtn.classList.add('hidden');
     } else {
         badge.textContent = 'LOCKED';
-        badge.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-sand border border-espresso/12 text-stone';
+        badge.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-sand border border-espresso/[0.12] text-stone';
         unlockBtn.classList.remove('hidden');
     }
 }

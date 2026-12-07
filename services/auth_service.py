@@ -66,7 +66,9 @@ class AuthService:
         }
 
     def update_theme(self, acc_id: str, theme: str) -> Tuple[int, dict]:
-        self.repo.update_theme(acc_id, theme)
+        res = self.repo.update_theme(acc_id, theme)
+        if isinstance(res, tuple) and len(res) == 2:
+            return res
         return 200, {"ok": True, "theme": theme, "message": "🎨 Đã đổi giao diện chủ đề!"}
 
     def reset_database(self, acc_id: str) -> Tuple[int, dict]:

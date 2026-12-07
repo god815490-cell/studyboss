@@ -1,0 +1,18 @@
+services:
+  studyboss:
+    build: .
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      STUDYBOSS_DB_PATH: /app/data/studyboss.db
+      STUDYBOSS_MAX_EXTRACT_PAGES: "${STUDYBOSS_MAX_EXTRACT_PAGES:-2000}"
+      MAX_UPLOAD_MB: "${MAX_UPLOAD_MB:-15}"
+    volumes:
+      - studyboss_data:/app/data
+
+volumes:
+  studyboss_data:

@@ -47,7 +47,7 @@
                         <div class="w-14 h-14 rounded-2xl bg-espresso text-[#FFFDF9] border-2 border-terracotta font-bold text-xl flex items-center justify-center shadow-glass mb-2 {{ top1.frame_id }}">{{ top1.avatar_icon }}</div>
                         <p class="text-xs font-bold text-terracotta truncate max-w-full">{{ top1.name }} {% if top1.id == data.user.id %}(bạn){% endif %}</p>
                         <p class="font-mono text-[11px] text-espresso font-bold">{{ top1.total_xp }} XP</p>
-                        <div class="w-full h-24 rounded-t-2xl bg-terracotta/12 border border-terracotta/35 border-t-2 border-t-terracotta flex items-center justify-center font-mono font-bold text-2xl text-terracotta mt-2">#01</div>
+                        <div class="w-full h-24 rounded-t-2xl bg-terracotta/[0.12] border border-terracotta/35 border-t-2 border-t-terracotta flex items-center justify-center font-mono font-bold text-2xl text-terracotta mt-2">#01</div>
                     </div>
 
                     <div data-switch-acc="{{ top3.id }}" class="flex flex-col items-center cursor-pointer group">
@@ -67,7 +67,7 @@
             <div>
                 <div class="px-6 py-4 bg-sand/65 border-b border-espresso/[0.08] flex items-center justify-between">
                     <h2 class="sb-tag text-coral">THÁCH ĐẤU 1V1 · 3 HIỆP</h2>
-                    <span id="duel-timer" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-coral/12 border border-coral/35 text-coral font-mono text-xs font-bold">
+                    <span id="duel-timer" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-coral/[0.12] border border-coral/35 text-coral font-mono text-xs font-bold">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
                         <span id="duel-timer-val">05:00</span>
                     </span>
@@ -106,7 +106,7 @@
                         <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-espresso/[0.08]">
                             <span class="font-semibold text-espresso truncate">Mục tiêu: <span id="duel-boss-label" class="text-terracotta">{{ data.boss.name or 'Boss Học Phần' }}</span></span>
                             <select id="duel-boss-select" onchange="document.getElementById('duel-boss-label').textContent = this.value"
-                                    class="bg-ceramic border border-espresso/12 rounded-xl px-2.5 py-1 text-[11px] text-espresso font-semibold focus:border-cobalt focus:outline-none max-w-[170px]">
+                                    class="bg-ceramic border border-espresso/[0.12] rounded-xl px-2.5 py-1 text-[11px] text-espresso font-semibold focus:border-cobalt focus:outline-none max-w-[170px]">
                                 {% if data.boss_list %}
                                     {% for b in data.boss_list %}
                                     <option value="{{ b.name }}" {% if b.id == data.boss.id %}selected{% endif %}>{{ b.name }}</option>
@@ -165,7 +165,7 @@ function renderPodiumDOM() {
     const t3 = LEADERBOARD_DATA[2] || t1;
     const slots = [
         {acc: t2, rank: '#02', avCls: 'w-12 h-12 rounded-2xl bg-ceramic-elevated border border-espresso/15 text-espresso font-bold text-lg shadow-ceramic', nameCls: 'text-xs font-bold text-espresso truncate max-w-full', xpCls: 'font-mono text-[11px] text-stone', pedCls: 'w-full h-16 rounded-t-2xl bg-sand/80 border border-espresso/10 border-t-2 border-t-espresso/30 flex items-center justify-center font-mono font-bold text-xl text-espresso/80 mt-2'},
-        {acc: t1, rank: '#01', avCls: 'w-14 h-14 rounded-2xl bg-espresso text-[#FFFDF9] border-2 border-terracotta font-bold text-xl shadow-glass', nameCls: 'text-xs font-bold text-terracotta truncate max-w-full', xpCls: 'font-mono text-[11px] text-espresso font-bold', pedCls: 'w-full h-24 rounded-t-2xl bg-terracotta/12 border border-terracotta/35 border-t-2 border-t-terracotta flex items-center justify-center font-mono font-bold text-2xl text-terracotta mt-2'},
+        {acc: t1, rank: '#01', avCls: 'w-14 h-14 rounded-2xl bg-espresso text-[#FFFDF9] border-2 border-terracotta font-bold text-xl shadow-glass', nameCls: 'text-xs font-bold text-terracotta truncate max-w-full', xpCls: 'font-mono text-[11px] text-espresso font-bold', pedCls: 'w-full h-24 rounded-t-2xl bg-terracotta/[0.12] border border-terracotta/35 border-t-2 border-t-terracotta flex items-center justify-center font-mono font-bold text-2xl text-terracotta mt-2'},
         {acc: t3, rank: '#03', avCls: 'w-12 h-12 rounded-2xl bg-ceramic-elevated border border-terracotta/35 text-gold font-bold text-lg shadow-ceramic', nameCls: 'text-xs font-bold text-espresso truncate max-w-full', xpCls: 'font-mono text-[11px] text-stone', pedCls: 'w-full h-12 rounded-t-2xl bg-sand/80 border border-espresso/10 border-t-2 border-t-terracotta/50 flex items-center justify-center font-mono font-bold text-lg text-gold mt-2'}
     ];
     podium.textContent = '';
@@ -254,7 +254,7 @@ function renderLeaderboardDOM() {
         if (!isMe) {
             const duelBtn = document.createElement('button');
             duelBtn.type = 'button';
-            duelBtn.className = 'ceramic-pressable px-3 py-1 rounded-full bg-coral/12 border border-coral/35 text-coral hover:bg-coral hover:text-[#FFFDF9] font-mono font-bold text-[11px]';
+            duelBtn.className = 'ceramic-pressable px-3 py-1 rounded-full bg-coral/[0.12] border border-coral/35 text-coral hover:bg-coral hover:text-[#FFFDF9] font-mono font-bold text-[11px]';
             duelBtn.textContent = 'ĐẤU 1V1';
             duelBtn.onclick = () => selectOpponent(acc.id, acc.name, acc.avatar_icon);
             right.appendChild(duelBtn);
@@ -359,7 +359,7 @@ function renderDuelRound() {
         b.className = 'ceramic-pressable group p-3.5 rounded-2xl bg-ceramic border border-espresso/10 hover:border-terracotta hover:bg-ceramic-elevated font-medium text-espresso text-left min-w-0 flex items-start gap-2.5 shadow-ceramic';
 
         const badge = document.createElement('span');
-        badge.className = 'w-6 h-6 rounded-lg bg-sand border border-espresso/12 group-hover:bg-espresso group-hover:text-[#FFFDF9] font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors';
+        badge.className = 'w-6 h-6 rounded-lg bg-sand border border-espresso/[0.12] group-hover:bg-espresso group-hover:text-[#FFFDF9] font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors';
         badge.textContent = labels[idx] || String(idx + 1);
 
         const txt = document.createElement('span');

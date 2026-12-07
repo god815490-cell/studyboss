@@ -11,6 +11,7 @@ from dependencies import (
     ai_rate_limiter,
     get_active_acc_id,
     study_service,
+    upload_rate_limiter,
 )
 from schemas.requests import (
     GaussAskRequest,
@@ -39,9 +40,9 @@ def api_realm_delete(request: Request, payload: RealmDeleteRequest):
 async def api_upload_pdf(request: Request, file: UploadFile = File(...)):
     acc_id = await asyncio.to_thread(get_active_acc_id, request)
     client_ip = request.client.host if request.client else "local"
-    if not ai_rate_limiter.check(f"ai:{acc_id}:{client_ip}"):
+    if not upload_rate_limiter.check(f"upload:{acc_id}:{client_ip}"):
         return JSONResponse(
-            {"ok": False, "message": "⏳ Bạn thao tác AI quá nhanh (tối đa 15 lần/phút). Vui lòng đợi ít giây rồi thử lại!"},
+            {"ok": False, "message": "⏳ Bạn tải tài liệu quá nhanh (tối đa 6 lần/phút). Vui lòng đợi ít giây rồi thử lại!"},
             status_code=429,
         )
 
@@ -119,6 +120,8 @@ async def api_ai_regenerate_realm(request: Request, payload: RegenerateRealmRequ
 
     try:
         realm = await asyncio.to_thread(study_service.regenerate_realm, acc_id, payload.realm_id, payload.topic.strip())
+    except LookupError as err:
+        return JSONResponse({"ok": False, "message": f"⚠️ {str(err)}"}, status_code=404)
     except ValueError as err:
         return JSONResponse({"ok": False, "message": f"⚠️ {str(err)}"}, status_code=422)
 

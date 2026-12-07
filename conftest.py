@@ -9,3 +9,17 @@ _AI_ENV_VARS = (
 for _name in _AI_ENV_VARS:
     os.environ[_name] = ""
 os.environ["OLLAMA_ENABLED"] = ""  # auto (test tự setenv khi cần)
+
+try:
+    import pytest
+
+    @pytest.fixture(autouse=True)
+    def _reset_upload_rate_limiter_between_tests():
+        try:
+            import dependencies
+            dependencies.upload_rate_limiter._hits.clear()
+        except Exception:
+            pass
+        yield
+except ImportError:
+    pass

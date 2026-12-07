@@ -1,0 +1,43 @@
+# Git & Version Control
+.git
+.gitignore
+
+# Virtual environments & Python caches
+.venv
+venv
+env
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+
+# Environment & Secrets (giữ lại .env.example)
+.env
+.env.*
+*.env
+!.env.example
+
+# SQLite database & WAL/SHM files
+*.db
+*.db-wal
+*.db-shm
+data/
+
+# Frontend build artifacts & IDE / Reports
+node_modules
+tailwindcss
+tailwindcss*.exe
+REVIEW_REPORT.md
+FINAL_AUDIT_REPORT.md
+OPTIMIZATION_PLAN.md
+QUIZ_AI_UPGRADE_PLAN.md
+REBUILD_PLAN.md
+UI_TEXT_AUDIT.md
+.vscode
+.idea
+*.DS_Store
+Thumbs.db
+*.log
+logs/
+uploads/

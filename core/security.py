@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import json
 import re
 import secrets
 from typing import Any, Optional
@@ -53,7 +54,7 @@ def verify_signed_value(signed_val: Optional[str], secret: str) -> Optional[str]
 
 
 _LATEX_DOUBLE_BS_RE = re.compile(
-    r"\\\\("
+    r"(?<!\\)\\\\("
     r"int|iint|iiint|oint|sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|sinh|cosh|tanh|"
     r"ln|log|exp|det|dim|ker|max|min|sup|inf|arg|deg|gcd|"
     r"frac|dfrac|tfrac|cfrac|lim|limsup|liminf|sum|prod|coprod|sqrt|pi|infty|"
@@ -74,13 +75,14 @@ _MATH_SEGMENT_RE = re.compile(r"\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\
 _MISSING_BS_CMD_RE = re.compile(
     r"(?<![\\a-zA-Z])(frac(?=\{)|sqrt(?=[\{\[])|int(?=[_\^])|sum(?=[_\^])|lim(?=_)|infty\b|forall\b|mathbb(?=\{)|text(?=\{))"
 )
-_BROKEN_NEWLINE_LATEX_RE = re.compile(r"(\$[^$\n]*?)\n(eq\b|abla\b|otin\b)([^$\n]*?\$)")
+_BROKEN_NEWLINE_LATEX_RE = re.compile(r"(\$[^$\n]*?)\n(e\b|eq\b|abla\b|otin\b)([^$\n]*?\$)")
 _INLINE_DOLLAR_SPACE_RE = re.compile(
     r"(?<!\\)(?<!\$)(?<!\d)\$(?!\$)([ \t]*)([^$\n]+?)([ \t]*)\$(?!\$)"
 )
 _INLINE_PAREN_SPACE_RE = re.compile(r"\\\(([ \t]*)([^\n]+?)([ \t]*)\\\)")
 _MATH_SIGNAL_RE = re.compile(r"[\\^_=+\-*/<>{}()\[\]|]|^[A-Za-z0-9]$")
 _CURRENCY_DOLLAR_RE = re.compile(r"(?<![$^_{a-zA-Z\\])(\b\d+(?:[.,]\d+)?)\$(?=\s|$|[.,;:!?)])")
+_CURRENCY_PREFIX_DOLLAR_RE = re.compile(r"(?<!\\)(?<!\$)(?<![a-zA-Z0-9_])\$(\d+(?:[.,]\d+)?)(?=\s|$|[.,;:!?)])")
 
 
 def _strip_escaped_dollars(text: str) -> str:
@@ -140,18 +142,38 @@ def _repair_math_delimiters(text: str) -> str:
     if unesc.count("$$") % 2 == 1:
         s = s + "$$"
 
-    # 5. Vá dấu $ đơn lẻ (tránh phá ký hiệu tiền tệ như 50$)
+    # 5. Vá dấu $ đơn lẻ (tránh phá ký hiệu tiền tệ như 50$ hoặc $50)
     unesc = _strip_escaped_dollars(s)
     no_disp = unesc.replace("$$", "")
     if no_disp.count("$") % 2 == 1:
         currency_fixed = _CURRENCY_DOLLAR_RE.sub(r"\1\\$", s)
+        currency_fixed = _CURRENCY_PREFIX_DOLLAR_RE.sub(r"\\$\1", currency_fixed)
         fixed_no_disp = _strip_escaped_dollars(currency_fixed).replace("$$", "")
         if fixed_no_disp.count("$") % 2 == 0:
             s = currency_fixed
         else:
             s = s + "$"
 
-    # 6. Cân bằng ngoặc nhọn {} bên trong từng khối công thức toán
+    # 6. Cân bằng ngoặc nhọn {} chưa escape bên trong từng khối công thức toán (bỏ qua \{ và \})
+    def _count_unescaped_braces(inner: str) -> tuple[int, int, list[int]]:
+        opens = 0
+        closes = 0
+        close_positions: list[int] = []
+        i = 0
+        n = len(inner)
+        while i < n:
+            ch = inner[i]
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            if ch == "{":
+                opens += 1
+            elif ch == "}":
+                closes += 1
+                close_positions.append(i)
+            i += 1
+        return opens, closes, close_positions
+
     def _fix_braces(match: re.Match) -> str:
         blk = match.group(0)
         if blk.startswith("$$"):
@@ -163,15 +185,13 @@ def _repair_math_delimiters(text: str) -> str:
         else:
             open_d, close_d = "$", "$"
         inner = blk[len(open_d):-len(close_d)]
-        opens = inner.count("{")
-        closes = inner.count("}")
+        opens, closes, close_positions = _count_unescaped_braces(inner)
         if opens > closes:
             inner = inner + ("}" * (opens - closes))
         elif closes > opens:
-            for _ in range(closes - opens):
-                pos = inner.rfind("}")
-                if pos != -1:
-                    inner = inner[:pos] + inner[pos + 1:]
+            extra = closes - opens
+            for pos in reversed(close_positions[-extra:]):
+                inner = inner[:pos] + inner[pos + 1:]
         return f"{open_d}{inner}{close_d}"
 
     s = _MATH_SEGMENT_RE.sub(_fix_braces, s)
@@ -228,6 +248,105 @@ def normalize_math_text(text: str) -> str:
     # Chạy lại khôi phục backslash thiếu sau khi delimiter đã được vá cân bằng
     cleaned = _MATH_SEGMENT_RE.sub(lambda m: _MISSING_BS_CMD_RE.sub(r"\\\1", m.group(0)), cleaned)
     return cleaned
+
+
+def _extract_balanced_json_block(text: str) -> Optional[str]:
+    """Trích khối JSON cân bằng ngoặc đầu tiên ({...} hoặc [...]), tôn trọng chuỗi JSON."""
+    start_idx = -1
+    open_ch = ""
+    close_ch = ""
+    for i, ch in enumerate(text):
+        if ch == "{":
+            start_idx, open_ch, close_ch = i, "{", "}"
+            break
+        if ch == "[":
+            start_idx, open_ch, close_ch = i, "[", "]"
+            break
+    if start_idx < 0:
+        return None
+    depth = 0
+    in_str = False
+    i = start_idx
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if in_str:
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+        else:
+            if ch == '"':
+                in_str = True
+            elif ch == open_ch:
+                depth += 1
+            elif ch == close_ch:
+                depth -= 1
+                if depth == 0:
+                    return text[start_idx : i + 1]
+        i += 1
+    return None
+
+
+def _escape_invalid_json_backslashes(text: str) -> str:
+    """Tự động escape single-backslash LaTeX (\\sin, \\sqrt, \\alpha...) bên trong chuỗi JSON."""
+    out: list[str] = []
+    in_str = False
+    i = 0
+    n = len(text)
+    valid_escapes = {'"', "\\", "/", "b", "f", "n", "r", "t"}
+    hex_chars = set("0123456789abcdefABCDEF")
+    while i < n:
+        ch = text[i]
+        if not in_str:
+            out.append(ch)
+            if ch == '"':
+                in_str = True
+            i += 1
+            continue
+        if ch == '"':
+            in_str = False
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "\\" and i + 1 < n:
+            nxt = text[i + 1]
+            if nxt in valid_escapes:
+                out.append(ch)
+                out.append(nxt)
+                i += 2
+                continue
+            if nxt == "u" and i + 5 < n and all(c in hex_chars for c in text[i + 2 : i + 6]):
+                out.append(text[i : i + 6])
+                i += 6
+                continue
+            # Single-backslash LaTeX không hợp lệ trong JSON -> nhân đôi thành \\
+            out.append("\\\\")
+            i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def parse_llm_json_safe(raw_text: str) -> Any:
+    """Parse JSON từ LLM an toàn: gỡ markdown fence, trích khối JSON cân bằng & tự escape single-backslash LaTeX."""
+    cleaned = str(raw_text or "").strip()
+    cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+    cleaned = re.sub(r"\s*```$", "", cleaned).strip()
+    if not cleaned:
+        raise json.JSONDecodeError("Empty LLM JSON response", cleaned, 0)
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        pass
+    candidate = _extract_balanced_json_block(cleaned) or cleaned
+    try:
+        return json.loads(candidate)
+    except json.JSONDecodeError:
+        repaired = _escape_invalid_json_backslashes(candidate)
+        return json.loads(repaired)
 
 
 def sanitize_obj(obj: Any) -> Any:

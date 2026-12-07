@@ -16,8 +16,8 @@ except ImportError:
 logger = logging.getLogger("studyboss.extractor")
 
 ALLOWED_EXTENSIONS = {"pdf", "docx", "txt", "md"}
-MAX_PDF_PAGES_ANALYZED = 30
-MAX_AI_TEXT_CHARS = 12_000
+MAX_PDF_PAGES_ANALYZED = 150
+MAX_AI_TEXT_CHARS = 48_000
 MAX_DOCX_XML_BYTES = 20 * 1024 * 1024  # Chặn ZIP Bomb khi bung nén word/document.xml (> 20 MB)
 
 SAMPLE_MARK_MIDDLE = "\n\n[... Lược bớt — chuyển tới PHẦN GIỮA tài liệu ...]\n\n"
