@@ -192,12 +192,14 @@ window.StudyBossSprites = (() => {
     'npc_quiz', 'npc_schedule', 'npc_shop', 'npc_ai'
   ]);
 
-  function getCharacterSpriteUrl(id) {
+  function getCharacterSpriteUrl(id, facingUp = false) {
     const key = String(id || 'av_trainer').toLowerCase();
+    const isHero = key.startsWith('av_');
+    const suffix = (facingUp && isHero) ? '_up' : '';
     if (HD_CHARACTER_SPRITES.has(key)) {
-      return `/static/img/characters/${key}.png?v=hd1`;
+      return `/static/img/characters/${key}${suffix}.png?v=hd2`;
     }
-    return `/static/img/characters/av_trainer.png?v=hd1`;
+    return `/static/img/characters/av_trainer${facingUp ? '_up' : ''}.png?v=hd2`;
   }
 
   function getOutfitPalette(avatarId) {
@@ -492,7 +494,7 @@ window.StudyBossSprites = (() => {
 
   function createBattleSpriteDataURL(kind, avatarId = 'av_trainer', isShiny = false) {
     if (kind === 'hero') {
-      return getCharacterSpriteUrl(avatarId || 'av_trainer');
+      return getCharacterSpriteUrl(avatarId || 'av_trainer', true);
     }
     const pngKey = resolveMonsterKey(kind);
     if (pngKey) {
