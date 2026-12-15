@@ -363,7 +363,10 @@ function selectMapNode(idx) {
 
     document.getElementById('pop-area').textContent = n.area || `CHƯƠNG ${n.num}`;
     document.getElementById('pop-title').textContent = `${n.boss_name} đang chờ`;
-    document.getElementById('pop-meta').textContent = `${n.quiz_count} câu quiz · ${n.fc_count} flashcard · Boss: ${n.boss_name}`;
+    const pStart = Number(n.page_start || 1);
+    const pEnd = Math.max(pStart, Number(n.page_end || pStart));
+    const pagePart = (n.page_start || n.page_end) ? ` · Tr. ${pStart}–${pEnd}` : '';
+    document.getElementById('pop-meta').textContent = `${n.quiz_count} câu quiz · ${n.fc_count} flashcard${pagePart} · Boss: ${n.boss_name}`;
     document.getElementById('pop-quote').textContent = `"${n.quote || ''}"`;
     document.getElementById('pop-btn-boss').href = `/boss?boss_id=${encodeURIComponent(n.boss_id)}&realm_id=${encodeURIComponent(REALM_ID)}`;
     window.renderStudyMath(popEl);

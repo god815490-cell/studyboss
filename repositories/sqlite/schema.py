@@ -12,7 +12,7 @@ from core.progression import calculate_level_progress, total_xp_from_level
 from core.security import hash_password
 from repositories.sqlite.connection import DEMO_DEFAULT_PASSWORD, SCHEMA_VERSION
 from repositories.sqlite.gauss_studio_repo import ensure_gauss_studio_schema
-from repositories.sqlite.seed_data import DEFAULT_RAID_LOGS, SHOP_CATALOG_SEED, seed_account_world
+from repositories.sqlite.seed_data import BLOOM_EXTRA_QUESTIONS, DEFAULT_RAID_LOGS, SHOP_CATALOG_SEED, STARTER_BOSSES, seed_account_world
 
 logger = logging.getLogger("studyboss.sqlite_repo")
 
@@ -120,6 +120,17 @@ CREATE TABLE realm_nodes (
     fc_count INTEGER DEFAULT 8,
     accuracy INTEGER DEFAULT 0,
     quote TEXT,
+    page_start INTEGER DEFAULT 1,
+    page_end INTEGER DEFAULT 1,
+    chapter_overview TEXT DEFAULT '',
+    chapter_summary TEXT DEFAULT '',
+    concepts_json TEXT DEFAULT '[]',
+    formulas_json TEXT DEFAULT '[]',
+    key_points_json TEXT DEFAULT '[]',
+    pitfalls_json TEXT DEFAULT '[]',
+    summary_citations_json TEXT DEFAULT '[]',
+    summary_source TEXT DEFAULT '',
+    summary_updated_at TEXT DEFAULT '',
     UNIQUE (account_id, realm_id, num),
     FOREIGN KEY (account_id, realm_id) REFERENCES realms(account_id, id) ON DELETE CASCADE
 );
@@ -287,30 +298,26 @@ def _ensure_column(cur: sqlite3.Cursor, table: str, col: str, ddl_type: str) -> 
 
 def run_safe_migrations(cur: sqlite3.Cursor) -> None:
     """Bổ sung cột & index an toàn trên DB đã tồn tại mà không xóa dữ liệu cũ."""
-    _ensure_column(cur, "accounts", "last_active_date", "TEXT DEFAULT ''")
-    _ensure_column(cur, "accounts", "last_freeze_date", "TEXT DEFAULT ''")
-
-    _ensure_column(cur, "realms", "confidence_band", "TEXT DEFAULT 'high'")
-    _ensure_column(cur, "realms", "source_excerpt", "TEXT DEFAULT ''")
-
-    _ensure_column(cur, "questions", "node_num", "INTEGER DEFAULT 1")
-    _ensure_column(cur, "questions", "difficulty", "INTEGER DEFAULT 3")
-    _ensure_column(cur, "questions", "bloom_level", "TEXT DEFAULT 'understand'")
-    _ensure_column(cur, "questions", "source_excerpt", "TEXT DEFAULT ''")
-    _ensure_column(cur, "questions", "source_page", "INTEGER DEFAULT 0")
-    _ensure_column(cur, "questions", "confidence_score", "REAL DEFAULT 0.85")
-    _ensure_column(cur, "questions", "confidence_level", "TEXT DEFAULT 'high'")
-    _ensure_column(cur, "questions", "ai_source", "TEXT DEFAULT ''")
-
-    _ensure_column(cur, "flashcards", "ai_source", "TEXT DEFAULT ''")
-    _ensure_column(cur, "flashcards", "confidence_band", "TEXT DEFAULT 'high'")
-    _ensure_column(cur, "flashcards", "source_excerpt", "TEXT DEFAULT ''")
-
-    _ensure_column(cur, "chat_messages", "realm_id", "TEXT NOT NULL DEFAULT ''")
-    _ensure_column(cur, "chat_messages", "citations_json", "TEXT NOT NULL DEFAULT '[]'")
-    _ensure_column(cur, "chat_messages", "ai_source", "TEXT DEFAULT ''")
-    _ensure_column(cur, "chat_messages", "confidence_band", "TEXT DEFAULT 'medium'")
-    _ensure_column(cur, "chat_messages", "source_excerpt", "TEXT DEFAULT ''")
+    migrations = (
+        ("accounts", "last_active_date", "TEXT DEFAULT ''"), ("accounts", "last_freeze_date", "TEXT DEFAULT ''"),
+        ("realms", "confidence_band", "TEXT DEFAULT 'high'"), ("realms", "source_excerpt", "TEXT DEFAULT ''"),
+        ("realm_nodes", "page_start", "INTEGER DEFAULT 1"), ("realm_nodes", "page_end", "INTEGER DEFAULT 1"),
+        ("realm_nodes", "chapter_overview", "TEXT DEFAULT ''"), ("realm_nodes", "chapter_summary", "TEXT DEFAULT ''"),
+        ("realm_nodes", "concepts_json", "TEXT DEFAULT '[]'"), ("realm_nodes", "formulas_json", "TEXT DEFAULT '[]'"),
+        ("realm_nodes", "key_points_json", "TEXT DEFAULT '[]'"), ("realm_nodes", "pitfalls_json", "TEXT DEFAULT '[]'"),
+        ("realm_nodes", "summary_citations_json", "TEXT DEFAULT '[]'"), ("realm_nodes", "summary_source", "TEXT DEFAULT ''"),
+        ("realm_nodes", "summary_updated_at", "TEXT DEFAULT ''"), ("questions", "node_num", "INTEGER DEFAULT 1"),
+        ("questions", "difficulty", "INTEGER DEFAULT 3"), ("questions", "bloom_level", "TEXT DEFAULT 'understand'"),
+        ("questions", "source_excerpt", "TEXT DEFAULT ''"), ("questions", "source_page", "INTEGER DEFAULT 0"),
+        ("questions", "confidence_score", "REAL DEFAULT 0.85"), ("questions", "confidence_level", "TEXT DEFAULT 'high'"),
+        ("questions", "ai_source", "TEXT DEFAULT ''"), ("flashcards", "ai_source", "TEXT DEFAULT ''"),
+        ("flashcards", "confidence_band", "TEXT DEFAULT 'high'"), ("flashcards", "source_excerpt", "TEXT DEFAULT ''"),
+        ("chat_messages", "realm_id", "TEXT NOT NULL DEFAULT ''"), ("chat_messages", "citations_json", "TEXT NOT NULL DEFAULT '[]'"),
+        ("chat_messages", "ai_source", "TEXT DEFAULT ''"), ("chat_messages", "confidence_band", "TEXT DEFAULT 'medium'"),
+        ("chat_messages", "source_excerpt", "TEXT DEFAULT ''"),
+    )
+    for tbl, col, ddl in migrations:
+        _ensure_column(cur, tbl, col, ddl)
 
     cur.execute(
         """
@@ -325,16 +332,19 @@ def run_safe_migrations(cur: sqlite3.Cursor) -> None:
         )
         """
     )
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_accounts_total_xp ON accounts(total_xp DESC)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_activity_acc_date ON activity_logs(account_id, log_date)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_questions_acc_realm_wrong ON questions(account_id, realm_id, wrong_attempts)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_flashcards_acc_realm_due ON flashcards(account_id, realm_id, next_review_date)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_chat_acc_id ON chat_messages(account_id, id)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_chat_acc_realm_id ON chat_messages(account_id, realm_id, id)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_schedule_acc_day ON schedule_events(account_id, day_index)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_realm_chunks_acc_realm ON realm_chunks(account_id, realm_id, page_num, chunk_index)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_accounts_email_lower ON accounts(LOWER(email))")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_activity_acc_type_meta ON activity_logs(account_id, event_type, meta_text)")
+    for idx_sql in (
+        "CREATE INDEX IF NOT EXISTS idx_accounts_total_xp ON accounts(total_xp DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_activity_acc_date ON activity_logs(account_id, log_date)",
+        "CREATE INDEX IF NOT EXISTS idx_questions_acc_realm_wrong ON questions(account_id, realm_id, wrong_attempts)",
+        "CREATE INDEX IF NOT EXISTS idx_flashcards_acc_realm_due ON flashcards(account_id, realm_id, next_review_date)",
+        "CREATE INDEX IF NOT EXISTS idx_chat_acc_id ON chat_messages(account_id, id)",
+        "CREATE INDEX IF NOT EXISTS idx_chat_acc_realm_id ON chat_messages(account_id, realm_id, id)",
+        "CREATE INDEX IF NOT EXISTS idx_schedule_acc_day ON schedule_events(account_id, day_index)",
+        "CREATE INDEX IF NOT EXISTS idx_realm_chunks_acc_realm ON realm_chunks(account_id, realm_id, page_num, chunk_index)",
+        "CREATE INDEX IF NOT EXISTS idx_accounts_email_lower ON accounts(LOWER(email))",
+        "CREATE INDEX IF NOT EXISTS idx_activity_acc_type_meta ON activity_logs(account_id, event_type, meta_text)",
+    ):
+        cur.execute(idx_sql)
     ensure_gauss_studio_schema(cur)
 
 
@@ -432,6 +442,33 @@ def init_sqlite_schema(repo, force_reset: bool = False) -> None:
             conn.commit()
         else:
             run_safe_migrations(cur)
+            cur.executemany("INSERT OR IGNORE INTO shop_catalog VALUES (?,?,?,?,?,?,?,?)", SHOP_CATALOG_SEED)
+            cur.execute("UPDATE boss_progress SET realm_id = 'vat-ly' WHERE realm_id = 'vat-ly-dai-cuong'")
+            acc_rows = cur.execute("SELECT id FROM accounts").fetchall()
+            for row in acc_rows:
+                acc_id = row["id"]
+                for b in STARTER_BOSSES:
+                    cur.execute(
+                        """
+                        INSERT OR IGNORE INTO boss_progress
+                        (account_id, boss_id, name, chapter_label, realm_id, hp, max_hp, weakness, quote,
+                         svg_type, accent_color, reward_xp, reward_gold, defeated, phase2_matched_json)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]')
+                        """,
+                        (acc_id, *b),
+                    )
+                for q in BLOOM_EXTRA_QUESTIONS:
+                    rid, qnum, nnum, chap, diff, bloom, qtxt, opts, corr, expl = q
+                    cur.execute(
+                        """
+                        INSERT OR IGNORE INTO questions
+                        (account_id, realm_id, q_num, node_num, chapter, difficulty, bloom_level, question,
+                         options_json, correct, explanation, source_excerpt, source_page,
+                         confidence_score, confidence_level, ai_source, solved, wrong_attempts)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 0, 0.95, 'high', 'Bộ Đề Chuẩn Bloom', 0, 0)
+                        """,
+                        (acc_id, rid, qnum, nnum, chap, diff, bloom, qtxt, json.dumps(opts, ensure_ascii=False), corr, expl),
+                    )
             conn.commit()
 
         repo._close_conn(conn)

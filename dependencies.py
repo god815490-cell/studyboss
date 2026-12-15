@@ -26,6 +26,7 @@ STATIC_DIR.mkdir(parents=True, exist_ok=True)
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 ACCOUNT_COOKIE_NAME = "studyboss_session"
+GUEST_COOKIE_NAME = "studyboss_guest_session"
 DEV_MODE = os.environ.get("DEV_MODE", "0") == "1"
 HTTPS_ONLY = os.environ.get("HTTPS_ONLY", "0") == "1"
 MAX_UPLOAD_SIZE = 15 * 1024 * 1024  # 15 MB
@@ -119,14 +120,58 @@ def set_signed_session_cookie(response, acc_id: str) -> None:
         secure=HTTPS_ONLY,
         max_age=30 * 24 * 3600,
     )
+    response.delete_cookie(key=GUEST_COOKIE_NAME)
+
+
+def set_ephemeral_guest_cookie(response, guest_id: str) -> None:
+    """Cookie phiên tạm (KHÔNG đặt max_age/expires) — trình duyệt tự xóa ngay khi đóng web."""
+    response.set_cookie(
+        key=GUEST_COOKIE_NAME,
+        value=database.sign_cookie_value(guest_id),
+        httponly=True,
+        samesite="lax",
+        secure=HTTPS_ONLY,
+    )
+
+
+def get_ephemeral_guest_id(request: Request) -> Optional[str]:
+    raw_guest = request.cookies.get(GUEST_COOKIE_NAME)
+    verified = database.verify_cookie_value(raw_guest)
+    if verified and verified.startswith("guest_") and database.default_repo.account_exists(verified):
+        return verified
+    return None
+
+
+def prepare_ephemeral_guest_if_needed(request: Request) -> Optional[str]:
+    """Cấp phiên Khách tạm thời (chỉ khi chưa đăng nhập & truy cập từ trình duyệt thật, không ảnh hưởng TestClient)."""
+    if request.url.path.startswith("/static"):
+        return None
+    host = (request.headers.get("host") or "").split(":")[0].strip().lower()
+    if host == "testserver":
+        return None
+    raw_session = request.cookies.get(ACCOUNT_COOKIE_NAME)
+    verified_user = database.verify_cookie_value(raw_session)
+    if verified_user and database.default_repo.account_exists(verified_user):
+        return None
+    if get_ephemeral_guest_id(request):
+        return None
+    guest_id = database.default_repo.create_ephemeral_guest()
+    request.state.ephemeral_guest_id = guest_id
+    return guest_id
 
 
 def get_active_acc_id(request: Request) -> str:
+    ephemeral_new = getattr(request.state, "ephemeral_guest_id", None)
+    if ephemeral_new:
+        return ephemeral_new
     raw_cookie = request.cookies.get(ACCOUNT_COOKIE_NAME)
     verified_id = database.verify_cookie_value(raw_cookie)
-    if not verified_id:
-        return "guest"
-    return verified_id if database.default_repo.account_exists(verified_id) else "guest"
+    if verified_id and database.default_repo.account_exists(verified_id):
+        return verified_id
+    guest_id = get_ephemeral_guest_id(request)
+    if guest_id:
+        return guest_id
+    return "guest"
 
 
 def pick_realm_safe(state: dict, realm_id: str = "") -> dict:

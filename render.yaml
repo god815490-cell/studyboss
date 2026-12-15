@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: studyboss-rpg
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-4-hydrogen
+      - key: GEMINI_MODEL_FALLBACK
+        value: gemini-3.8-flash
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: STUDYBOSS_DB_PATH
+        value: /tmp/studyboss.db

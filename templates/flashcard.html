@@ -1,224 +1,535 @@
 {% extends "base.html" %}
-{% from "components/ai_states.html" import ai_empty_state, ai_error_box, realm_switcher %}
+{% from "components/ai_states.html" import ai_empty_state, ai_error_box %}
 {% block content %}
 {% set due_count = active_flashcards | selectattr('is_due') | list | length %}
 {% set q4 = (data.quests | selectattr('id', 'equalto', 'q4') | first) %}
-<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-4 sm:py-6 space-y-7">
-    <!-- Top Sunlit Ceramic Header & SRS Telemetry -->
-    <section class="ceramic-card rounded-3xl p-6 sm:p-7 space-y-5">
-        <div class="flex flex-wrap items-start justify-between gap-4">
-            <div class="space-y-1.5">
-                <p class="sb-tag text-terracotta flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-terracotta"></span>
-                    <span>CHỒNG THẺ GỐM SRS · {{ active_flashcards|length }} THẺ</span>
-                </p>
-                <h1 class="font-serif text-3xl sm:text-4xl font-bold text-espresso tracking-tight leading-tight">
-                    Flashcard: <span class="text-terracotta">{{ active_realm.name }}</span>
-                </h1>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-                {{ realm_switcher(data.realms, active_realm.id, "/flashcard", "realm_id") }}
-            </div>
+<div class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-3 sm:py-4 space-y-4">
+    <!-- Clean 1-Row Header -->
+    <section class="ceramic-card-static rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+            <h1 class="font-serif text-xl sm:text-2xl font-bold text-espresso tracking-tight truncate">
+                Flashcard · <span class="text-terracotta">{{ active_realm.name }}</span>
+            </h1>
         </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-espresso/[0.08] text-xs">
-            <div class="p-3.5 rounded-2xl bg-sand/70 border border-espresso/[0.06] flex items-center justify-between gap-2">
-                <span class="sb-tag text-stone">VỊ TRÍ THẺ</span>
-                <span id="fc-counter" class="font-mono text-sm font-bold text-espresso">
-                    {{ 1 if active_flashcards|length > 0 else 0 }}/{{ active_flashcards|length }}
-                </span>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-sand/70 border border-espresso/[0.06] flex items-center justify-between gap-2">
-                <span class="sb-tag text-stone">CẦN ÔN HÔM NAY</span>
-                <span id="fc-due-counter" class="font-mono text-sm font-bold text-terracotta">{{ due_count }} DUE</span>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-sand/70 border border-espresso/[0.06] flex items-center justify-between gap-2">
-                <span class="sb-tag text-stone">KHO VÀNG</span>
-                <span class="font-mono text-sm font-bold text-espresso"><span class="global-gold-val text-terracotta">{{ data.user.gold }}</span> XU</span>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-sand/70 border border-espresso/[0.06] flex items-center justify-between gap-2">
-                <span class="sb-tag text-stone">NHIỆM VỤ SRS</span>
-                <span id="fc-quest-prog" class="font-mono text-sm font-bold text-mint">{% if q4 %}{{ q4.progress }}/{{ q4.target }}{% else %}0/15{% endif %}</span>
-            </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+            <span class="px-2.5 py-1 rounded-full bg-sand/80 border border-espresso/[0.08] text-espresso font-bold">
+                Thẻ <span id="fc-counter">{{ 1 if active_flashcards|length > 0 else 0 }}/{{ active_flashcards|length }}</span>
+            </span>
+            <span class="px-2.5 py-1 rounded-full bg-terracotta/[0.12] border border-terracotta/25 text-terracotta font-bold">
+                <span id="fc-due-counter">{{ due_count }} cần ôn</span>
+            </span>
+            <span class="px-2.5 py-1 rounded-full bg-mint/[0.12] border border-mint/25 text-mint font-bold">
+                SRS <span id="fc-quest-prog">{% if q4 %}{{ q4.progress }}/{{ q4.target }}{% else %}0/15{% endif %}</span>
+            </span>
+            <a href="/quiz?realm_id={{ active_realm.id }}" class="btn-ceramic-outline px-3 py-1 rounded-full font-sans text-xs font-semibold">
+                Luyện Quiz →
+            </a>
         </div>
     </section>
 
-    <!-- Asymmetric 3 / 6 / 3 Stacked Ceramic Deck Studio -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-        <!-- Left (3/12): Ceramic Deck Switcher & Shortcuts -->
-        <aside class="lg:col-span-3 ceramic-card rounded-3xl p-5 space-y-4 text-xs">
-            <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3">
-                <h2 class="sb-tag text-espresso">BỘ THẺ HỌC PHẦN</h2>
-                <span class="sb-tag text-stone">DECKS</span>
+    <!-- Clean 2-Column Studio: Category Tree Sidebar (4/12) + Focused 3D Flashcard Stage (8/12) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- LEFT (4/12): 3-Level Flashcard Category Tree (Học phần -> Phân loại -> Thẻ) -->
+        <aside class="lg:col-span-4 ceramic-card rounded-3xl overflow-hidden flex flex-col max-h-[680px]">
+            <div class="px-4 py-3.5 bg-sand/65 border-b border-espresso/[0.08] flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <svg class="w-4 h-4 text-terracotta shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/>
+                    </svg>
+                    <h2 class="font-serif text-base font-bold text-espresso truncate">Cây phân loại Flashcard</h2>
+                </div>
+                <button type="button" id="fc-due-only-btn" onclick="toggleDueOnlyFilter()"
+                        class="px-2.5 py-1 rounded-full bg-ceramic border border-espresso/15 text-[11px] font-semibold text-stone hover:border-terracotta hover:text-terracotta transition-colors shrink-0">
+                    Cần ôn
+                </button>
             </div>
-            <div class="space-y-1.5">
-                {% for r in data.realms %}
-                <a href="/flashcard?realm_id={{ r.id }}"
-                   class="ceramic-pressable flex items-center justify-between px-3.5 py-2.5 rounded-2xl border {% if r.id == active_realm.id %}bg-espresso text-[#FFFDF9] border-espresso font-semibold shadow-ceramic{% else %}bg-sand/60 border-espresso/[0.08] text-stone hover:text-espresso hover:bg-ceramic-elevated{% endif %}">
-                    <span class="truncate pr-2">{{ r.name }}</span>
-                    <span class="font-mono text-[11px] shrink-0 opacity-85">{{ (r.flashcards or [])|length }}</span>
-                </a>
-                {% else %}
-                <p class="text-stone">Chưa có bộ thẻ nào.</p>
-                {% endfor %}
+
+            <!-- Quick Search -->
+            <div class="px-3.5 py-2.5 border-b border-espresso/[0.06]">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sand/70 border border-espresso/10 focus-within:border-cobalt">
+                    <svg class="w-3.5 h-3.5 text-stone shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 110-15 7.5 7.5 0 010 15z"/>
+                    </svg>
+                    <input id="fc-tree-search" type="text" oninput="renderCategoryTree()"
+                           placeholder="Tìm chủ đề hoặc thẻ..."
+                           class="flex-1 min-w-0 bg-transparent text-xs text-espresso placeholder:text-stone focus:outline-none">
+                </div>
             </div>
-            <div class="pt-3.5 border-t border-espresso/[0.08] space-y-1.5 text-[11px] text-stone">
-                <p class="sb-tag text-espresso">PHÍM TẮT TỐC ĐỘ</p>
-                <p><kbd class="px-1.5 py-0.5 rounded-md bg-sand border border-espresso/10 font-mono text-espresso">SPACE</kbd> Lật thẻ 3D trước/sau</p>
-                <p><kbd class="px-1.5 py-0.5 rounded-md bg-sand border border-espresso/10 font-mono text-espresso">1 · 2 · 3</kbd> Đánh giá mức nhớ SRS</p>
-                <p><kbd class="px-1.5 py-0.5 rounded-md bg-sand border border-espresso/10 font-mono text-espresso">← / →</kbd> Chuyển thẻ nhanh</p>
+
+            <!-- Interactive 3-Tier Tree Container -->
+            <div id="fc-category-tree" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs"></div>
+
+            <!-- Compact Keyboard Hint Footer -->
+            <div class="px-4 py-2.5 border-t border-espresso/[0.08] bg-sand/40 flex items-center justify-between text-[11px] text-stone">
+                <span><kbd class="px-1.5 py-0.5 rounded bg-ceramic border border-espresso/10 font-mono text-espresso">SPACE</kbd> Lật</span>
+                <span><kbd class="px-1.5 py-0.5 rounded bg-ceramic border border-espresso/10 font-mono text-espresso">1–3</kbd> Đánh giá</span>
+                <span><kbd class="px-1.5 py-0.5 rounded bg-ceramic border border-espresso/10 font-mono text-espresso">←/→</kbd> Đổi thẻ</span>
             </div>
         </aside>
 
-        <!-- Center (6/12): 3D Layered Ceramic Stack + Tactile 3-Button SRS Controls -->
-        <section class="lg:col-span-6 space-y-5">
+        <!-- RIGHT (8/12): Focused 3D Layered Ceramic Stack + SRS Controls -->
+        <section class="lg:col-span-8 space-y-4">
+            <!-- Active Category Breadcrumb / Filter Indicator -->
+            <div id="fc-active-filter-bar" class="hidden glass-panel rounded-2xl px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-cobalt shrink-0"></span>
+                    <span class="text-stone">Đang xem phân loại:</span>
+                    <strong id="fc-active-filter-label" class="text-espresso truncate">Tất cả</strong>
+                </div>
+                <button type="button" onclick="selectCategoryFilter('ALL')"
+                        class="text-xs font-semibold text-terracotta hover:underline shrink-0">
+                    Xem tất cả thẻ
+                </button>
+            </div>
+
             {% if not active_flashcards or active_flashcards|length == 0 %}
                 {{ ai_empty_state(
                     title="Chưa có thẻ Flashcard cho học phần này",
-                    desc="Hãy tải giáo trình PDF/DOCX/TXT tại Sảnh chính để AI tự động trích xuất khái niệm, công thức KaTeX và lịch ôn SRS.",
+                    desc="Hãy tải giáo trình PDF/DOCX/TXT tại Sảnh chính để AI tự động trích xuất khái niệm và lịch ôn SRS.",
                     cta_href="/dashboard",
                     cta_label="Về Sảnh chính tải giáo trình"
                 ) }}
             {% else %}
+            <!-- Empty Filtered State -->
+            <div id="fc-filter-empty" class="hidden ceramic-card-static rounded-3xl p-8 text-center space-y-3">
+                <p class="font-serif text-lg font-bold text-espresso">Không có thẻ nào khớp bộ lọc hiện tại</p>
+                <p class="text-xs text-stone">Tất cả thẻ trong mục này đã được ôn hoặc không khớp từ khóa tìm kiếm.</p>
+                <button type="button" onclick="resetTreeFilters()" class="btn-ceramic-primary px-4 py-2 rounded-full text-xs">
+                    <span>Hiển thị tất cả thẻ</span>
+                </button>
+            </div>
+
             <!-- 3-Layer Stacked Matte Ceramic Deck Container -->
-            <div id="fc-deck-stack" class="fc-deck-stack">
-                <div class="fc-deck-layer-3" aria-hidden="true"></div>
-                <div class="fc-deck-layer-2" aria-hidden="true"></div>
+            <div id="fc-stage-body" class="space-y-4">
+                <div id="fc-deck-stack" class="fc-deck-stack">
+                    <div class="fc-deck-shadow" aria-hidden="true"></div>
+                    <div class="fc-deck-layer-3" aria-hidden="true"></div>
+                    <div class="fc-deck-layer-2" aria-hidden="true"></div>
 
-                <div id="fc-card-box" onclick="flipCard()" role="button" tabindex="0" aria-label="Nhấn hoặc bấm Space để lật thẻ Flashcard 3D"
-                     class="fc-perspective cursor-pointer select-none focus:outline-none">
-                    <div id="fc-flip-inner" class="fc-flip-inner">
-                        <!-- FRONT FACE: Matte Sunlit Ceramic -->
-                        <div class="fc-face ceramic-card-static rounded-3xl bg-ceramic-elevated border border-espresso/[0.12] hover:border-terracotta/45 p-7 sm:p-9 flex flex-col justify-between shadow-ceramic-hover transition-colors">
-                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-espresso/[0.08] pb-3.5">
-                                <div class="flex items-center gap-2">
-                                    <span class="px-2.5 py-0.5 rounded-full bg-sand border border-espresso/10 sb-tag text-stone">MẶT TRƯỚC</span>
-                                    <span id="fc-tag" class="px-2.5 py-0.5 rounded-full sb-tag bg-cobalt/10 text-cobalt border border-cobalt/25">KHÁI NIỆM</span>
+                    <div id="fc-card-box" onclick="flipCard()" role="button" tabindex="0" aria-pressed="false" aria-label="Nhấn hoặc bấm Space để lật thẻ Flashcard 3D"
+                         class="fc-perspective cursor-pointer select-none focus:outline-none">
+                        <div id="fc-deal-wrap" class="fc-deal-wrap">
+                            <div id="fc-lift-wrap" class="fc-lift-wrap">
+                                <div id="fc-tilt-wrap" class="fc-tilt-wrap">
+                                    <div id="fc-flip-inner" class="fc-flip-inner">
+                                        <!-- FRONT FACE -->
+                                        <div class="fc-face ceramic-card-static rounded-3xl bg-ceramic-elevated border border-espresso/[0.12] hover:border-terracotta/45 p-7 sm:p-9 flex flex-col justify-between shadow-ceramic-hover transition-colors">
+                                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-espresso/[0.08] pb-3.5">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="px-2.5 py-0.5 rounded-full bg-sand border border-espresso/10 sb-tag text-stone">MẶT TRƯỚC</span>
+                                                    <span id="fc-tag" class="px-2.5 py-0.5 rounded-full sb-tag bg-cobalt/10 text-cobalt border border-cobalt/25">KHÁI NIỆM</span>
+                                                </div>
+                                                <span id="fc-srs-badge" class="px-3 py-0.5 rounded-full font-mono text-[11px] font-bold bg-terracotta/[0.12] text-gold border border-terracotta/35">
+                                                    SRS // HÔM NAY
+                                                </span>
+                                            </div>
+
+                                            <div class="text-center my-auto py-5 min-w-0 max-w-full overflow-y-auto max-h-[198px] space-y-2.5">
+                                                <h2 id="fc-title" class="rich-math-text font-serif text-2xl sm:text-3xl font-bold text-espresso min-w-0 break-words overflow-x-auto max-w-full whitespace-pre-line leading-snug"></h2>
+                                                <p id="fc-sub" class="rich-math-text text-sm text-stone min-w-0 break-words overflow-x-auto max-w-full whitespace-pre-line leading-relaxed"></p>
+                                            </div>
+
+                                            <div class="flex items-center justify-between text-xs border-t border-espresso/[0.08] pt-3.5">
+                                                <span class="font-mono text-[10px] text-stone">BẤM HOẶC [SPACE] ĐỂ LẬT</span>
+                                                <span id="fc-hint" class="font-mono text-[11px] text-terracotta font-bold">XEM ĐÁP ÁN →</span>
+                                            </div>
+                                        </div>
+
+                                        <!-- BACK FACE -->
+                                        <div class="fc-face fc-face-back ceramic-card-static rounded-3xl bg-ceramic-elevated border-2 border-terracotta/45 p-7 sm:p-9 flex flex-col justify-between shadow-glass-lg">
+                                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-espresso/[0.08] pb-3.5">
+                                                <span class="px-2.5 py-0.5 rounded-full sb-tag bg-espresso text-[#FFFDF9]">MẶT SAU · ĐÁP ÁN</span>
+                                                <span id="fc-srs-badge-back" class="px-3 py-0.5 rounded-full font-mono text-[11px] font-bold bg-terracotta/[0.12] text-gold border border-terracotta/35">
+                                                    SRS // HÔM NAY
+                                                </span>
+                                            </div>
+
+                                            <div class="text-center my-auto py-4 min-w-0 max-w-full overflow-y-auto max-h-[192px] space-y-3">
+                                                <div id="fc-back-title" class="rich-math-text text-lg sm:text-xl font-semibold text-espresso leading-relaxed min-w-0 break-words overflow-x-auto max-w-full whitespace-pre-line"></div>
+                                                <p id="fc-back-excerpt" class="hidden text-[11px] text-stone border-l-2 border-terracotta/50 pl-3 text-left leading-relaxed break-words bg-sand/50 py-1.5 pr-2 rounded-r-xl"></p>
+                                            </div>
+
+                                            <div class="flex items-center justify-between text-xs border-t border-espresso/[0.08] pt-3.5">
+                                                <span id="fc-ai-source" class="font-mono text-[10px] text-stone truncate max-w-[65%]">SM-2 SCHEDULER</span>
+                                                <span class="font-mono text-[11px] text-espresso hover:text-terracotta font-bold">↺ MẶT TRƯỚC</span>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <span id="fc-srs-badge" class="px-3 py-0.5 rounded-full font-mono text-[11px] font-bold bg-terracotta/[0.12] text-gold border border-terracotta/35">
-                                    SRS // HÔM NAY
-                                </span>
-                            </div>
-
-                            <div class="text-center my-auto py-5 min-w-0 max-w-full overflow-y-auto max-h-[198px] space-y-2.5">
-                                <h2 id="fc-title" class="rich-math-text font-serif text-2xl sm:text-3xl font-bold text-espresso min-w-0 break-words overflow-x-auto max-w-full whitespace-pre-line leading-snug"></h2>
-                                <p id="fc-sub" class="rich-math-text text-sm text-stone min-w-0 break-words overflow-x-auto max-w-full whitespace-pre-line leading-relaxed"></p>
-                            </div>
-
-                            <div class="flex items-center justify-between text-xs border-t border-espresso/[0.08] pt-3.5">
-                                <span class="font-mono text-[10px] text-stone">[SPACE] · BẤM ĐỂ LẬT 3D</span>
-                                <span id="fc-hint" class="inline-flex items-center gap-1.5 font-mono text-[11px] text-terracotta font-bold">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                                    <span>LẬT XEM ĐÁP ÁN</span>
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- BACK FACE: Warm Glazed Ceramic Answer -->
-                        <div class="fc-face fc-face-back ceramic-card-static rounded-3xl bg-ceramic-elevated border-2 border-terracotta/45 p-7 sm:p-9 flex flex-col justify-between shadow-glass-lg">
-                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-espresso/[0.08] pb-3.5">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="px-2.5 py-0.5 rounded-full sb-tag bg-espresso text-[#FFFDF9]">MẶT SAU · ĐÁP ÁN</span>
-                                    <span id="fc-conf-badge" class="px-2.5 py-0.5 rounded-full sb-tag bg-mint/[0.12] text-mint border border-mint/35">TIN CẬY CAO</span>
-                                </div>
-                                <span id="fc-srs-badge-back" class="px-3 py-0.5 rounded-full font-mono text-[11px] font-bold bg-terracotta/[0.12] text-gold border border-terracotta/35">
-                                    SRS // HÔM NAY
-                                </span>
-                            </div>
-
-                            <div class="text-center my-auto py-4 min-w-0 max-w-full overflow-y-auto max-h-[192px] space-y-3">
-                                <div id="fc-back-title" class="rich-math-text text-lg sm:text-xl font-semibold text-espresso leading-relaxed min-w-0 break-words overflow-x-auto max-w-full whitespace-pre-line"></div>
-                                <p id="fc-back-excerpt" class="hidden text-[11px] text-stone border-l-2 border-terracotta/50 pl-3 text-left leading-relaxed break-words bg-sand/50 py-1.5 pr-2 rounded-r-xl"></p>
-                            </div>
-
-                            <div class="flex items-center justify-between text-xs border-t border-espresso/[0.08] pt-3.5">
-                                <span id="fc-ai-source" class="font-mono text-[10px] text-stone truncate max-w-[65%]">SM-2 INTERVAL SCHEDULER</span>
-                                <span class="font-mono text-[11px] text-espresso hover:text-terracotta font-bold">↺ MẶT TRƯỚC</span>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Minimalist Deck Navigation Pills -->
-            <div class="flex items-center justify-between gap-2 text-xs">
-                <button type="button" onclick="stepCard(-1)" class="btn-ceramic px-4 py-2 rounded-full font-mono text-[11px] font-bold">← THẺ TRƯỚC</button>
-                <button type="button" onclick="flipCard()" class="glass-panel ceramic-pressable px-5 py-2 rounded-full font-mono text-[11px] font-bold text-espresso hover:text-terracotta">↻ LẬT THẺ 3D [SPACE]</button>
-                <button type="button" onclick="stepCard(1)" class="btn-ceramic px-4 py-2 rounded-full font-mono text-[11px] font-bold">THẺ TIẾP →</button>
-            </div>
+                <!-- Navigation Pills -->
+                <div class="flex items-center justify-between gap-2 text-xs">
+                    <button type="button" onclick="stepCard(-1)" class="btn-ceramic px-4 py-2 rounded-full font-mono text-[11px] font-bold">← TRƯỚC</button>
+                    <button type="button" onclick="flipCard()" class="glass-panel ceramic-pressable px-5 py-2 rounded-full font-mono text-[11px] font-bold text-espresso hover:text-terracotta">↻ LẬT THẺ [SPACE]</button>
+                    <button type="button" onclick="stepCard(1)" class="btn-ceramic px-4 py-2 rounded-full font-mono text-[11px] font-bold">TIẾP →</button>
+                </div>
 
-            {{ ai_error_box(box_id="fc-error-box", title_id="fc-error-title", msg_id="fc-error-msg", retry_onclick="") }}
+                {{ ai_error_box(box_id="fc-error-box", title_id="fc-error-title", msg_id="fc-error-msg", retry_onclick="") }}
 
-            <!-- 3 Compact Ceramic SRS Rating Controls Inside Frosted Liquid Glass Tray -->
-            <div id="fc-srs-controls" class="glass-panel rounded-3xl p-2.5 grid grid-cols-3 gap-2.5 text-left text-xs">
-                <button type="button" data-srs-btn onclick="rateCard('again')"
-                        class="ceramic-pressable p-3.5 rounded-2xl bg-ceramic border border-coral/30 hover:border-coral hover:bg-ceramic-elevated shadow-ceramic">
-                    <div class="flex items-center justify-between gap-1 mb-1">
-                        <span class="inline-flex items-center gap-1.5 font-bold text-coral">
-                            <span class="w-2 h-2 rounded-full bg-coral shrink-0"></span>
-                            <span>Chưa nhớ</span>
-                        </span>
-                        <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-sand border border-espresso/10 text-stone">1</kbd>
-                    </div>
-                    <p class="font-mono text-[11px] font-bold text-espresso">+1 ngày</p>
-                    <p class="font-mono text-[10px] text-stone mt-0.5">+5 XU · +10 XP</p>
-                </button>
+                <!-- 3 Clean SRS Rating Buttons -->
+                <div id="fc-srs-controls" class="glass-panel rounded-3xl p-2.5 grid grid-cols-3 gap-2.5 text-left text-xs">
+                    <button type="button" data-srs-btn onclick="rateCard('again')"
+                            class="ceramic-pressable p-3.5 rounded-2xl bg-ceramic border border-coral/30 hover:border-coral hover:bg-ceramic-elevated shadow-ceramic">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <span class="font-bold text-coral">Chưa nhớ</span>
+                            <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-sand border border-espresso/10 text-stone">1</kbd>
+                        </div>
+                        <p class="font-mono text-[11px] font-bold text-espresso">+1 ngày</p>
+                    </button>
 
-                <button type="button" data-srs-btn onclick="rateCard('hard')"
-                        class="ceramic-pressable p-3.5 rounded-2xl bg-ceramic border border-terracotta/30 hover:border-terracotta hover:bg-ceramic-elevated shadow-ceramic">
-                    <div class="flex items-center justify-between gap-1 mb-1">
-                        <span class="inline-flex items-center gap-1.5 font-bold text-gold">
-                            <span class="w-2 h-2 rounded-full bg-terracotta shrink-0"></span>
-                            <span>Hơi nhớ</span>
-                        </span>
-                        <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-sand border border-espresso/10 text-stone">2</kbd>
-                    </div>
-                    <p class="font-mono text-[11px] font-bold text-espresso">+3 ngày</p>
-                    <p class="font-mono text-[10px] text-stone mt-0.5">+10 XU · +15 XP</p>
-                </button>
+                    <button type="button" data-srs-btn onclick="rateCard('hard')"
+                            class="ceramic-pressable p-3.5 rounded-2xl bg-ceramic border border-[#D97706]/35 hover:border-[#D97706] hover:bg-ceramic-elevated shadow-ceramic">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <span class="font-bold text-[#B45309]">Hơi nhớ</span>
+                            <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-sand border border-espresso/10 text-stone">2</kbd>
+                        </div>
+                        <p class="font-mono text-[11px] font-bold text-espresso">+3 ngày</p>
+                    </button>
 
-                <button type="button" data-srs-btn onclick="rateCard('good')"
-                        class="ceramic-pressable p-3.5 rounded-2xl bg-ceramic border border-mint/35 hover:border-mint hover:bg-ceramic-elevated shadow-ceramic">
-                    <div class="flex items-center justify-between gap-1 mb-1">
-                        <span class="inline-flex items-center gap-1.5 font-bold text-mint">
-                            <span class="w-2 h-2 rounded-full bg-mint shrink-0"></span>
-                            <span>Nhớ chắc</span>
-                        </span>
-                        <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-sand border border-espresso/10 text-stone">3</kbd>
-                    </div>
-                    <p class="font-mono text-[11px] font-bold text-espresso">+7 ngày</p>
-                    <p class="font-mono text-[10px] text-stone mt-0.5">+15 XU · +25 XP</p>
-                </button>
+                    <button type="button" data-srs-btn onclick="rateCard('good')"
+                            class="ceramic-pressable p-3.5 rounded-2xl bg-ceramic border border-mint/35 hover:border-mint hover:bg-ceramic-elevated shadow-ceramic">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <span class="font-bold text-mint">Nhớ chắc</span>
+                            <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-sand border border-espresso/10 text-stone">3</kbd>
+                        </div>
+                        <p class="font-mono text-[11px] font-bold text-espresso">+7 ngày</p>
+                    </button>
+                </div>
             </div>
             {% endif %}
         </section>
-
-        <!-- Right (3/12): SM-2 Ceramic Guide & Cross-Links -->
-        <aside class="lg:col-span-3 ceramic-card rounded-3xl p-5 space-y-4 text-xs">
-            <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3">
-                <h2 class="sb-tag text-espresso">NHỊP ÔN NGẮT QUÃNG</h2>
-                <span class="px-2 py-0.5 rounded-full bg-mint/[0.12] text-mint sb-tag">SM-2</span>
-            </div>
-            <p class="text-stone leading-relaxed">
-                Thuật toán lặp lại ngắt quãng giãn lịch ôn tự động theo mức phản xạ của bạn. Thẻ chưa đến hạn vẫn có thể lật ôn tự do mà không cộng thưởng trùng lặp.
-            </p>
-            <div class="p-3.5 rounded-2xl bg-sand/75 border border-espresso/[0.08] border-l-4 border-l-terracotta space-y-1">
-                <p class="font-mono text-[11px] font-bold text-gold">+100 XU THƯỞNG MỐC</p>
-                <p class="text-[11px] text-stone leading-relaxed">Hoàn thành mốc nhiệm vụ 15 thẻ SRS trong ngày để nhận thưởng tại Bảng nhiệm vụ.</p>
-            </div>
-            <div class="pt-1 flex flex-col gap-2">
-                <a href="/quiz?realm_id={{ active_realm.id }}" class="btn-primary w-full py-2.5 rounded-full text-xs">Sang luyện Quiz →</a>
-                <a href="/gauss?realm_id={{ active_realm.id }}" class="btn-ceramic w-full py-2.5 rounded-full text-xs font-semibold">Hỏi Gia sư Gauss</a>
-            </div>
-        </aside>
     </div>
 </div>
 
 <script>
-const CARDS = {{ active_flashcards | tojson }};
+const ALL_CARDS = {{ active_flashcards | tojson }};
+const ACTIVE_REALM_ID = {{ active_realm.id | tojson }};
+const REALM_TREE_DATA = [
+    {% for r in data.realms %}
+    {
+        id: {{ r.id | tojson }},
+        name: {{ r.name | tojson }},
+        count: {{ (r.flashcards or []) | length }},
+        due: {{ (r.flashcards or []) | selectattr('is_due') | list | length }}
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+];
+
+let selectedCategory = 'ALL';
+let dueOnly = false;
+let CARDS = Array.isArray(ALL_CARDS) ? ALL_CARDS.slice() : [];
+let expandedRealms = new Set([ACTIVE_REALM_ID]);
+let expandedCategories = new Set();
+
 let cIdx = 0;
 let flipped = false;
 let fcBusy = false;
+let fcFlipping = false;
+let fcArcToggle = false;
+let fcFlipTimer = null;
+let fcDealTimer = null;
+let fcDealToken = 0;
+let fcSuppressNextClick = false;
+
+const fcReducedMotion = Boolean(
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+);
+
+function normalizeTag(tag) {
+    const t = String(tag || '').trim();
+    return t || 'Khái niệm chung';
+}
+
+/* Pre-expand the first category for immediate visual clarity */
+(function initDefaultExpandedCategory() {
+    if (Array.isArray(ALL_CARDS) && ALL_CARDS.length > 0) {
+        expandedCategories.add(normalizeTag(ALL_CARDS[0].tag));
+    }
+})();
+
+function getFilteredCards() {
+    const q = (document.getElementById('fc-tree-search')?.value || '').trim().toLowerCase();
+    return (ALL_CARDS || []).filter(c => {
+        const tag = normalizeTag(c.tag);
+        if (selectedCategory !== 'ALL' && tag !== selectedCategory) return false;
+        if (dueOnly && !(c.is_due || !c.next_review_date)) return false;
+        if (q) {
+            const hay = `${tag} ${c.front || ''} ${c.prompt || ''} ${c.back || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+        }
+        return true;
+    });
+}
+
+function applyCardFilter(jumpCardId = null) {
+    CARDS = getFilteredCards();
+    const filterBar = document.getElementById('fc-active-filter-bar');
+    const filterLbl = document.getElementById('fc-active-filter-label');
+    const stageBody = document.getElementById('fc-stage-body');
+    const emptyBox = document.getElementById('fc-filter-empty');
+
+    const hasFilter = selectedCategory !== 'ALL' || dueOnly;
+    if (filterBar) filterBar.classList.toggle('hidden', !hasFilter);
+    if (filterLbl) {
+        const parts = [];
+        parts.push(selectedCategory === 'ALL' ? 'Tất cả chủ đề' : selectedCategory);
+        if (dueOnly) parts.push('Chỉ thẻ cần ôn');
+        filterLbl.textContent = `${parts.join(' · ')} (${CARDS.length} thẻ)`;
+    }
+
+    if (stageBody && emptyBox) {
+        stageBody.classList.toggle('hidden', CARDS.length === 0);
+        emptyBox.classList.toggle('hidden', CARDS.length > 0);
+    }
+
+    if (CARDS.length > 0) {
+        if (jumpCardId !== null) {
+            const foundIdx = CARDS.findIndex(x => x.id === jumpCardId);
+            cIdx = foundIdx >= 0 ? foundIdx : 0;
+        } else if (cIdx >= CARDS.length) {
+            cIdx = 0;
+        }
+        renderCard(true);
+    } else {
+        const counterEl = document.getElementById('fc-counter');
+        if (counterEl) counterEl.textContent = '0/0';
+    }
+    renderCategoryTree();
+}
+
+function selectCategoryFilter(cat) {
+    selectedCategory = cat;
+    if (cat !== 'ALL') {
+        expandedCategories.add(cat);
+    }
+    cIdx = 0;
+    applyCardFilter();
+}
+
+function toggleDueOnlyFilter() {
+    dueOnly = !dueOnly;
+    const btn = document.getElementById('fc-due-only-btn');
+    if (btn) {
+        btn.className = dueOnly
+            ? 'px-2.5 py-1 rounded-full bg-terracotta text-[#FFFDF9] text-[11px] font-bold transition-colors shrink-0'
+            : 'px-2.5 py-1 rounded-full bg-ceramic border border-espresso/15 text-[11px] font-semibold text-stone hover:border-terracotta hover:text-terracotta transition-colors shrink-0';
+    }
+    cIdx = 0;
+    applyCardFilter();
+}
+
+function resetTreeFilters() {
+    selectedCategory = 'ALL';
+    dueOnly = false;
+    const searchEl = document.getElementById('fc-tree-search');
+    if (searchEl) searchEl.value = '';
+    const btn = document.getElementById('fc-due-only-btn');
+    if (btn) {
+        btn.className = 'px-2.5 py-1 rounded-full bg-ceramic border border-espresso/15 text-[11px] font-semibold text-stone hover:border-terracotta hover:text-terracotta transition-colors shrink-0';
+    }
+    cIdx = 0;
+    applyCardFilter();
+}
+
+function jumpToCardInTree(cat, cardId) {
+    selectedCategory = cat;
+    expandedCategories.add(cat);
+    applyCardFilter(cardId);
+}
+
+function renderCategoryTree() {
+    const treeEl = document.getElementById('fc-category-tree');
+    if (!treeEl) return;
+    treeEl.textContent = '';
+
+    const q = (document.getElementById('fc-tree-search')?.value || '').trim().toLowerCase();
+    const activeCardId = (CARDS[cIdx] && CARDS[cIdx].id) ? CARDS[cIdx].id : null;
+
+    // Group active realm's flashcards by category (tag)
+    const groupsMap = new Map();
+    (ALL_CARDS || []).forEach(c => {
+        const tag = normalizeTag(c.tag);
+        if (!groupsMap.has(tag)) groupsMap.set(tag, []);
+        groupsMap.get(tag).push(c);
+    });
+
+    if (REALM_TREE_DATA.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'text-stone text-center py-6';
+        p.textContent = 'Chưa có học phần nào.';
+        treeEl.appendChild(p);
+        return;
+    }
+
+    REALM_TREE_DATA.forEach(realm => {
+        const isCurrentRealm = realm.id === ACTIVE_REALM_ID;
+        const realmWrap = document.createElement('div');
+        realmWrap.className = 'space-y-1';
+
+        if (!isCurrentRealm) {
+            if (q && !realm.name.toLowerCase().includes(q)) return;
+            const link = document.createElement('a');
+            link.href = `/flashcard?realm_id=${encodeURIComponent(realm.id)}`;
+            link.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-sand/50 border border-espresso/[0.07] text-stone hover:text-espresso hover:bg-ceramic-elevated transition-colors';
+            link.innerHTML = `
+                <span class="flex items-center gap-2 min-w-0">
+                    <svg class="w-3.5 h-3.5 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    <span class="truncate font-semibold">${escapeHtmlSafe(realm.name)}</span>
+                </span>
+                <span class="font-mono text-[10px] shrink-0">${realm.count}</span>
+            `;
+            realmWrap.appendChild(link);
+            treeEl.appendChild(realmWrap);
+            return;
+        }
+
+        // Level 1: Active Realm Root Node
+        const isOpen = expandedRealms.has(realm.id);
+        const rootRow = document.createElement('div');
+        rootRow.className = `flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition-colors ${
+            selectedCategory === 'ALL'
+                ? 'bg-espresso text-[#FFFDF9] border-espresso font-bold'
+                : 'bg-ceramic border-espresso/15 text-espresso font-bold'
+        }`;
+
+        const leftBtn = document.createElement('button');
+        leftBtn.type = 'button';
+        leftBtn.className = 'flex items-center gap-2 min-w-0 flex-1 text-left';
+        leftBtn.onclick = () => {
+            if (selectedCategory !== 'ALL') {
+                selectCategoryFilter('ALL');
+            } else {
+                if (expandedRealms.has(realm.id)) expandedRealms.delete(realm.id);
+                else expandedRealms.add(realm.id);
+                renderCategoryTree();
+            }
+        };
+        leftBtn.innerHTML = `
+            <svg class="w-3.5 h-3.5 shrink-0 transition-transform ${isOpen ? 'rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            <span class="truncate">${escapeHtmlSafe(realm.name)}</span>
+        `;
+
+        const countBadge = document.createElement('span');
+        countBadge.className = 'font-mono text-[10px] shrink-0 opacity-85';
+        countBadge.textContent = `${(ALL_CARDS || []).length} thẻ`;
+
+        rootRow.appendChild(leftBtn);
+        rootRow.appendChild(countBadge);
+        realmWrap.appendChild(rootRow);
+
+        // Level 2: Categories (Tags) under Active Realm
+        if (isOpen) {
+            const catBranch = document.createElement('div');
+            catBranch.className = 'gauss-tree-branch ml-3.5 pl-2.5 pt-1 space-y-1';
+
+            if (groupsMap.size === 0) {
+                const empty = document.createElement('p');
+                empty.className = 'text-[11px] text-stone px-2 py-1';
+                empty.textContent = 'Chưa có thẻ phân loại.';
+                catBranch.appendChild(empty);
+            }
+
+            groupsMap.forEach((cardsInCat, catName) => {
+                const matchingCards = cardsInCat.filter(c => {
+                    if (dueOnly && !(c.is_due || !c.next_review_date)) return false;
+                    if (!q) return true;
+                    const hay = `${catName} ${c.front || ''} ${c.prompt || ''}`.toLowerCase();
+                    return hay.includes(q);
+                });
+                if (q && matchingCards.length === 0 && !catName.toLowerCase().includes(q)) return;
+
+                const isCatSelected = selectedCategory === catName;
+                const isCatExpanded = expandedCategories.has(catName) || Boolean(q);
+                const catDueCount = cardsInCat.filter(c => c.is_due || !c.next_review_date).length;
+
+                const catItem = document.createElement('div');
+                catItem.className = 'space-y-1';
+
+                const catRow = document.createElement('div');
+                catRow.className = `flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl border transition-colors ${
+                    isCatSelected
+                        ? 'bg-cobalt/[0.12] border-cobalt/40 text-cobalt font-bold'
+                        : 'bg-sand/55 border-transparent hover:border-espresso/15 text-espresso font-semibold'
+                }`;
+
+                const toggleChevron = document.createElement('button');
+                toggleChevron.type = 'button';
+                toggleChevron.className = 'p-0.5 text-stone hover:text-espresso shrink-0';
+                toggleChevron.setAttribute('aria-label', 'Mở rộng chủ đề');
+                toggleChevron.onclick = (e) => {
+                    e.stopPropagation();
+                    if (expandedCategories.has(catName)) expandedCategories.delete(catName);
+                    else expandedCategories.add(catName);
+                    renderCategoryTree();
+                };
+                toggleChevron.innerHTML = `<svg class="w-3 h-3 transition-transform ${isCatExpanded ? 'rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>`;
+
+                const catLabelBtn = document.createElement('button');
+                catLabelBtn.type = 'button';
+                catLabelBtn.className = 'flex items-center gap-1.5 min-w-0 flex-1 text-left';
+                catLabelBtn.onclick = () => selectCategoryFilter(catName);
+                catLabelBtn.innerHTML = `
+                    <span class="w-2 h-2 rounded-full shrink-0 ${catDueCount > 0 ? 'bg-terracotta' : 'bg-mint'}"></span>
+                    <span class="truncate">${escapeHtmlSafe(catName)}</span>
+                `;
+
+                const catMeta = document.createElement('span');
+                catMeta.className = 'font-mono text-[10px] text-stone shrink-0';
+                catMeta.textContent = `${matchingCards.length}`;
+
+                catRow.appendChild(toggleChevron);
+                catRow.appendChild(catLabelBtn);
+                catRow.appendChild(catMeta);
+                catItem.appendChild(catRow);
+
+                // Level 3: Individual Flashcards inside Category
+                if (isCatExpanded && matchingCards.length > 0) {
+                    const leafBranch = document.createElement('div');
+                    leafBranch.className = 'gauss-tree-branch ml-3.5 pl-2 space-y-0.5';
+
+                    matchingCards.forEach(card => {
+                        const isDue = card.is_due || !card.next_review_date;
+                        const isActiveCard = card.id === activeCardId;
+                        const leafBtn = document.createElement('button');
+                        leafBtn.type = 'button';
+                        leafBtn.onclick = () => jumpToCardInTree(catName, card.id);
+                        leafBtn.className = `w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors ${
+                            isActiveCard
+                                ? 'bg-ceramic-elevated border border-terracotta/45 text-espresso font-bold shadow-ceramic'
+                                : 'text-stone hover:text-espresso hover:bg-sand/70'
+                        }`;
+
+                        const titleSpan = document.createElement('span');
+                        titleSpan.className = 'truncate text-[11px] flex-1';
+                        titleSpan.textContent = card.front || `Thẻ #${card.fc_num}`;
+
+                        const dot = document.createElement('span');
+                        dot.className = isDue
+                            ? 'w-1.5 h-1.5 rounded-full bg-terracotta shrink-0'
+                            : 'text-[10px] font-bold text-mint shrink-0';
+                        dot.title = isDue ? 'Cần ôn hôm nay' : 'Đã lên lịch ôn';
+                        if (!isDue) dot.textContent = '✓';
+
+                        leafBtn.appendChild(titleSpan);
+                        leafBtn.appendChild(dot);
+                        leafBranch.appendChild(leafBtn);
+                    });
+                    catItem.appendChild(leafBranch);
+                }
+
+                catBranch.appendChild(catItem);
+            });
+
+            realmWrap.appendChild(catBranch);
+        }
+
+        treeEl.appendChild(realmWrap);
+    });
+}
 
 function setSrsButtonsDisabled(disabled) {
     document.querySelectorAll('[data-srs-btn]').forEach(btn => {
@@ -228,18 +539,26 @@ function setSrsButtonsDisabled(disabled) {
     });
 }
 
+function resetTilt() {
+    const tilt = document.getElementById('fc-tilt-wrap');
+    if (!tilt) return;
+    tilt.classList.remove('is-tilting');
+    tilt.style.setProperty('--fc-tilt-x', '0deg');
+    tilt.style.setProperty('--fc-tilt-y', '0deg');
+}
+
 function pulseDeckLayers() {
     const stack = document.getElementById('fc-deck-stack');
     if (!stack) return;
     stack.classList.add('is-dealing');
-    setTimeout(() => stack.classList.remove('is-dealing'), 280);
+    setTimeout(() => stack.classList.remove('is-dealing'), 320);
 }
 
 function refreshDueCounter() {
     const dueEl = document.getElementById('fc-due-counter');
-    if (!dueEl || !Array.isArray(CARDS)) return;
-    const cnt = CARDS.filter(x => x.is_due || !x.next_review_date).length;
-    dueEl.textContent = `${cnt} DUE`;
+    if (!dueEl || !Array.isArray(ALL_CARDS)) return;
+    const cnt = ALL_CARDS.filter(x => x.is_due || !x.next_review_date).length;
+    dueEl.textContent = `${cnt} cần ôn`;
 }
 
 function updateSrsBadge(card) {
@@ -266,27 +585,12 @@ function updateSrsBadge(card) {
     }
 }
 
-function updateConfidenceMeta(card) {
-    const confEl = document.getElementById('fc-conf-badge');
+function updateBackMeta(card) {
     const srcEl = document.getElementById('fc-ai-source');
     const exEl = document.getElementById('fc-back-excerpt');
     if (!card) return;
-
-    if (confEl) {
-        const band = String(card.confidence_band || 'high').toLowerCase();
-        if (band === 'low') {
-            confEl.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-coral/[0.12] text-coral border border-coral/35';
-            confEl.textContent = 'CẦN KIỂM CHỨNG';
-        } else if (band === 'medium') {
-            confEl.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-terracotta/[0.12] text-gold border border-terracotta/35';
-            confEl.textContent = 'TIN CẬY TB';
-        } else {
-            confEl.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-mint/[0.12] text-mint border border-mint/35';
-            confEl.textContent = 'TIN CẬY CAO';
-        }
-    }
     if (srcEl) {
-        srcEl.textContent = card.ai_source ? `NGUỒN: ${card.ai_source}` : 'SM-2 INTERVAL SCHEDULER';
+        srcEl.textContent = card.ai_source ? `NGUỒN: ${card.ai_source}` : 'SM-2 SCHEDULER';
     }
     if (exEl) {
         if (card.source_excerpt) {
@@ -299,10 +603,31 @@ function updateConfidenceMeta(card) {
     }
 }
 
-function renderCard() {
+function renderCard(instantReset = false) {
     const inner = document.getElementById('fc-flip-inner');
-    if (inner) inner.classList.remove('is-flipped');
+    const cardBox = document.getElementById('fc-card-box');
+    const stack = document.getElementById('fc-deck-stack');
+    const lift = document.getElementById('fc-lift-wrap');
+
+    if (fcFlipTimer) {
+        clearTimeout(fcFlipTimer);
+        fcFlipTimer = null;
+    }
+    fcFlipping = false;
+    if (stack) stack.classList.remove('is-flipping');
+    if (lift) lift.classList.remove('is-arc-a', 'is-arc-b');
+    resetTilt();
+
+    if (inner) {
+        if (instantReset) inner.classList.add('is-instant');
+        inner.classList.remove('is-flipped');
+        if (instantReset) {
+            void inner.offsetWidth;
+            inner.classList.remove('is-instant');
+        }
+    }
     flipped = false;
+    if (cardBox) cardBox.setAttribute('aria-pressed', 'false');
 
     const errBox = document.getElementById('fc-error-box');
     if (errBox) errBox.classList.add('hidden');
@@ -314,30 +639,97 @@ function renderCard() {
     if (counterEl) counterEl.textContent = `${cIdx + 1}/${CARDS.length}`;
 
     const tagEl = document.getElementById('fc-tag');
-    if (tagEl) tagEl.textContent = c.tag || 'KHÁI NIỆM';
+    if (tagEl) tagEl.textContent = normalizeTag(c.tag);
 
     window.renderStudyContent(document.getElementById('fc-title'), c.front);
     window.renderStudyContent(document.getElementById('fc-sub'), c.prompt);
     window.renderStudyContent(document.getElementById('fc-back-title'), c.back);
     updateSrsBadge(c);
-    updateConfidenceMeta(c);
+    updateBackMeta(c);
     refreshDueCounter();
+    renderCategoryTree();
     window.renderStudyMath(document.getElementById('fc-card-box'));
 }
 
 function flipCard() {
+    if (fcSuppressNextClick) {
+        fcSuppressNextClick = false;
+        return;
+    }
     if (!CARDS || CARDS.length === 0) return;
+
     flipped = !flipped;
     const inner = document.getElementById('fc-flip-inner');
+    const cardBox = document.getElementById('fc-card-box');
+    const stack = document.getElementById('fc-deck-stack');
+    const lift = document.getElementById('fc-lift-wrap');
+
+    resetTilt();
+    if (cardBox) cardBox.setAttribute('aria-pressed', flipped ? 'true' : 'false');
     if (inner) inner.classList.toggle('is-flipped', flipped);
-    window.renderStudyMath(document.getElementById('fc-card-box'));
+
+    if (!fcReducedMotion) {
+        fcFlipping = true;
+        if (stack) {
+            stack.classList.remove('is-flipping');
+            void stack.offsetWidth;
+            stack.classList.add('is-flipping');
+        }
+        if (lift) {
+            fcArcToggle = !fcArcToggle;
+            lift.classList.remove('is-arc-a', 'is-arc-b');
+            lift.classList.add(fcArcToggle ? 'is-arc-a' : 'is-arc-b');
+        }
+        if (fcFlipTimer) clearTimeout(fcFlipTimer);
+        fcFlipTimer = setTimeout(() => {
+            fcFlipping = false;
+            if (stack) stack.classList.remove('is-flipping');
+            if (lift) lift.classList.remove('is-arc-a', 'is-arc-b');
+            fcFlipTimer = null;
+        }, 640);
+    }
+}
+
+function transitionToCard(nextIdx, direction = 1) {
+    const deal = document.getElementById('fc-deal-wrap');
+    if (!deal || fcReducedMotion) {
+        cIdx = nextIdx;
+        renderCard(true);
+        return;
+    }
+
+    const token = ++fcDealToken;
+    if (fcDealTimer) {
+        clearTimeout(fcDealTimer);
+        fcDealTimer = null;
+    }
+
+    resetTilt();
+    pulseDeckLayers();
+    deal.classList.remove('is-entering-from-deck', 'is-exiting-left', 'is-exiting-right', 'is-instant');
+    deal.classList.add(direction >= 0 ? 'is-exiting-left' : 'is-exiting-right');
+
+    fcDealTimer = setTimeout(() => {
+        if (token !== fcDealToken) return;
+        cIdx = nextIdx;
+        renderCard(true);
+
+        deal.classList.remove('is-exiting-left', 'is-exiting-right');
+        deal.classList.add('is-entering-from-deck');
+        void deal.offsetWidth;
+
+        requestAnimationFrame(() => {
+            if (token !== fcDealToken) return;
+            deal.classList.remove('is-entering-from-deck');
+        });
+        fcDealTimer = null;
+    }, 200);
 }
 
 function stepCard(delta) {
     if (!CARDS || CARDS.length === 0 || fcBusy) return;
-    pulseDeckLayers();
-    cIdx = (cIdx + delta + CARDS.length) % CARDS.length;
-    renderCard();
+    const nextIdx = (cIdx + delta + CARDS.length) % CARDS.length;
+    transitionToCard(nextIdx, delta >= 0 ? 1 : -1);
 }
 
 async function rateCard(rating) {
@@ -376,9 +768,8 @@ async function rateCard(rating) {
         }
         updateGlobalUserStats(data.user);
         showToast(data.message || `+${data.xp_gain} XP · +${data.gold_gain} XU!`, 'success');
-        pulseDeckLayers();
-        cIdx = (cIdx + 1) % CARDS.length;
-        renderCard();
+        const nextIdx = (cIdx + 1) % CARDS.length;
+        transitionToCard(nextIdx, rating === 'again' ? -1 : 1);
     } catch (err) {
         const msg = 'Lỗi kết nối khi lưu đánh giá thẻ.';
         if (errMsg) errMsg.textContent = msg;
@@ -389,6 +780,74 @@ async function rateCard(rating) {
         setSrsButtonsDisabled(false);
     }
 }
+
+/* --- 60fps Pointer Tilt & Touch Swipe --- */
+(function initFlashcardGestures() {
+    const cardBox = document.getElementById('fc-card-box');
+    const tilt = document.getElementById('fc-tilt-wrap');
+    if (!cardBox || !tilt) return;
+
+    const finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (finePointer && !fcReducedMotion) {
+        let rafId = null;
+        let lastX = 0;
+        let lastY = 0;
+
+        cardBox.addEventListener('pointermove', (e) => {
+            if (fcFlipping || e.pointerType !== 'mouse') return;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            if (rafId !== null) return;
+            rafId = requestAnimationFrame(() => {
+                rafId = null;
+                if (fcFlipping) return;
+                const rect = cardBox.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                const nx = ((lastX - rect.left) / rect.width) - 0.5;
+                const ny = ((lastY - rect.top) / rect.height) - 0.5;
+                const rotY = (nx * 7.5).toFixed(2);
+                const rotX = (-ny * 6.0).toFixed(2);
+                tilt.classList.add('is-tilting');
+                tilt.style.setProperty('--fc-tilt-x', rotX + 'deg');
+                tilt.style.setProperty('--fc-tilt-y', rotY + 'deg');
+            });
+        }, {passive: true});
+
+        cardBox.addEventListener('pointerleave', () => {
+            if (rafId !== null) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+            resetTilt();
+        });
+    }
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    cardBox.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+    }, {passive: true});
+
+    cardBox.addEventListener('touchend', (e) => {
+        if (!e.changedTouches || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            fcSuppressNextClick = true;
+            setTimeout(() => { fcSuppressNextClick = false; }, 320);
+            stepCard(dx < 0 ? 1 : -1);
+        }
+    }, {passive: true});
+
+    cardBox.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            flipCard();
+        }
+    });
+})();
 
 document.addEventListener('keydown', (e) => {
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
@@ -417,6 +876,6 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-renderCard();
+renderCard(true);
 </script>
 {% endblock %}

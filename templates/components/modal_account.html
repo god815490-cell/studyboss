@@ -3,9 +3,9 @@
     <div class="glass-panel rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-glass-lg space-y-5">
         <div class="flex items-start justify-between border-b border-espresso/[0.08] pb-4">
             <div>
-                <p class="sb-tag text-terracotta mb-1">HỒ SƠ HỌC VIÊN · PHIÊN COOKIE ĐỘC LẬP</p>
-                <h2 class="font-serif text-2xl font-bold text-espresso">Chuyển hoặc Tạo Tài Khoản</h2>
-                <p class="text-xs text-stone mt-0.5">{% if data.dev_mode %}Chế độ DEV đang bật: bấm vào tài khoản để chuyển nhanh.{% else %}Để bảo mật, hãy đăng nhập bằng mật khẩu tại /login hoặc tạo tài khoản mới bên dưới.{% endif %}</p>
+                <p class="sb-tag text-terracotta mb-1">HỒ SƠ HỌC VIÊN</p>
+                <h2 class="font-serif text-2xl font-bold text-espresso">Tạo hoặc Chuyển Tài Khoản</h2>
+                <p class="text-xs text-stone mt-0.5">{% if data.dev_mode %}Chế độ DEV đang bật: bấm vào tài khoản để chuyển nhanh.{% else %}Tạo hồ sơ học tập mới bên dưới để lưu lâu dài toàn bộ giáo trình và điểm số.{% endif %}</p>
             </div>
             <button type="button" onclick="closeAccountModal()" aria-label="Đóng"
                     class="w-8 h-8 rounded-full bg-ceramic border border-espresso/10 hover:border-terracotta text-stone hover:text-espresso flex items-center justify-center transition-colors">
@@ -37,19 +37,21 @@
         </div>
 
         <form onsubmit="createNewAccount(event)" class="p-4 sm:p-5 rounded-2xl bg-ceramic border border-espresso/10 space-y-3 shadow-ceramic">
-            <p class="sb-tag text-terracotta">+ Tạo tài khoản mới vào Database</p>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                <input id="new-acc-name" type="text" placeholder="Tên nhân vật (VD: Khoa)" required
+            <p class="sb-tag text-terracotta">+ Tạo hồ sơ học tập mới</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <input id="new-acc-name" type="text" placeholder="Họ tên của bạn (VD: Minh Khoa)" required
                        class="px-3.5 py-2.5 rounded-xl bg-sand/70 border border-espresso/[0.12] text-espresso placeholder:text-stone focus:border-cobalt focus:bg-ceramic-elevated focus:outline-none">
-                <input id="new-acc-pass" type="password" minlength="6" placeholder="Mật khẩu (>=6 ký tự)" value="studyboss123" required
+                <input id="new-acc-email" type="email" placeholder="Email đăng nhập (tùy chọn)"
+                       class="px-3.5 py-2.5 rounded-xl bg-sand/70 border border-espresso/[0.12] text-espresso placeholder:text-stone focus:border-cobalt focus:bg-ceramic-elevated focus:outline-none">
+                <input id="new-acc-pass" type="password" minlength="6" placeholder="Mật khẩu (>= 6 ký tự)" required
                        class="px-3.5 py-2.5 rounded-xl bg-sand/70 border border-espresso/[0.12] text-espresso placeholder:text-stone focus:border-cobalt focus:bg-ceramic-elevated focus:outline-none">
                 <select id="new-acc-class" class="px-3.5 py-2.5 rounded-xl bg-sand/70 border border-espresso/[0.12] text-espresso focus:border-cobalt focus:bg-ceramic-elevated focus:outline-none">
-                    <option value="Chiến binh">Chiến binh</option>
-                    <option value="Pháp sư">Pháp sư</option>
-                    <option value="Hộ vệ">Hộ vệ</option>
+                    <option value="Chiến binh">Hệ Chiến binh</option>
+                    <option value="Pháp sư">Hệ Pháp sư</option>
+                    <option value="Hộ vệ">Hệ Hộ vệ</option>
                 </select>
             </div>
-            <button type="submit" class="btn-primary w-full py-2.5 rounded-full text-xs">Tạo &amp; Đăng nhập ngay (LV.10 · 1.500 XU)</button>
+            <button type="submit" class="btn-primary w-full py-2.5 rounded-full text-xs">Tạo tài khoản &amp; Bắt đầu học ngay</button>
         </form>
     </div>
 </div>

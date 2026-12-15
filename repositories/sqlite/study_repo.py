@@ -8,6 +8,7 @@ import sqlite3
 from typing import Any, Dict, List, Optional
 
 from repositories.sqlite.analytics import log_activity, reward_account_sql
+from repositories.sqlite.queries import format_node_row
 
 
 def _make_node_boss_id(realm_id: str, node_num: int) -> str:
@@ -54,16 +55,35 @@ def _insert_nodes_and_bosses(
                 boss_info["reward_xp"], boss_info["reward_gold"],
             ),
         )
+        p_start = max(1, int(node.get("page_start") or 1))
+        p_end = max(p_start, int(node.get("page_end") or p_start))
+        ch_overview = str(node.get("chapter_overview") or "").strip()
+        ch_summary = str(node.get("chapter_summary") or "").strip()
+        concepts_json = json.dumps(node.get("concepts") if isinstance(node.get("concepts"), list) else [], ensure_ascii=False)
+        formulas_json = json.dumps(node.get("formulas") if isinstance(node.get("formulas"), list) else [], ensure_ascii=False)
+        kp_json = json.dumps(node.get("key_points") if isinstance(node.get("key_points"), list) else [], ensure_ascii=False)
+        pf_json = json.dumps(node.get("pitfalls") if isinstance(node.get("pitfalls"), list) else [], ensure_ascii=False)
+        cites_json = json.dumps(
+            node.get("summary_citations") if isinstance(node.get("summary_citations"), list) else [],
+            ensure_ascii=False,
+        )
+        sum_source = str(node.get("summary_source") or "").strip()
+        sum_updated = str(node.get("summary_updated_at") or "").strip()
+
         cur.execute(
             """
             INSERT INTO realm_nodes
-            (account_id, realm_id, num, name, area, boss_id, boss_name, status, quiz_count, fc_count, accuracy, quote)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+            (account_id, realm_id, num, name, area, boss_id, boss_name, status, quiz_count, fc_count, accuracy, quote,
+             page_start, page_end, chapter_overview, chapter_summary, concepts_json, formulas_json,
+             key_points_json, pitfalls_json, summary_citations_json, summary_source, summary_updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 acc_id, realm_id, node_num, node["name"], node["area"],
                 node_boss_id, node_boss_name, node["status"],
                 node_quiz_count, fc_count, node["quote"],
+                p_start, p_end, ch_overview, ch_summary, concepts_json, formulas_json,
+                kp_json, pf_json, cites_json, sum_source, sum_updated,
             ),
         )
 
@@ -293,3 +313,128 @@ def append_chat_turn_sql(
             reward_account_sql(cur, acc_id, xp_add=15, gold_add=10)
             log_activity(cur, acc_id, "gauss", xp_earned=15, gold_earned=10)
     return repo.get_user_summary(acc_id)
+
+
+def get_node_and_chunks_for_summary_sql(
+    repo,
+    account_id: str,
+    realm_id: str,
+    node_id: int,
+) -> Optional[Dict[str, Any]]:
+    """Đọc 1 chương (kiểm tra chặt account_id chống IDOR) và các chunk thuộc đúng dải page_start..page_end."""
+    conn = repo.get_conn()
+    try:
+        realm_row = conn.execute(
+            "SELECT id, name, pages, summary, raw_excerpt FROM realms WHERE account_id = ? AND id = ?",
+            (account_id, realm_id),
+        ).fetchone()
+        if not realm_row:
+            return None
+
+        node_row = conn.execute(
+            "SELECT * FROM realm_nodes WHERE account_id = ? AND realm_id = ? AND id = ?",
+            (account_id, realm_id, int(node_id)),
+        ).fetchone()
+        if not node_row:
+            return None
+
+        node = format_node_row(dict(node_row))
+        p_start = node["page_start"]
+        p_end = node["page_end"]
+
+        chunks = [
+            dict(r)
+            for r in conn.execute(
+                """
+                SELECT page_num, chunk_index, content
+                FROM realm_chunks
+                WHERE account_id = ? AND realm_id = ? AND page_num >= ? AND page_num <= ?
+                ORDER BY page_num ASC, chunk_index ASC
+                """,
+                (account_id, realm_id, p_start, p_end),
+            ).fetchall()
+        ]
+        # Nếu DB cũ/môn mẫu chưa có chunk khớp dải trang, fallback lấy chunk của realm
+        if not chunks:
+            chunks = [
+                dict(r)
+                for r in conn.execute(
+                    """
+                    SELECT page_num, chunk_index, content
+                    FROM realm_chunks
+                    WHERE account_id = ? AND realm_id = ?
+                    ORDER BY page_num ASC, chunk_index ASC
+                    LIMIT 15
+                    """,
+                    (account_id, realm_id),
+                ).fetchall()
+            ]
+        return {
+            "realm": dict(realm_row),
+            "node": node,
+            "chunks": chunks,
+        }
+    finally:
+        repo._close_conn(conn)
+
+
+def update_node_summary_sql(
+    repo,
+    account_id: str,
+    realm_id: str,
+    node_id: int,
+    *,
+    overview: str,
+    chapter_summary: str,
+    concepts: Optional[List[Dict[str, Any]]] = None,
+    formulas: Optional[List[Dict[str, Any]]] = None,
+    key_points: List[str],
+    pitfalls: List[str],
+    summary_citations: List[str],
+    summary_source: str,
+    summary_updated_at: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Cập nhật vĩnh viễn tóm tắt chương vào SQLite (kiểm tra chặt account_id chống IDOR)."""
+    updated_at = summary_updated_at or datetime.datetime.now().isoformat()
+    with repo.atomic_transaction() as (conn, cur):
+        existing = cur.execute(
+            "SELECT id FROM realm_nodes WHERE id = ? AND account_id = ? AND realm_id = ?",
+            (int(node_id), account_id, realm_id),
+        ).fetchone()
+        if not existing:
+            return None
+
+        cur.execute(
+            """
+            UPDATE realm_nodes
+            SET chapter_overview = ?,
+                chapter_summary = ?,
+                concepts_json = ?,
+                formulas_json = ?,
+                key_points_json = ?,
+                pitfalls_json = ?,
+                summary_citations_json = ?,
+                summary_source = ?,
+                summary_updated_at = ?
+            WHERE id = ? AND account_id = ? AND realm_id = ?
+            """,
+            (
+                str(overview or "").strip(),
+                str(chapter_summary or "").strip(),
+                json.dumps(list(concepts or []), ensure_ascii=False),
+                json.dumps(list(formulas or []), ensure_ascii=False),
+                json.dumps(list(key_points or []), ensure_ascii=False),
+                json.dumps(list(pitfalls or []), ensure_ascii=False),
+                json.dumps(list(summary_citations or []), ensure_ascii=False),
+                str(summary_source or "").strip(),
+                updated_at,
+                int(node_id),
+                account_id,
+                realm_id,
+            ),
+        )
+        row = cur.execute(
+            "SELECT * FROM realm_nodes WHERE id = ? AND account_id = ? AND realm_id = ?",
+            (int(node_id), account_id, realm_id),
+        ).fetchone()
+        return format_node_row(dict(row)) if row else None

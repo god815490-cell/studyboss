@@ -72,7 +72,7 @@ def shop_buy_tx(repo, acc_id: str, item_id: str) -> Tuple[int, dict]:
         equipped_map = inv_data.get("equipped", {})
         cur_owned = owned_map.get(item_id, 1 if item["price"] == 0 else 0)
 
-        if item["category"] in ("avatar", "theme", "frame") and cur_owned > 0:
+        if item["category"] in ("avatar", "theme", "frame", "relic") and cur_owned > 0:
             equipped_map[item["category"]] = item_id
             inv_data["equipped"] = equipped_map
             if item["category"] == "avatar":
@@ -81,6 +81,8 @@ def shop_buy_tx(repo, acc_id: str, item_id: str) -> Tuple[int, dict]:
                 cur.execute("UPDATE accounts SET theme_id = ?, inventory_json = ? WHERE id = ?", (item["meta_value"], json.dumps(inv_data), acc_id))
             elif item["category"] == "frame":
                 cur.execute("UPDATE accounts SET frame_id = ?, inventory_json = ? WHERE id = ?", (item["meta_value"], json.dumps(inv_data), acc_id))
+            else:
+                cur.execute("UPDATE accounts SET inventory_json = ? WHERE id = ?", (json.dumps(inv_data), acc_id))
             action_res, msg = "equipped", f"✨ Đã trang bị {item['name']}!"
         else:
             if cur_owned >= item["max_stack"]:
@@ -94,7 +96,7 @@ def shop_buy_tx(repo, acc_id: str, item_id: str) -> Tuple[int, dict]:
 
             if item_id == "freeze":
                 cur.execute("UPDATE accounts SET gold = ?, freeze_count = freeze_count + 1, inventory_json = ? WHERE id = ?", (new_gold, json.dumps(inv_data), acc_id))
-            elif item["category"] in ("avatar", "theme", "frame"):
+            elif item["category"] in ("avatar", "theme", "frame", "relic"):
                 equipped_map[item["category"]] = item_id
                 inv_data["equipped"] = equipped_map
                 if item["category"] == "avatar":
@@ -103,6 +105,8 @@ def shop_buy_tx(repo, acc_id: str, item_id: str) -> Tuple[int, dict]:
                     cur.execute("UPDATE accounts SET gold = ?, theme_id = ?, inventory_json = ? WHERE id = ?", (new_gold, item["meta_value"], json.dumps(inv_data), acc_id))
                 elif item["category"] == "frame":
                     cur.execute("UPDATE accounts SET gold = ?, frame_id = ?, inventory_json = ? WHERE id = ?", (new_gold, item["meta_value"], json.dumps(inv_data), acc_id))
+                else:
+                    cur.execute("UPDATE accounts SET gold = ?, inventory_json = ? WHERE id = ?", (new_gold, json.dumps(inv_data), acc_id))
             else:
                 cur.execute("UPDATE accounts SET gold = ?, inventory_json = ? WHERE id = ?", (new_gold, json.dumps(inv_data), acc_id))
             action_res, msg = "bought", f"🛒 Đã mua & kích hoạt {item['name']} (-{item['price']} 🪙)!"

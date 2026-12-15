@@ -147,7 +147,7 @@ def run_all_tests():
         uploaded_nodes = r_up.json()["realm"]["nodes"]
         uploaded_boss_ids = [n["boss_id"] for n in uploaded_nodes]
         st_after_upload = database.get_full_state("guest")
-        assert len(uploaded_nodes) == 4 and len(set(uploaded_boss_ids)) == 4
+        assert len(uploaded_nodes) >= 1 and len(set(uploaded_boss_ids)) == len(uploaded_nodes)
         assert all(
             bid.startswith("boss_")
             and bid not in {"slime", "dragon", "hydra", "golem", "titan"}

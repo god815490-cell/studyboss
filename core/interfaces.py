@@ -92,6 +92,19 @@ class LLMProvider(ABC):
         """1 lượt gọi LLM điều hướng thông minh: `new_problem` | `add_example` | `explain_followup`."""
         raise NotImplementedError(f"{self.__class__.__name__} chưa hỗ trợ smart_turn.")
 
+    def summarize_chapter(
+        self,
+        *,
+        realm_name: str,
+        chapter_title: str,
+        page_start: int,
+        page_end: int,
+        chunks: List[Dict[str, Any]],
+        chapter_quote: str = "",
+    ) -> Dict[str, Any]:
+        """Tóm tắt chi tiết 1 chương cụ thể từ đúng các chunk thuộc page_start..page_end."""
+        raise NotImplementedError(f"{self.__class__.__name__} chưa hỗ trợ summarize_chapter.")
+
 
 # Aliases tương thích ngược và theo đặc tả kiến trúc
 LLMGateway = LLMProvider

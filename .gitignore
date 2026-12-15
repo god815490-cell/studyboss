@@ -2,6 +2,7 @@
 .env
 .env.*
 *.env
+vapid_keys.json
 
 # Database (chua PII!)
 *.db
@@ -34,6 +35,10 @@ uploads/
 tailwindcss*.exe
 REVIEW_REPORT.md
 FINAL_AUDIT_REPORT.md
+OPTIMIZATION_PLAN.md
+QUIZ_AI_UPGRADE_PLAN.md
+REBUILD_PLAN.md
+UI_TEXT_AUDIT.md
 
 # Cho phép commit file mẫu
 !.env.example

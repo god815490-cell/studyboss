@@ -18,6 +18,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+import database
 from core.ai_config import provider_log_line
 from database import default_repo, init_db
 from dependencies import (
@@ -28,6 +29,8 @@ from dependencies import (
     auth_rate_limiter,
     gameplay_service,
     get_ai_status,
+    prepare_ephemeral_guest_if_needed,
+    set_ephemeral_guest_cookie,
     study_service,
     tutor_service,
 )
@@ -35,6 +38,7 @@ from routers import auth as auth_router
 from routers import calendar as calendar_router
 from routers import gameplay as gameplay_router
 from routers import pages as pages_router
+from routers import push as push_router
 from routers import study as study_router
 from schemas.requests import FORBIDDEN_CHEAT_FIELDS
 
@@ -48,15 +52,17 @@ logger = logging.getLogger("studyboss.main")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db(False)
+    database.default_repo.cleanup_ephemeral_guests()
     logger.info("%s", provider_log_line(get_ai_status()))
     logger.info("StudyBoss 3.1 đã khởi động (DEV_MODE=%s).", DEV_MODE)
     try:
         yield
     finally:
         try:
-            default_repo.wal_checkpoint_truncate()
+            database.default_repo.cleanup_ephemeral_guests()
+            database.default_repo.wal_checkpoint_truncate()
         except Exception as exc:
-            logger.warning("WAL checkpoint khi tắt server thất bại: %s", exc)
+            logger.warning("Cleanup/WAL checkpoint khi tắt server thất bại: %s", exc)
 
 
 app = FastAPI(title="StudyBoss 3.1 — Củng Cố Học Tập AI RPG", lifespan=lifespan)
@@ -65,7 +71,10 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
+    new_guest_id = prepare_ephemeral_guest_if_needed(request)
     response = await call_next(request)
+    if new_guest_id:
+        set_ephemeral_guest_cookie(response, new_guest_id)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -127,6 +136,7 @@ app.include_router(auth_router.router)
 app.include_router(study_router.router)
 app.include_router(gameplay_router.router)
 app.include_router(calendar_router.router)
+app.include_router(push_router.router)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 """Router render 22 màn hình HTML với view-scoped state (0 raw SQL, không over-fetch trên /landing, /login)."""
 
 import re
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 from dependencies import (
@@ -18,11 +18,20 @@ router = APIRouter(tags=["pages"])
 
 @router.get("/", response_class=HTMLResponse)
 def root_view(request: Request):
-    acc_id = get_active_acc_id(request)
-    if acc_id == "guest":
-        light_state = get_repo().get_light_shell_state(acc_id)
-        return render_screen(request, "landing", "landing.html", "Trang chủ StudyBoss", False, preloaded_state=light_state)
-    return render_screen(request, "dashboard", "dashboard.html", "Sảnh chính", True)
+    return render_screen(request, "town", "town_prototype.html", "Thị Trấn StudyBoss (Pixel RPG)", False)
+
+
+@router.get("/sw.js")
+def pwa_service_worker():
+    from pathlib import Path
+    from fastapi.responses import FileResponse
+    from dependencies import STATIC_DIR
+    sw_path = Path(STATIC_DIR) / "sw.js"
+    return FileResponse(
+        str(sw_path),
+        media_type="application/javascript",
+        headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"},
+    )
 
 
 @router.get("/landing", response_class=HTMLResponse)
@@ -51,26 +60,95 @@ def dashboard_view(request: Request):
     return render_screen(request, "dashboard", "dashboard.html", "Sảnh chính", True)
 
 
+def _format_chapter_card(n: dict) -> dict:
+    p_start = int(n.get("page_start") or 1)
+    p_end = max(p_start, int(n.get("page_end") or p_start))
+    raw_status = str(n.get("status") or "locked")
+    norm_status = "done" if "done" in raw_status else ("current" if raw_status == "current" else "locked")
+    return {
+        "id": n.get("id"),
+        "num": int(n.get("num") or 1),
+        "name": n.get("name") or f"Chương {n.get('num') or 1}",
+        "title": f"Ch.{n['num']} {n['name']}",
+        "area": n.get("area") or f"CHƯƠNG {n.get('num') or 1}",
+        "page_start": p_start,
+        "page_end": p_end,
+        "boss": n.get("boss_name") or "Rồng Học Thuật",
+        "boss_name": n.get("boss_name") or "Rồng Học Thuật",
+        "boss_id": n.get("boss_id") or "dragon",
+        "accuracy": int(n.get("accuracy") or 0),
+        "quiz_count": int(n.get("quiz_count") or 15),
+        "fc_count": int(n.get("fc_count") or 12),
+        "status": norm_status,
+        "quote": n.get("quote", ""),
+        "overview": n.get("chapter_overview", ""),
+        "chapter_summary": n.get("chapter_summary", ""),
+        "summary": n.get("chapter_summary") or n.get("quote", ""),
+        "concepts": n.get("concepts") or [],
+        "formulas": n.get("formulas") or [],
+        "key_points": n.get("key_points") or [],
+        "pitfalls": n.get("pitfalls") or [],
+        "citations": n.get("summary_citations") or [],
+        "summary_citations": n.get("summary_citations") or [],
+        "summary_source": n.get("summary_source") or "",
+        "summary_updated_at": n.get("summary_updated_at") or "",
+    }
+
+
 @router.get("/realm", response_class=HTMLResponse)
 def realm_view(request: Request, id: str = ""):
     acc_id = get_active_acc_id(request)
     state = get_repo().get_full_state(acc_id, include_answers=False)
     realm = dict(pick_realm_safe(state, id))
-    realm["chapters"] = [
-        {
-            "num": n["num"],
-            "title": f"Ch.{n['num']} {n['name']}",
-            "boss": n["boss_name"],
-            "boss_id": n["boss_id"],
-            "accuracy": n.get("accuracy", 0),
-            "quiz_count": n.get("quiz_count", 15),
-            "fc_count": n.get("fc_count", 12),
-            "status": "done" if "done" in n["status"] else ("current" if n["status"] == "current" else "locked"),
-            "summary": n.get("quote", ""),
-        }
-        for n in realm.get("nodes", [])
-    ]
+    realm["chapters"] = [_format_chapter_card(n) for n in realm.get("nodes", [])]
     return render_screen(request, "realm", "realm.html", f"Vùng đất {realm['name']}", True, {"realm": realm}, preloaded_state=state)
+
+
+@router.get("/realm/{realm_id}/chapter/{node_id}", response_class=HTMLResponse)
+def chapter_summary_view(request: Request, realm_id: str, node_id: int):
+    repo = get_repo()
+    acc_id = get_active_acc_id(request)
+    realm = repo.get_realm_detail(acc_id, realm_id, include_answers=False)
+    if not realm:
+        raise HTTPException(status_code=404, detail="Không tìm thấy học phần này.")
+
+    chapters = [_format_chapter_card(n) for n in realm.get("nodes", [])]
+    target_idx = next((i for i, ch in enumerate(chapters) if int(ch.get("id") or 0) == int(node_id)), -1)
+    if target_idx < 0:
+        raise HTTPException(status_code=404, detail="Không tìm thấy chương học này.")
+
+    current_node = chapters[target_idx]
+    prev_node = chapters[target_idx - 1] if target_idx > 0 else None
+    next_node = chapters[target_idx + 1] if target_idx + 1 < len(chapters) else None
+
+    # Thu thập đoạn trích nguyên văn theo số trang từ realm_chunks để đối chiếu khi bấm chip [Trang X]
+    citation_excerpts: dict[str, str] = {}
+    ctx = repo.get_node_and_chunks_for_summary(acc_id, realm_id, node_id)
+    if ctx:
+        for ch_row in ctx.get("chunks") or []:
+            pg_key = str(int(ch_row.get("page_num") or 1))
+            snippet = re.sub(r"\s+", " ", str(ch_row.get("content") or "").strip())
+            if snippet and pg_key not in citation_excerpts:
+                citation_excerpts[pg_key] = snippet[:420]
+
+    light_state = repo.get_light_shell_state(acc_id)
+    page_title = f"Ch.{current_node['num']} {current_node['name']} · {realm['name']}"
+    return render_screen(
+        request,
+        "realm",
+        "chapter_summary.html",
+        page_title,
+        True,
+        {
+            "realm": realm,
+            "node": current_node,
+            "chapters": chapters,
+            "prev_node": prev_node,
+            "next_node": next_node,
+            "citation_excerpts": citation_excerpts,
+        },
+        preloaded_state=light_state,
+    )
 
 
 @router.get("/quiz", response_class=HTMLResponse)
@@ -281,3 +359,162 @@ def design_system_view(request: Request):
     acc_id = get_active_acc_id(request)
     light_state = get_repo().get_light_shell_state(acc_id)
     return render_screen(request, "settings", "design_system.html", "Cài đặt & Design System", True, preloaded_state=light_state)
+
+
+@router.get("/town", response_class=HTMLResponse)
+def town_prototype_view(request: Request):
+    return render_screen(request, "town", "town_prototype.html", "Thị Trấn StudyBoss (Pixel RPG)", False)
+
+
+@router.get("/api/town/state")
+def town_state_api(request: Request):
+    import json
+    from fastapi.responses import JSONResponse
+    from repositories.sqlite.seed_data import BOSS_RARITY_META, get_boss_rarity
+
+    acc_id = get_active_acc_id(request)
+    repo = get_repo()
+    state = repo.get_full_state(acc_id, include_answers=False)
+
+    caught_bosses = []
+    shiny_bosses = []
+    active_companion = ""
+    equipped_relic = ""
+    all_questions = []
+    all_flashcards = []
+    conn = repo.get_conn()
+    try:
+        cur = conn.cursor()
+        row = cur.execute("SELECT inventory_json FROM accounts WHERE id = ?", (acc_id,)).fetchone()
+        if row and row["inventory_json"]:
+            inv_raw = json.loads(row["inventory_json"])
+            caught_bosses = list(inv_raw.get("caught_bosses") or [])
+            shiny_bosses = list(inv_raw.get("shiny_bosses") or [])
+            active_companion = str(inv_raw.get("active_companion") or "")
+            equipped_relic = str((inv_raw.get("equipped") or {}).get("relic") or "")
+
+        q_rows = cur.execute(
+            """
+            SELECT id, q_num, node_num, realm_id, chapter, difficulty, bloom_level,
+                   question, options_json, explanation, solved, wrong_attempts, ai_source
+            FROM questions
+            WHERE account_id = ?
+            ORDER BY realm_id ASC, difficulty ASC, id ASC
+            """,
+            (acc_id,),
+        ).fetchall()
+        for qr in q_rows:
+            try:
+                opts = json.loads(qr["options_json"] or "[]")
+            except Exception:
+                opts = []
+            all_questions.append({
+                "id": qr["id"],
+                "q_num": qr["q_num"],
+                "node_num": qr["node_num"],
+                "realm_id": qr["realm_id"],
+                "chapter": qr["chapter"] or "",
+                "difficulty": int(qr["difficulty"] or 3),
+                "bloom_level": qr["bloom_level"] or "understand",
+                "question": qr["question"] or "",
+                "options": opts,
+                "explanation": qr["explanation"] or "",
+                "solved": bool(qr["solved"]),
+                "wrong_attempts": int(qr["wrong_attempts"] or 0),
+                "ai_source": qr["ai_source"] or "",
+            })
+
+        fc_rows = cur.execute(
+            """
+            SELECT id, realm_id, fc_num, tag, front, prompt, back, next_review_date
+            FROM flashcards
+            WHERE account_id = ?
+            ORDER BY realm_id ASC, fc_num ASC, id ASC
+            """,
+            (acc_id,),
+        ).fetchall()
+        for fr in fc_rows:
+            all_flashcards.append({
+                "id": fr["id"],
+                "realm_id": fr["realm_id"],
+                "fc_num": fr["fc_num"],
+                "tag": fr["tag"] or "THẺ GHI NHỚ",
+                "front": fr["front"] or "",
+                "prompt": fr["prompt"] or "",
+                "back": fr["back"] or "",
+                "next_review_date": fr["next_review_date"] or "",
+                "mastery": 100 if fr["next_review_date"] else 0,
+            })
+    finally:
+        repo._close_conn(conn)
+
+    enriched_bosses = []
+    for b in (state.get("boss_list") or []):
+        item = dict(b)
+        bid = item.get("boss_id") or item.get("id") or "dragon"
+        rkey = get_boss_rarity(bid, int(item.get("max_hp") or 1000))
+        rmeta = BOSS_RARITY_META.get(rkey, BOSS_RARITY_META["rare"])
+        item["rarity"] = rkey
+        item["rarity_label"] = rmeta["label"]
+        item["rarity_color"] = rmeta["color"]
+        item["rarity_bg"] = rmeta["bg"]
+        item["rarity_order"] = rmeta["order"]
+        item["catch_rates"] = {"basic": list(rmeta["basic"]), "great": list(rmeta["great"])}
+        enriched_bosses.append(item)
+
+    enriched_bosses.sort(key=lambda x: (x.get("realm_id") or "", x.get("rarity_order") or 2, x.get("max_hp") or 0))
+
+    return JSONResponse(
+        {
+            "ok": True,
+            "account_id": acc_id,
+            "is_guest": acc_id == "guest" or str(acc_id).startswith("guest_"),
+            "user": state.get("user", {}),
+            "caught_bosses": caught_bosses,
+            "shiny_bosses": shiny_bosses,
+            "active_companion": active_companion,
+            "equipped_relic": equipped_relic,
+            "realms": [
+                {
+                    "id": r.get("id"),
+                    "name": r.get("name"),
+                    "subject": r.get("subject", ""),
+                    "summary": r.get("summary", ""),
+                    "pages": r.get("pages", 0),
+                    "progress": r.get("progress", 0),
+                    "nodes": [
+                        {
+                            "id": n.get("id"),
+                            "num": n.get("num"),
+                            "name": n.get("name"),
+                            "area": n.get("area", ""),
+                            "status": n.get("status"),
+                            "boss_name": n.get("boss_name"),
+                            "quote": n.get("quote", ""),
+                            "overview": n.get("chapter_overview", ""),
+                            "chapter_summary": n.get("chapter_summary") or n.get("quote", ""),
+                            "concepts": n.get("concepts") or [],
+                            "formulas": n.get("formulas") or [],
+                            "key_points": n.get("key_points") or [],
+                            "pitfalls": n.get("pitfalls") or [],
+                            "page_start": int(n.get("page_start") or 1),
+                            "page_end": int(n.get("page_end") or 1),
+                            "summary_source": n.get("summary_source", ""),
+                        }
+                        for n in (r.get("nodes") or [])
+                    ],
+                }
+                for r in (state.get("realms") or [])
+            ],
+            "quiz_bank": all_questions or state.get("quiz_bank", []),
+            "boss": state.get("boss", {}),
+            "boss_list": enriched_bosses,
+            "shop_items": state.get("shop_items", []),
+            "quests": state.get("quests", []),
+            "schedule": state.get("schedule", []),
+            "gauss_chat": (state.get("gauss_chat") or [])[-12:],
+            "stats_summary": state.get("stats_summary", {}),
+            "flashcards": all_flashcards or state.get("flashcards", []),
+            "ai_provider": get_active_ai_provider_label(),
+        }
+    )

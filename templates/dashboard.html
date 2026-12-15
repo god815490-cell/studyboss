@@ -2,167 +2,98 @@
 {% from "components/ai_states.html" import ai_empty_state, ai_loading_state, ai_error_box %}
 {% block content %}
 {% set xp_pct = (data.user.xp_percent or 0)|int %}
-{% set streak_pct = ([((data.user.streak or 0) * 14), 100] | min) %}
 {% set wk_max_hp = data.boss.max_hp or 1 %}
 {% set wk_hp = data.boss.hp or 0 %}
 {% set wk_hp_pct = ((wk_hp / wk_max_hp) * 100)|int %}
-{% set ring_c = 138.23 %}
-{% set boss_ring_c = 175.93 %}
-<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-4 sm:py-6 space-y-7">
-    <!-- Top Identity & Thin SVG Progress Rings Telemetry -->
-    <section class="ceramic-card-static p-6 sm:p-7 space-y-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
-            <div class="space-y-1.5">
-                <p class="sb-tag text-stone flex items-center gap-2 flex-wrap">
-                    <span class="inline-block w-2 h-2 rounded-full bg-mint"></span>
-                    <span>SẢNH CHÍNH</span>
-                    <span class="opacity-40">·</span>
-                    <span><span id="dash-greeting">Chào buổi tối</span>, <strong class="text-espresso">{{ data.user.rpg_class }}</strong></span>
-                </p>
-                <h1 class="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-espresso leading-tight">
-                    Hiệp sĩ <span class="text-terracotta">{{ data.user.name }}</span>
-                </h1>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sand border border-espresso/[0.08] sb-tag {% if ai_status and ai_status.active %}text-mint{% else %}text-stone{% endif %}">
-                    <span class="w-1.5 h-1.5 rounded-full {% if ai_status and ai_status.active %}bg-mint{% else %}bg-stone/50{% endif %}"></span>
-                    {% if ai_status and ai_status.active %}AI: {{ ai_status.display }}{% else %}OFFLINE RAG{% endif %}
+<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-4 sm:py-6 space-y-6">
+    <!-- Clean Compact Greeting & Inline Telemetry Bar -->
+    <section class="ceramic-card-static px-6 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1 min-w-0">
+            <p class="text-xs text-stone">
+                <span id="dash-greeting">Chào buổi tối</span> · {{ data.user.rpg_class }}
+                {% if ai_status and ai_status.active %}
+                <span class="ml-2 inline-flex items-center gap-1 text-[11px] font-medium text-mint">
+                    <span class="w-1.5 h-1.5 rounded-full bg-mint"></span>{{ ai_status.display }}
                 </span>
-                <button type="button" onclick="openSettingsModal('general')" class="btn-ceramic px-3.5 py-1.5 rounded-full sb-tag">
-                    CẤU HÌNH
-                </button>
-            </div>
+                {% endif %}
+            </p>
+            <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-espresso leading-tight">
+                Hiệp sĩ <span class="text-terracotta">{{ data.user.name }}</span>
+            </h1>
         </div>
 
-        <!-- 3 Thin SVG Progress Rings (Cobalt XP · Mint Streak · Terracotta Gold) -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-espresso/[0.07]">
-            <!-- Ring 1: Level & Cobalt XP -->
-            <div class="flex items-center gap-4 p-4 rounded-2xl bg-sand/65 border border-espresso/[0.06]">
-                <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
-                    <svg class="w-14 h-14 -rotate-90" viewBox="0 0 52 52">
-                        <circle cx="26" cy="26" r="22" fill="none" stroke="rgba(31,26,23,0.08)" stroke-width="2.75"/>
-                        <circle cx="26" cy="26" r="22" fill="none" stroke="#3B6EF6" stroke-width="2.75" stroke-linecap="round"
-                                class="sb-ring-arc"
-                                stroke-dasharray="{{ ring_c }}"
-                                stroke-dashoffset="{{ '%.2f'|format(ring_c * (1 - (xp_pct / 100))) }}"/>
-                    </svg>
-                    <span class="absolute font-mono text-[11px] font-bold text-cobalt"><span class="global-xp-percent-val">{{ xp_pct }}</span>%</span>
+        <!-- Minimal 3-Metric Inline Strip (No Heavy Nested Rings) -->
+        <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-xs">
+            <div class="space-y-1 min-w-[110px]">
+                <div class="flex items-center justify-between gap-2 font-mono">
+                    <span class="font-bold text-espresso">LV.<span id="hdr-level" class="global-level-val">{{ data.user.level }}</span></span>
+                    <span class="text-[11px] text-cobalt font-bold"><span class="global-xp-percent-val">{{ xp_pct }}</span>%</span>
                 </div>
-                <div class="min-w-0 flex-1">
-                    <p class="sb-tag text-stone">CẤP ĐỘ · XP</p>
-                    <p class="font-mono text-xl font-bold text-espresso leading-tight mt-0.5">
-                        LV.<span id="hdr-level" class="global-level-val text-espresso">{{ data.user.level }}</span>
-                    </p>
-                    <p class="font-mono text-[11px] text-stone mt-0.5 truncate">
-                        <span class="global-cur-xp-val text-espresso">{{ data.user.current_level_xp }}</span>/<span class="global-next-xp-val">{{ data.user.xp_next }}</span> XP
-                    </p>
+                <div class="h-1.5 rounded-full bg-espresso/10 overflow-hidden">
+                    <div class="global-xp-bar h-full bg-cobalt rounded-full transition-all duration-300" style="width: {{ xp_pct }}%"></div>
                 </div>
+                <p class="font-mono text-[10px] text-stone">
+                    <span class="global-cur-xp-val">{{ data.user.current_level_xp }}</span>/<span class="global-next-xp-val">{{ data.user.xp_next }}</span> XP
+                </p>
             </div>
 
-            <!-- Ring 2: Discipline Streak & Schedule (Mint) -->
-            <button type="button" onclick="openSettingsModal('general')"
-                    class="ceramic-pressable flex items-center gap-4 p-4 rounded-2xl bg-sand/65 border border-espresso/[0.06] hover:border-mint/45 hover:bg-ceramic-elevated text-left group">
-                <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
-                    <svg class="w-14 h-14 -rotate-90" viewBox="0 0 52 52">
-                        <circle cx="26" cy="26" r="22" fill="none" stroke="rgba(31,26,23,0.08)" stroke-width="2.75"/>
-                        <circle cx="26" cy="26" r="22" fill="none" stroke="#2EAE7D" stroke-width="2.75" stroke-linecap="round"
-                                class="sb-ring-arc"
-                                stroke-dasharray="{{ ring_c }}"
-                                stroke-dashoffset="{{ '%.2f'|format(ring_c * (1 - (streak_pct / 100))) }}"/>
-                    </svg>
-                    <span class="absolute font-mono text-xs font-bold text-mint">{{ data.user.streak }}d</span>
-                </div>
-                <div class="min-w-0 flex-1">
-                    <p class="sb-tag text-stone">CHUỖI KỶ LUẬT</p>
-                    <p class="font-mono text-xl font-bold text-espresso leading-tight mt-0.5">
-                        {{ data.user.streak }} <span class="text-xs font-sans font-medium text-stone">ngày</span>
-                    </p>
-                    <p class="font-mono text-[11px] text-stone group-hover:text-mint transition-colors mt-0.5 truncate">
-                        {{ data.user.daily_minutes }} phút/ngày · {{ data.user.reminder_time }}
-                    </p>
-                </div>
+            <span class="hidden sm:block w-px h-8 bg-espresso/10" aria-hidden="true"></span>
+
+            <button type="button" onclick="openSettingsModal('general')" class="text-left group">
+                <p class="text-[11px] text-stone">Chuỗi học</p>
+                <p class="font-mono text-base font-bold text-mint leading-tight mt-0.5">{{ data.user.streak }} ngày</p>
             </button>
 
-            <!-- Ring 3: Gold Vault & Quick Mine (Terracotta) -->
-            <div class="flex items-center gap-4 p-4 rounded-2xl bg-sand/65 border border-espresso/[0.06]">
-                <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
-                    <svg class="w-14 h-14 -rotate-90" viewBox="0 0 52 52">
-                        <circle cx="26" cy="26" r="22" fill="none" stroke="rgba(31,26,23,0.08)" stroke-width="2.75"/>
-                        <circle cx="26" cy="26" r="22" fill="none" stroke="#D95D39" stroke-width="2.75" stroke-linecap="round"
-                                class="sb-ring-arc"
-                                stroke-dasharray="{{ ring_c }}"
-                                stroke-dashoffset="{{ '%.2f'|format(ring_c * (1 - ([((data.user.gold or 0) / 2000), 1] | min))) }}"/>
-                    </svg>
-                    <svg class="w-4 h-4 text-terracotta absolute" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="8"/><path stroke-linecap="round" d="M12 8v8m-2-5.2c0-.9.9-1.3 2-1.3s2 .4 2 1.3-.9 1.3-2 1.3-2 .4-2 1.3.9 1.3 2 1.3 2-.4 2-1.3"/>
-                    </svg>
-                </div>
-                <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="sb-tag text-stone">KHO VÀNG</p>
-                        <button type="button" onclick="openGoldMineModal()"
-                                class="px-2.5 py-0.5 rounded-full bg-espresso text-[#FFFDF9] hover:bg-terracotta sb-tag transition-colors">
-                            + ĐÀO
-                        </button>
-                    </div>
-                    <p class="font-mono text-xl font-bold text-espresso leading-tight mt-0.5">
-                        <span id="hdr-gold" class="global-gold-val">{{ data.user.gold }}</span> <span class="text-xs text-stone">XU</span>
+            <span class="hidden sm:block w-px h-8 bg-espresso/10" aria-hidden="true"></span>
+
+            <div class="flex items-center gap-2.5">
+                <div>
+                    <p class="text-[11px] text-stone">Kho vàng</p>
+                    <p class="font-mono text-base font-bold text-espresso leading-tight mt-0.5">
+                        <span id="hdr-gold" class="global-gold-val">{{ data.user.gold }}</span> <span class="text-[11px] text-stone font-normal">XU</span>
                     </p>
-                    <p class="text-[11px] text-stone mt-0.5 truncate">Mỏ vàng giải nhanh +60 Xu</p>
                 </div>
+                <button type="button" onclick="openGoldMineModal()" class="btn-ceramic-outline px-2.5 py-1 rounded-full text-[11px] font-semibold text-terracotta">
+                    + Đào
+                </button>
             </div>
         </div>
     </section>
 
-    <!-- Centerpiece: Frosted Liquid Glass PDF Upload Studio -->
-    <section id="syllabus-dropzone" class="glass-panel rounded-[28px] p-6 sm:p-8 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="inline-flex items-center gap-2 sb-tag text-terracotta">
-                <span class="w-2 h-2 rounded-full bg-terracotta"></span>
-                KHUNG NẠP GIÁO TRÌNH AI · TRÍCH XUẤT TỪNG TRANG
-            </span>
-            <div class="flex items-center gap-1.5">
-                <span class="px-2.5 py-0.5 rounded-full bg-ceramic border border-espresso/[0.08] font-mono text-[10px] font-bold text-stone">PDF</span>
-                <span class="px-2.5 py-0.5 rounded-full bg-ceramic border border-espresso/[0.08] font-mono text-[10px] font-bold text-stone">DOCX</span>
-                <span class="px-2.5 py-0.5 rounded-full bg-ceramic border border-espresso/[0.08] font-mono text-[10px] font-bold text-stone">TXT / MD · ≤15MB</span>
-            </div>
-        </div>
-
-        <div id="dropzone-inner" class="rounded-[22px] border border-dashed border-espresso/20 bg-ceramic/90 p-6 sm:p-8 space-y-5 transition-all duration-200 ease-tactile">
-            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                <div class="flex items-start sm:items-center gap-4 flex-1 min-w-0">
-                    <div class="w-14 h-14 rounded-2xl bg-sand border border-espresso/[0.08] flex items-center justify-center text-terracotta shrink-0 shadow-ceramic">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+    <!-- Streamlined PDF Upload Studio -->
+    <section id="syllabus-dropzone" class="glass-panel rounded-3xl p-5 sm:p-6">
+        <div id="dropzone-inner" class="rounded-2xl border border-dashed border-espresso/20 bg-ceramic/90 p-5 sm:p-6 space-y-4 transition-all duration-200 ease-tactile">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div class="flex items-center gap-4 flex-1 min-w-0">
+                    <div class="w-12 h-12 rounded-2xl bg-sand border border-espresso/[0.08] flex items-center justify-center text-terracotta shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/>
                         </svg>
                     </div>
-                    <div class="space-y-1.5 min-w-0">
-                        <h2 class="font-serif text-2xl sm:text-[26px] font-bold text-espresso tracking-tight leading-tight">
-                            Kéo thả hoặc tải giáo trình PDF lên
+                    <div class="space-y-1 min-w-0">
+                        <h2 class="font-serif text-xl sm:text-2xl font-bold text-espresso tracking-tight leading-tight">
+                            Tải giáo trình mới (PDF, DOCX, TXT)
                         </h2>
-                        <p id="upload-status" class="text-xs sm:text-[13px] text-stone leading-relaxed max-w-2xl">
-                            AI tự động phân chương, sinh câu hỏi Quiz KaTeX kèm trích dẫn trang gốc, độ tin cậy AI và Boss học phần (<span class="font-mono font-bold text-terracotta">+120 XP · +80 XU</span>).
+                        <p id="upload-status" class="text-xs text-stone leading-relaxed">
+                            AI tự động chia chương, tạo Quiz, Flashcard và Boss học phần từ tài liệu của bạn.
                         </p>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
                     <input type="file" id="pdf-input" accept=".pdf,.txt,.docx,.md" class="hidden" onchange="uploadSyllabus(this)">
-                    <button type="button" id="btn-upload-pdf" onclick="document.getElementById('pdf-input').click()" class="btn-primary group px-6 py-3 rounded-full text-xs">
+                    <button type="button" id="btn-upload-pdf" onclick="document.getElementById('pdf-input').click()" class="btn-ceramic-primary group px-5 py-2.5 rounded-full text-xs">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                        <span>Tải giáo trình lên</span>
+                        <span>Tải giáo trình</span>
                     </button>
                     {% if data.realms|length > 0 %}
-                    <a href="/realm?id={{ data.realms[0].id }}" class="btn-ceramic group px-4 py-3 rounded-full text-xs font-semibold">
-                        <span>Tiếp tục: {{ data.realms[0].name }}</span>
-                        <svg class="w-3.5 h-3.5 transition-transform duration-200 ease-tactile group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+                    <a href="/realm?id={{ data.realms[0].id }}" class="btn-ceramic-outline px-4 py-2.5 rounded-full text-xs font-semibold">
+                        Tiếp tục học →
                     </a>
                     {% endif %}
                 </div>
             </div>
 
-            <!-- AI State: 3-Step Loading Progress -->
             {{ ai_loading_state(
                 wrap_id="upload-progress-wrap",
                 s1_id="upload-step-1",
@@ -175,7 +106,6 @@
                 label_3="03. KIỂM DUYỆT"
             ) }}
 
-            <!-- AI State: Actionable Error Card -->
             {{ ai_error_box(
                 box_id="upload-error-box",
                 title_id="upload-error-title",
@@ -185,46 +115,25 @@
         </div>
     </section>
 
-    <!-- Quiet Dismissible Quickstart Guide -->
-    <div id="quickstart-banner" class="glass-panel rounded-2xl px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3.5 text-espresso">
-            <span class="px-2.5 py-0.5 rounded-full bg-espresso text-[#FFFDF9] sb-tag">LỘ TRÌNH</span>
-            <span><strong class="font-mono text-terracotta">01.</strong> Tải PDF/DOCX/TXT</span>
-            <span class="text-stone/40">→</span>
-            <span><strong class="font-mono text-cobalt">02.</strong> Ôn Quiz có trích dẫn trang</span>
-            <span class="text-stone/40">→</span>
-            <span><strong class="font-mono text-mint">03.</strong> Hạ Boss &amp; hỏi Gia sư Gauss</span>
-        </div>
-        <div class="flex items-center gap-2.5">
-            {% if data.user.is_guest %}
-            <a href="/login" class="btn-ceramic px-3 py-1 rounded-full text-xs font-semibold">Đăng nhập tài khoản riêng</a>
-            {% endif %}
-            <button type="button" onclick="dismissQuickstart()" class="sb-tag text-stone hover:text-espresso px-1.5 py-0.5 transition-colors">ẨN ✕</button>
-        </div>
-    </div>
-
-    <!-- Clean 2-Column Workspace (7 / 5): Syllabus Registry + Boss Ring & Daily Quests -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-        <!-- Left Column (7/12): Clean Matte Ceramic Syllabus Registry -->
-        <section class="lg:col-span-7 ceramic-card-static p-6 sm:p-7 space-y-5">
-            <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-4">
-                <div>
-                    <p class="sb-tag text-stone">DANH SÁCH GIÁO TRÌNH</p>
-                    <h2 class="font-serif text-2xl font-bold text-espresso mt-0.5">
-                        Học phần của {{ data.user.name }} <span class="font-mono text-sm text-terracotta">({{ data.realms|length }})</span>
-                    </h2>
-                </div>
-                <a href="/map" class="group inline-flex items-center gap-1.5 sb-tag text-stone hover:text-espresso transition-colors">
-                    <span>XEM BẢN ĐỒ</span>
-                    <svg class="w-3.5 h-3.5 transition-transform duration-200 ease-tactile group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+    <!-- Clean 2-Column Workspace (7 / 5) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Column (7/12): Syllabus List -->
+        <section class="lg:col-span-7 ceramic-card-static p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3.5">
+                <h2 class="font-serif text-xl font-bold text-espresso">
+                    Học phần của bạn <span class="font-mono text-sm text-terracotta">({{ data.realms|length }})</span>
+                </h2>
+                <a href="/map" class="btn-editorial-link text-xs font-semibold text-stone">
+                    <span>Xem bản đồ</span>
+                    <svg class="btn-arrow w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
                 </a>
             </div>
 
-            <div id="realms-container" class="space-y-3">
+            <div id="realms-container" class="space-y-2.5">
                 {% if data.realms|length == 0 %}
                     {{ ai_empty_state(
-                        title="Chưa có giáo trình nào trong cơ sở dữ liệu",
-                        desc="Kéo thả hoặc bấm 'Tải giáo trình lên' ở khung kính mờ phía trên để AI khởi tạo học phần đầu tiên.",
+                        title="Chưa có giáo trình nào",
+                        desc="Bấm 'Tải giáo trình' phía trên để AI tạo học phần đầu tiên.",
                         cta_href="",
                         cta_label=""
                     ) }}
@@ -233,96 +142,57 @@
                 {% set r_pct = (r.progress or 0)|int %}
                 {% set r_stroke = '#2EAE7D' if r_pct >= 80 else ('#3B6EF6' if r_pct >= 30 else '#E86A4A') %}
                 <a href="/realm?id={{ r.id }}"
-                   class="ceramic-card group flex items-center justify-between gap-4 p-4 sm:p-4 rounded-2xl bg-sand/45 hover:bg-ceramic-elevated">
-                    <div class="flex items-center gap-4 min-w-0 flex-1">
-                        <!-- Thin SVG Circular Progress Ring -->
-                        <div class="relative w-12 h-12 shrink-0 flex items-center justify-center overflow-hidden rounded-full">
-                            <svg class="w-12 h-12 -rotate-90" viewBox="0 0 44 44">
-                                <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(31,26,23,0.08)" stroke-width="2.5"/>
-                                <circle cx="22" cy="22" r="18" fill="none" stroke="{{ r_stroke }}" stroke-width="2.5" stroke-linecap="round"
-                                        class="sb-ring-arc"
-                                        stroke-dasharray="113.1"
-                                        stroke-dashoffset="{{ '%.2f'|format(113.1 * (1 - (r_pct / 100))) }}"/>
-                            </svg>
-                            <span class="absolute font-serif text-sm font-bold text-espresso max-w-[30px] truncate text-center leading-none">{{ r.symbol }}</span>
-                        </div>
-
+                   class="ceramic-card group flex items-center justify-between gap-4 p-4 rounded-2xl bg-sand/40 hover:bg-ceramic-elevated">
+                    <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                        <span class="w-10 h-10 rounded-xl bg-ceramic border border-espresso/10 flex items-center justify-center font-serif text-sm font-bold text-espresso shrink-0">{{ r.symbol }}</span>
                         <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <p class="font-semibold text-espresso text-sm sm:text-[15px] truncate group-hover:text-terracotta transition-colors">{{ r.name }}</p>
-                                <span class="font-mono text-[11px] text-stone">({{ r.pages }}p)</span>
-                                {% if r.was_truncated %}
-                                <span class="px-2 py-0.5 rounded-full bg-terracotta/[0.12] border border-terracotta/30 font-mono text-[10px] text-gold">PARTIAL {{ r.analyzed_pages }}/{{ r.pages }}P</span>
-                                {% endif %}
-                            </div>
-                            <p class="text-xs text-stone mt-1 truncate">
-                                Chương <strong class="font-mono text-espresso">{{ r.chapters_done }}/{{ r.chapters_total }}</strong> · Boss kế tiếp: <span class="text-espresso font-medium">{{ r.next_boss }}</span>
+                            <p class="font-semibold text-espresso text-sm truncate group-hover:text-terracotta transition-colors">{{ r.name }}</p>
+                            <p class="text-xs text-stone mt-0.5 truncate">
+                                Chương {{ r.chapters_done }}/{{ r.chapters_total }} · {{ r.pages }} trang
                             </p>
                         </div>
                     </div>
-
                     <div class="flex items-center gap-3 shrink-0">
-                        <span class="font-mono font-bold text-sm" style="color: {{ r_stroke }}">{{ r_pct }}%</span>
-                        <span class="w-8 h-8 rounded-full bg-ceramic border border-espresso/10 group-hover:border-terracotta/40 group-hover:bg-espresso group-hover:text-[#FFFDF9] text-stone flex items-center justify-center transition-colors">
-                            <svg class="w-3.5 h-3.5 transition-transform duration-200 ease-tactile group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/>
-                            </svg>
-                        </span>
+                        <span class="font-mono font-bold text-xs" style="color: {{ r_stroke }}">{{ r_pct }}%</span>
+                        <svg class="w-4 h-4 text-stone group-hover:text-terracotta transition-colors" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                        </svg>
                     </div>
                 </a>
                 {% endfor %}
             </div>
         </section>
 
-        <!-- Right Column (5/12): Harmonized Ceramic Boss Spotlight (Thin SVG HP Ring) + Daily Quests -->
-        <div class="lg:col-span-5 space-y-6">
-            <!-- Weekly Boss Matte Ceramic Card with Thin Coral SVG HP Ring -->
-            <section class="ceramic-card p-6 space-y-5">
+        <!-- Right Column (5/12): Boss Spotlight + Daily Quests -->
+        <div class="lg:col-span-5 space-y-5">
+            <!-- Weekly Boss Card -->
+            <section class="ceramic-card p-5 space-y-4">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-coral/[0.12] border border-coral/30 sb-tag text-coral">
-                        <span class="w-1.5 h-1.5 rounded-full bg-coral"></span>
-                        BOSS TUẦN · X2 XP
-                    </span>
+                    <span class="sb-tag text-coral">BOSS TUẦN · X2 XP</span>
                     <span class="font-mono text-xs text-stone">HP <strong class="text-coral">{{ wk_hp }}</strong>/{{ data.boss.max_hp or 0 }}</span>
                 </div>
 
-                <div class="flex items-center gap-4">
-                    <!-- Thin Coral SVG Circular HP Gauge -->
-                    <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
-                        <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
-                            <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(31,26,23,0.08)" stroke-width="3"/>
-                            <circle cx="32" cy="32" r="28" fill="none" stroke="#E86A4A" stroke-width="3" stroke-linecap="round"
-                                    class="sb-ring-arc"
-                                    stroke-dasharray="{{ boss_ring_c }}"
-                                    stroke-dashoffset="{{ '%.2f'|format(boss_ring_c * (1 - (wk_hp_pct / 100))) }}"/>
-                        </svg>
-                        <span class="absolute font-mono text-xs font-bold text-coral">{{ wk_hp_pct }}%</span>
+                <div class="space-y-2">
+                    <h2 class="font-serif text-xl font-bold text-espresso leading-tight truncate">{{ data.boss.name or 'Chưa mở khóa Boss' }}</h2>
+                    <div class="h-2.5 rounded-full bg-espresso/10 overflow-hidden">
+                        <div class="h-full bg-coral rounded-full transition-all duration-300" style="width: {{ wk_hp_pct }}%"></div>
                     </div>
-
-                    <div class="min-w-0 flex-1 space-y-1">
-                        <h2 class="font-serif text-2xl font-bold text-espresso leading-tight truncate">{{ data.boss.name or 'Chưa mở khóa Boss' }}</h2>
-                        <p class="text-xs text-stone leading-relaxed">
-                            <span class="sb-tag text-terracotta">ĐIỂM YẾU:</span> {{ data.boss.weakness or 'Tải giáo trình lên để kích hoạt Boss học phần' }}
-                        </p>
-                    </div>
+                    <p class="text-xs text-stone truncate">Điểm yếu: {{ data.boss.weakness or 'Kiến thức trọng tâm' }}</p>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2.5 pt-1">
-                    <a href="/boss" class="btn-primary py-2.5 px-3 rounded-full text-xs">Vào trận (Pha 1)</a>
-                    <a href="/boss-phase2" class="btn-ceramic py-2.5 px-3 rounded-full text-xs font-semibold">Pha 2: Nổi giận</a>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <a href="/boss" class="btn-ceramic-accent py-2.5 px-3 rounded-full text-xs">Đấu Boss (Pha 1)</a>
+                    <a href="/boss-phase2" class="btn-ceramic-outline py-2.5 px-3 rounded-full text-xs font-semibold">Pha 2: Nối cặp</a>
                 </div>
             </section>
 
-            <!-- Active Daily Quests Matte Ceramic Card -->
-            <section class="ceramic-card-static p-6 space-y-4">
-                <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3.5">
-                    <div>
-                        <p class="sb-tag text-stone">NHIỆM VỤ NGÀY</p>
-                        <h2 class="font-serif text-xl font-bold text-espresso mt-0.5">Nhiệm vụ hôm nay</h2>
-                    </div>
-                    <a href="/quests" class="group inline-flex items-center gap-1 sb-tag text-stone hover:text-espresso transition-colors">
-                        <span>BẢNG ĐẦY ĐỦ</span>
-                        <svg class="w-3.5 h-3.5 transition-transform duration-200 ease-tactile group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+            <!-- Active Daily Quests Card -->
+            <section class="ceramic-card-static p-5 space-y-3.5">
+                <div class="flex items-center justify-between border-b border-espresso/[0.08] pb-3">
+                    <h2 class="font-serif text-lg font-bold text-espresso">Nhiệm vụ hôm nay</h2>
+                    <a href="/quests" class="btn-editorial-link text-xs font-semibold text-stone">
+                        <span>Tất cả</span>
+                        <svg class="btn-arrow w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
                     </a>
                 </div>
                 <div id="dash-quests-box" class="divide-y divide-espresso/[0.08] text-xs"></div>
@@ -365,7 +235,7 @@ function renderDashQuests() {
         } else if (q.done) {
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'btn-primary px-3 py-1 rounded-full font-mono text-[11px] shrink-0';
+            btn.className = 'btn-ceramic-primary px-3 py-1 rounded-full font-mono text-[11px] shrink-0';
             btn.textContent = `+${q.reward} ${q.reward_type === 'gold' ? 'XU' : 'XP'}`;
             btn.onclick = () => claimQuest(q.id, btn);
             row.appendChild(btn);

@@ -1,0 +1,3479 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StudyBoss — Pokémon Pixel RPG</title>
+  <link rel="manifest" href="/static/manifest.json" />
+  <meta name="theme-color" content="#3d2415" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="StudyBoss" />
+  <link rel="apple-touch-icon" href="/static/img/monsters/voltchu.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='8' fill='%23dc4a32'/%3E%3Crect y='8' width='16' height='8' fill='%23ffffff'/%3E%3Crect y='7' width='16' height='2' fill='%2324150d'/%3E%3Crect x='6' y='6' width='4' height='4' fill='%23ffffff' stroke='%2324150d' stroke-width='1.5'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/katex/katex.min.css" />
+  <script defer src="/static/katex/katex.min.js"></script>
+  <script defer src="/static/katex/auto-render.min.js"></script>
+  <script src="/static/js/pixel_sprites.js"></script>
+  <style>
+    :root {
+      --parchment: #fbf2dc;
+      --parchment-dark: #efe0bd;
+      --border-outer: #3d2415;
+      --border-mid: #9a6539;
+      --border-inner: #d7a66a;
+      --ink: #24150d;
+      --ink-muted: #6c4b34;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #141c12;
+      font-family: 'Pixelify Sans', monospace, sans-serif;
+      color: var(--ink);
+    }
+
+    #game-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #263821 0%, #11180f 100%);
+    }
+
+    #game-stage {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      box-shadow: 0 22px 64px rgba(0, 0, 0, 0.78), 0 0 0 4px #2a1a10;
+      overflow: hidden;
+      background: #4e8c45;
+    }
+
+    #town-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: pointer;
+    }
+
+    /* Crisp HD World Labels Overlay (NPC Nameplates & Map Signs) */
+    #world-labels {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .npc-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(34, 21, 13, 0.9);
+      color: #fff6df;
+      border: 2px solid #d7a66a;
+      border-radius: 3px;
+      padding: 2px 8px;
+      font-size: clamp(10px, 1.25vw, 14px);
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+      text-shadow: 0 1px 0 #1e1008;
+      transition: background 0.15s, border-color 0.15s, transform 0.15s;
+    }
+
+    .npc-label.near {
+      background: #fff3c7;
+      color: #4a1e0e;
+      border-color: #d94a38;
+      text-shadow: none;
+      transform: translate(-50%, -108%) scale(1.05);
+    }
+
+    .npc-prompt {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 4px);
+      transform: translateX(-50%);
+      background: #ffe37d;
+      color: #3a1d0d;
+      border: 2px solid #4a2d1b;
+      border-radius: 3px;
+      padding: 1px 6px;
+      font-size: clamp(9px, 1.05vw, 12px);
+      font-weight: 700;
+      white-space: nowrap;
+      animation: bounceCaret 0.55s infinite alternate;
+    }
+
+    .sign-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: #ecd09c;
+      color: #3b2112;
+      border: 2px solid #5c381f;
+      border-radius: 2px;
+      padding: 1px 5px;
+      font-size: clamp(8px, 0.95vw, 11px);
+      font-weight: 700;
+      line-height: 1.1;
+      text-align: center;
+      white-space: nowrap;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    /* Crisp HD Overworld Boss Companion Follower */
+    #world-companion {
+      position: absolute;
+      transform: translate(-50%, -88%);
+      width: clamp(46px, 6.8vw, 76px);
+      height: clamp(46px, 6.8vw, 76px);
+      pointer-events: none;
+      display: none;
+      z-index: 14;
+      will-change: left, top;
+    }
+
+    #world-companion img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 5px 2px rgba(0, 0, 0, 0.38));
+    }
+
+    #world-companion.shiny img {
+      animation: prismGlow 2.4s linear infinite;
+    }
+
+    /* Battle transition flash */
+    #screen-flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    .flash-anim {
+      animation: battleFlash 0.45s ease;
+    }
+
+    @keyframes battleFlash {
+      0% { opacity: 0; }
+      20% { opacity: 0.9; }
+      40% { opacity: 0.1; }
+      65% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+
+    /* Pixel RPG Frame */
+    .rpg-panel {
+      background: linear-gradient(180deg, var(--parchment) 0%, var(--parchment-dark) 100%);
+      border: 3px solid var(--border-outer);
+      box-shadow:
+        inset 0 0 0 2px var(--border-inner),
+        inset 0 0 0 4px var(--border-mid),
+        0 4px 0 rgba(20, 12, 6, 0.48);
+      border-radius: 4px;
+      position: relative;
+    }
+
+    /* HUD Top Left */
+    #hud-player {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 9px 13px;
+      min-width: 225px;
+      z-index: 20;
+      user-select: none;
+    }
+
+    .hud-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      border-bottom: 2px dashed rgba(74, 45, 27, 0.25);
+      padding-bottom: 4px;
+      margin-bottom: 5px;
+    }
+
+    .hud-lv { color: #b44225; }
+
+    .hud-exp-text {
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+
+    .exp-bar-track {
+      width: 100%;
+      height: 9px;
+      background: #402719;
+      border: 2px solid #2b180e;
+      padding: 1px;
+      margin-bottom: 5px;
+    }
+
+    .exp-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3c99dc, #63c5ff);
+      transition: width 0.35s ease;
+    }
+
+    .hud-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      gap: 8px;
+    }
+
+    .coin-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background: #f5c342;
+      border: 2px solid #7d4e12;
+      border-radius: 50%;
+      vertical-align: -1px;
+      margin-left: 2px;
+    }
+
+    /* HUD Top Center */
+    #hud-top-bar {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      z-index: 20;
+    }
+
+    .mini-pill {
+      background: rgba(34, 22, 14, 0.86);
+      color: #fbf2dc;
+      border: 2px solid #b5844e;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .mini-pill:hover { background: #4e311d; }
+
+    /* HUD Top Right Quest */
+    #hud-quest {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 9px 13px;
+      max-width: 240px;
+      z-index: 20;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    #hud-quest:hover { filter: brightness(1.03); }
+
+    .quest-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #8c3d19;
+      margin-bottom: 2px;
+    }
+
+    .quest-text {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    /* Dialogue Box */
+    #dialogue-box {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(68%, 620px);
+      padding: 13px 16px 11px;
+      z-index: 25;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    #dialogue-box.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 10px);
+    }
+
+    #dialogue-speaker {
+      display: inline-block;
+      background: #4a2d1b;
+      color: #ffe7a8;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border: 2px solid #d7a66a;
+      margin-bottom: 5px;
+    }
+
+    #dialogue-text {
+      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.5;
+      min-height: 40px;
+    }
+
+    #dialogue-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .dialogue-caret {
+      position: absolute;
+      right: 12px;
+      bottom: 8px;
+      color: #b44225;
+      font-size: 13px;
+      animation: bounceCaret 0.7s infinite alternate;
+    }
+
+    @keyframes bounceCaret {
+      from { transform: translateY(0); }
+      to { transform: translateY(4px); }
+    }
+
+    /* Buttons */
+    .rpg-btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 11px;
+      background: #fff5da;
+      color: #2c1b12;
+      border: 2px solid #4a2d1b;
+      box-shadow: inset 0 -2px 0 #d5b884, 0 2px 0 rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      border-radius: 3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .rpg-btn:hover:not(:disabled) { background: #ffe39c; transform: translateY(-1px); }
+    .rpg-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .rpg-btn.primary { background: #dc5338; color: #fff9ec; box-shadow: inset 0 -2px 0 #992e1a, 0 2px 0 rgba(0,0,0,0.3); }
+    .rpg-btn.primary:hover:not(:disabled) { background: #ed6447; }
+    .rpg-btn.green { background: #419952; color: #fff; box-shadow: inset 0 -2px 0 #266332, 0 2px 0 rgba(0,0,0,0.3); }
+    .rpg-btn.blue { background: #3b7db8; color: #fff; box-shadow: inset 0 -2px 0 #22517d, 0 2px 0 rgba(0,0,0,0.3); }
+
+    /* Bottom Right Dock */
+    #hud-dock {
+      position: absolute;
+      bottom: 12px;
+      right: 10px;
+      display: flex;
+      gap: 6px;
+      z-index: 25;
+    }
+
+    .dock-btn {
+      width: 52px;
+      height: 56px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .dock-btn:hover { transform: translateY(-2px); }
+
+    .dock-key {
+      position: absolute;
+      top: -6px;
+      right: -5px;
+      background: #4a2d1b;
+      color: #ffe7a8;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border: 1px solid #d7a66a;
+    }
+
+    .dock-icon { font-size: 21px; line-height: 1; margin-top: 2px; }
+    .dock-label { font-size: 10px; font-weight: 700; }
+
+    /* Bottom Left Controls */
+    #hud-controls {
+      position: absolute;
+      bottom: 12px;
+      left: 10px;
+      background: rgba(28, 18, 12, 0.8);
+      color: #f6e7c8;
+      border: 2px solid #9a6539;
+      padding: 5px 9px;
+      font-size: 11px;
+      line-height: 1.4;
+      border-radius: 4px;
+      z-index: 20;
+      user-select: none;
+    }
+
+    .kbd {
+      display: inline-block;
+      background: #4a2d1b;
+      border: 1px solid #d7a66a;
+      color: #ffe7a8;
+      padding: 0 4px;
+      font-size: 10px;
+      border-radius: 2px;
+    }
+
+    /* Full In-Game Screen Overlay (Battle / PokéMart / PokéNav / Lab / Bag / Trainer Card) */
+    #screen-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 11, 8, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      padding: 14px;
+    }
+
+    #screen-overlay.open { display: flex; }
+
+    #screen-window {
+      width: min(96%, 760px);
+      max-height: 92%;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 16px;
+    }
+
+    .win-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--border-mid);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .win-title { font-size: 19px; font-weight: 700; color: #3a1f10; }
+    .win-body { overflow-y: auto; flex: 1; padding-right: 4px; }
+
+    /* Battle Arena */
+    .battle-arena {
+      background: linear-gradient(180deg, #8fd3f4 0%, #c9f2c7 52%, #74b858 52%, #53913c 100%);
+      border: 3px solid #2c1b12;
+      padding: 12px 16px;
+      margin-bottom: 10px;
+      position: relative;
+    }
+
+    .battle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .battle-hud-card {
+      background: var(--parchment);
+      border: 3px solid #2c1b12;
+      padding: 6px 10px;
+      min-width: 220px;
+      box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.25);
+    }
+
+    .hp-track {
+      height: 11px;
+      background: #3a271d;
+      border: 2px solid #1f130d;
+      margin-top: 4px;
+    }
+
+    .hp-fill {
+      height: 100%;
+      background: #48c765;
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+
+    .pixel-sprite-img {
+      object-fit: contain;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.26));
+    }
+
+    /* ✨ Shiny Prismatic Holographic Aura */
+    .prismatic-arena {
+      background: linear-gradient(135deg, #2b1d52 0%, #4d2c7a 28%, #1e4b6e 52%, #2c6e63 52%, #20494f 100%) !important;
+      box-shadow: inset 0 0 28px rgba(130, 245, 255, 0.45), 0 0 18px rgba(255, 160, 235, 0.55);
+    }
+
+    .prismatic-sprite {
+      animation: prismFloat 1.8s ease-in-out infinite, prismGlow 2.4s linear infinite;
+    }
+
+    @keyframes prismFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    @keyframes prismGlow {
+      0%   { filter: drop-shadow(0 0 8px #70f3ff) drop-shadow(0 0 3px #fff7b0); }
+      33%  { filter: drop-shadow(0 0 10px #f08cff) drop-shadow(0 0 4px #70f3ff); }
+      66%  { filter: drop-shadow(0 0 10px #ffe169) drop-shadow(0 0 4px #f08cff); }
+      100% { filter: drop-shadow(0 0 8px #70f3ff) drop-shadow(0 0 3px #fff7b0); }
+    }
+
+    .prismatic-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      color: #1f1033;
+      background: linear-gradient(90deg, #7ef6ff, #f7a6ff, #ffe47a, #8effc8);
+      border: 1px solid #fff;
+      box-shadow: 0 0 6px rgba(255, 228, 122, 0.8);
+    }
+
+    .shake-hit { animation: shakeHit 0.36s ease; }
+    @keyframes shakeHit {
+      0%, 100% { transform: translateX(0); filter: brightness(1); }
+      25% { transform: translateX(-9px); filter: brightness(2); }
+      50% { transform: translateX(9px); filter: brightness(1); }
+      75% { transform: translateX(-6px); filter: brightness(2); }
+    }
+
+    .battle-dialog {
+      background: #24160e;
+      color: #fff6df;
+      padding: 11px 13px;
+      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+      border: 3px solid #d7a66a;
+      margin-bottom: 9px;
+      overflow-x: auto;
+      overflow-wrap: anywhere;
+    }
+
+    .battle-moves {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .move-btn {
+      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-align: left;
+      padding: 9px 11px;
+      background: #fff8e6;
+      color: #24150d;
+      border: 2px solid #4a2d1b;
+      cursor: pointer;
+      box-shadow: inset 0 -2px 0 #d5b884;
+      overflow-x: auto;
+      overflow-wrap: anywhere;
+      line-height: 1.45;
+    }
+
+    .move-btn:hover:not(:disabled) { background: #ffe39c; }
+    .move-btn.correct { background: #48b861; color: #fff; }
+    .move-btn.wrong { background: #dc5344; color: #fff; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .rpg-card {
+      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      background: #fff9eb;
+      border: 2px solid #8a5b35;
+      padding: 10px;
+      border-radius: 3px;
+      overflow-wrap: anywhere;
+    }
+
+    /* Tabs & Inputs */
+    .tab-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+    .tab-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 9px;
+      background: #e8d5af;
+      border: 2px solid #5c3a21;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: #dc5338; color: #fff; border-color: #3d2415; }
+
+    .rpg-input {
+      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      font-size: 13.5px;
+      padding: 7px 10px;
+      background: #fffdf5;
+      border: 2px solid #5c3a21;
+      color: #24150d;
+      outline: none;
+    }
+    .rpg-input:focus { border-color: #dc5338; }
+
+    .chat-log {
+      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      max-height: 220px;
+      overflow-y: auto;
+      background: #fff9eb;
+      border: 2px solid #8a5b35;
+      padding: 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .chat-msg { padding: 7px 10px; border-radius: 3px; border: 2px solid transparent; }
+    .chat-msg.user { background: #e3f0ff; border-color: #6b9bc7; align-self: flex-end; max-width: 85%; }
+    .chat-msg.ai { background: #f8ecd0; border-color: #b5844e; align-self: flex-start; max-width: 92%; }
+
+    /* Toast */
+    #pixel-toast {
+      position: absolute;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #24160e;
+      color: #ffe7a8;
+      border: 2px solid #e6a82e;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 70;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    #pixel-toast.show { opacity: 1; }
+
+    @media (max-width: 820px) {
+      #game-shell {
+        height: 100dvh;
+        flex-direction: column;
+        justify-content: center;
+        padding-top: 96px;
+        padding-bottom: 70px;
+      }
+      #game-stage {
+        width: 100vw;
+        height: calc(100vw * 9 / 16);
+        max-height: calc(100dvh - 170px);
+        max-width: calc((100dvh - 170px) * 16 / 9);
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7), 0 0 0 3px #3d2415;
+      }
+      #hud-controls { display: none; }
+      #hud-quest { display: none; }
+
+      #hud-player {
+        position: fixed;
+        top: 6px;
+        left: 6px;
+        right: 6px;
+        min-width: 0;
+        padding: 5px 9px;
+        z-index: 30;
+      }
+      .hud-name-row { font-size: 13px; padding-bottom: 2px; margin-bottom: 3px; }
+      .hud-exp-text { font-size: 11px; margin-bottom: 2px; }
+      .exp-bar-track { height: 7px; margin-bottom: 3px; }
+      .hud-meta-row { font-size: 11px; }
+
+      #hud-top-bar {
+        position: fixed;
+        top: 74px;
+        left: 6px;
+        right: 6px;
+        transform: none;
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        justify-content: flex-start;
+        gap: 5px;
+        padding-bottom: 2px;
+        z-index: 30;
+        -webkit-overflow-scrolling: touch;
+      }
+      .mini-pill { font-size: 11px; padding: 4px 8px; white-space: nowrap; flex-shrink: 0; }
+
+      #dialogue-box {
+        position: fixed;
+        left: 50%;
+        bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+        width: 95vw;
+        padding: 10px 12px;
+        z-index: 32;
+      }
+      #dialogue-text { font-size: 13px; min-height: 30px; }
+      #dialogue-actions { gap: 5px; margin-top: 7px; }
+      .rpg-btn { font-size: 12px; padding: 5px 9px; }
+
+      #hud-dock {
+        position: fixed;
+        left: 50%;
+        right: auto;
+        bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+        transform: translateX(-50%);
+        gap: 5px;
+        z-index: 30;
+      }
+      .dock-btn { width: 52px; height: 52px; padding: 3px; }
+      .dock-key { display: none; }
+      .dock-icon { font-size: 19px; }
+      .dock-label { font-size: 9px; }
+
+      #screen-overlay { position: fixed; inset: 0; padding: 8px; z-index: 50; }
+      #screen-window { width: 96vw; max-height: 92dvh; padding: 11px 12px; }
+      .win-title { font-size: 15px; }
+      .battle-arena { padding: 8px 10px; }
+      .battle-hud-card { min-width: 0; flex: 1; padding: 5px 7px; }
+      #enemy-sprite { width: 78px !important; height: 78px !important; }
+      #hero-sprite { width: 60px !important; height: 50px !important; }
+      .npc-label { font-size: 9px; padding: 1px 5px; }
+      .sign-label { font-size: 7.5px; padding: 1px 3px; }
+      #pixel-toast { position: fixed; top: 106px; max-width: 92vw; text-align: center; font-size: 12px; }
+      .battle-moves, .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-shell">
+    <div id="game-stage">
+      <canvas id="town-canvas" width="480" height="272"></canvas>
+      <div id="world-labels">
+        <div id="world-companion"><img id="world-companion-img" src="" alt="Boss Companion" /></div>
+      </div>
+      <div id="screen-flash"></div>
+      <div id="pixel-toast"></div>
+
+      <!-- Top Left Player HUD -->
+      <div id="hud-player" class="rpg-panel">
+        <div class="hud-name-row">
+          <span id="hud-name">STUDYBOSS</span>
+          <span class="hud-lv">LV. <span id="hud-level">1</span></span>
+        </div>
+        <div class="hud-exp-text">
+          <span>EXP</span>
+          <span><span id="hud-xp">0</span> / <span id="hud-xp-next">100</span></span>
+        </div>
+        <div class="exp-bar-track">
+          <div id="hud-exp-bar" class="exp-bar-fill" style="width: 0%;"></div>
+        </div>
+        <div class="hud-meta-row">
+          <span>VÀNG: <span id="hud-gold">0</span><span class="coin-dot"></span></span>
+          <span>STREAK: <span id="hud-streak">0</span>🔥</span>
+        </div>
+        <div id="hud-relic-row" style="font-size:11px;font-weight:700;color:#8c3d19;margin-top:4px;border-top:1px dashed rgba(74,45,27,0.22);padding-top:3px;display:none;"></div>
+      </div>
+
+      <!-- Top Center Quick Pills -->
+      <div id="hud-top-bar">
+        <button id="btn-account-pill" class="mini-pill" type="button" title="Đăng nhập / Đăng ký lưu tiến độ">👤 Đăng nhập</button>
+        <button id="btn-codex-pill" class="mini-pill" type="button">📖 BÀI GIẢNG</button>
+        <button id="btn-upload-pill" class="mini-pill" type="button">📄 NẠP FILE</button>
+        <button id="btn-help-pill" class="mini-pill" type="button" title="Hướng dẫn chơi & phím tắt">❓ HƯỚNG DẪN</button>
+        <button id="btn-notify-pill" class="mini-pill" type="button" title="Thông báo nhắc học trên điện thoại / máy tính">🔔</button>
+        <button id="btn-sound" class="mini-pill" type="button" title="Bật/Tắt âm thanh">🔊</button>
+      </div>
+
+      <!-- Top Right Quest Box -->
+      <div id="hud-quest" class="rpg-panel" title="Bấm để xem & nhận thưởng Nhiệm Vụ">
+        <div class="quest-label">📜 NHIỆM VỤ HIỆN TẠI:</div>
+        <div id="quest-text" class="quest-text">Đang tải dữ liệu thị trấn...</div>
+      </div>
+
+      <!-- Bottom Left Controls -->
+      <div id="hud-controls">
+        <div><span class="kbd">WASD</span> / <b>Click đất</b> đi · <span class="kbd">E</span> / <b>Click NPC</b> nói chuyện</div>
+        <div>Phím nhanh: <span class="kbd">1</span> Quiz · <span class="kbd">2</span> Lịch · <span class="kbd">3</span> Shop · <span class="kbd">4</span> Bài giảng</div>
+      </div>
+
+      <!-- Bottom Center Dialogue Box -->
+      <div id="dialogue-box" class="rpg-panel hidden" title="Bấm vào hộp thoại để hiện hết chữ ngay">
+        <div id="dialogue-speaker">GIÁO SƯ AI</div>
+        <div id="dialogue-text"></div>
+        <div id="dialogue-actions"></div>
+        <div class="dialogue-caret">▼</div>
+      </div>
+
+      <!-- Bottom Right Action Dock (Quick Travel + Bag/Stats/AI) -->
+      <div id="hud-dock">
+        <button class="dock-btn rpg-panel" type="button" id="btn-quick-quiz" title="Mở nhanh Đấu Trường Quiz & Boss (Phím 1)">
+          <span class="dock-key">1</span>
+          <span class="dock-icon">⚔️</span>
+          <span class="dock-label">QUIZ</span>
+        </button>
+        <button class="dock-btn rpg-panel" type="button" id="btn-quick-shop" title="Mở nhanh Cửa Hàng PokéMart (Phím 3)">
+          <span class="dock-key">3</span>
+          <span class="dock-icon">🛍️</span>
+          <span class="dock-label">SHOP</span>
+        </button>
+        <button class="dock-btn rpg-panel" type="button" id="btn-bag" title="Túi đồ & Pokédex (Phím B)">
+          <span class="dock-key">B</span>
+          <span class="dock-icon">🎒</span>
+          <span class="dock-label">BAG</span>
+        </button>
+        <button class="dock-btn rpg-panel" type="button" id="btn-stats" title="Hồ sơ & Nhiệm vụ (Phím S)">
+          <span class="dock-key">S</span>
+          <span class="dock-icon">📊</span>
+          <span class="dock-label">STATS</span>
+        </button>
+        <button class="dock-btn rpg-panel" type="button" id="btn-ai" title="Phòng Lab Giáo sư AI (Phím A)">
+          <span class="dock-key">A</span>
+          <span class="dock-icon">🤖</span>
+          <span class="dock-label">AI</span>
+        </button>
+      </div>
+
+      <!-- 100% In-Game Pixel Screen Overlay -->
+      <div id="screen-overlay">
+        <div id="screen-window" class="rpg-panel">
+          <div class="win-header">
+            <div id="win-title" class="win-title">Màn hình</div>
+            <button id="win-close" class="rpg-btn" type="button">✕ Đóng (ESC)</button>
+          </div>
+          <div id="win-body" class="win-body"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const Sprites = window.StudyBossSprites;
+
+    // =========================================================
+    // 1. LIVE BACKEND STATE & API HELPER
+    // =========================================================
+    let gameData = {
+      user: { name: 'Học viên', level: 1, current_level_xp: 0, xp_next: 100, gold: 0, streak: 0, rpg_class: 'Chiến binh', inventory: {} },
+      caught_bosses: [],
+      shiny_bosses: [],
+      active_companion: '',
+      equipped_relic: '',
+      realms: [],
+      quiz_bank: [],
+      boss: {},
+      boss_list: [],
+      shop_items: [],
+      quests: [],
+      schedule: [],
+      gauss_chat: [],
+      stats_summary: {},
+      ai_provider: 'AI'
+    };
+
+    let soundOn = true;
+    let audioCtx = null;
+
+    function playTone(freq, dur = 0.06, type = 'square', vol = 0.045) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    const sfx = {
+      blip: () => playTone(520 + Math.random() * 80, 0.028, 'square', 0.02),
+      confirm: () => { playTone(660, 0.055, 'square', 0.04); setTimeout(() => playTone(880, 0.075, 'square', 0.04), 50); },
+      step: () => playTone(155, 0.025, 'triangle', 0.018),
+      hit: () => { playTone(220, 0.08, 'sawtooth', 0.055); setTimeout(() => playTone(125, 0.12, 'sawtooth', 0.055), 65); },
+      win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.11, 'square', 0.048), i * 90)),
+      shiny: () => [659, 880, 1046, 1318, 1568, 2093].forEach((f, i) => setTimeout(() => playTone(f, 0.09, 'triangle', 0.055), i * 65)),
+      battleStart: () => [330, 392, 494, 659].forEach((f, i) => setTimeout(() => playTone(f, 0.07, 'square', 0.045), i * 65))
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('pixel-toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function flashScreen() {
+      const el = document.getElementById('screen-flash');
+      el.classList.remove('flash-anim');
+      void el.offsetWidth;
+      el.classList.add('flash-anim');
+    }
+
+    function renderMathIn(el) {
+      if (window.renderMathInElement && el) {
+        try {
+          window.renderMathInElement(el, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false },
+              { left: '\\(', right: '\\)', display: false },
+              { left: '\\[', right: '\\]', display: true }
+            ],
+            throwOnError: false
+          });
+        } catch (_) {}
+      }
+    }
+
+    function escHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function apiPost(url, body) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'StudyBoss-UI'
+        },
+        body: JSON.stringify(body || {})
+      });
+      const data = await res.json().catch(() => ({ ok: false, message: 'Lỗi kết nối máy chủ' }));
+      return { status: res.status, data };
+    }
+
+    async function refreshGameState() {
+      try {
+        const res = await fetch('/api/town/state');
+        const json = await res.json();
+        if (json && json.ok) {
+          gameData = json;
+          syncHud();
+        }
+      } catch (e) {
+        console.error('Failed to load town state:', e);
+      }
+    }
+
+    function getEquippedId(category) {
+      const items = gameData.shop_items || [];
+      const eq = items.find(i => i.category === category && Number(i.equipped) === 1);
+      if (eq) return eq.id;
+      if (category === 'avatar') return 'av_knight';
+      if (category === 'theme') return 'th_night';
+      return 'fr_gold';
+    }
+
+    function applyEquippedVisuals() {
+      const frameId = getEquippedId('frame');
+      const root = document.documentElement;
+      if (frameId === 'fr_ice') {
+        root.style.setProperty('--border-outer', '#1d3b54');
+        root.style.setProperty('--border-mid', '#4d8cb8');
+        root.style.setProperty('--border-inner', '#a3e4ff');
+      } else if (frameId === 'fr_fire') {
+        root.style.setProperty('--border-outer', '#4f1812');
+        root.style.setProperty('--border-mid', '#c74326');
+        root.style.setProperty('--border-inner', '#ffb559');
+      } else {
+        root.style.setProperty('--border-outer', '#3d2415');
+        root.style.setProperty('--border-mid', '#9a6539');
+        root.style.setProperty('--border-inner', '#d7a66a');
+      }
+      const pal = Sprites.getOutfitPalette(getEquippedId('avatar'));
+      if (typeof player !== 'undefined' && pal && pal.speed) {
+        player.speed = pal.speed;
+      }
+    }
+
+    function syncHud() {
+      applyEquippedVisuals();
+      const u = gameData.user || {};
+      const xp = Number(u.current_level_xp || 0);
+      const xpNext = Math.max(1, Number(u.xp_next || 100));
+      document.getElementById('hud-name').textContent = (u.name || 'HỌC VIÊN').toUpperCase();
+      document.getElementById('hud-level').textContent = u.level || 1;
+      document.getElementById('hud-xp').textContent = xp;
+      document.getElementById('hud-xp-next').textContent = xpNext;
+      document.getElementById('hud-gold').textContent = Number(u.gold || 0).toLocaleString('vi-VN');
+      document.getElementById('hud-streak').textContent = u.streak || 0;
+      document.getElementById('hud-exp-bar').style.width = Math.min(100, Math.round((xp / xpNext) * 100)) + '%';
+
+      const relicEl = document.getElementById('hud-relic-row');
+      const eqRelicId = gameData.equipped_relic || '';
+      const eqRelicObj = (gameData.shop_items || []).find(i => i.id === eqRelicId);
+      if (relicEl && eqRelicObj) {
+        relicEl.style.display = 'block';
+        relicEl.textContent = `${eqRelicObj.icon || '⚔️'} Đang đeo: ${eqRelicObj.name}`;
+      } else if (relicEl) {
+        relicEl.style.display = 'none';
+      }
+
+      const accPill = document.getElementById('btn-account-pill');
+      if (accPill) {
+        accPill.textContent = gameData.is_guest ? '👤 Đăng nhập' : `👤 ${(u.name || 'Tài khoản').slice(0, 12)}`;
+      }
+
+      // Active quest summary
+      const qList = gameData.quests || [];
+      const claimable = qList.find(q => q.done && !q.claimed);
+      const activeQ = claimable || qList.find(q => !q.done) || qList[0];
+      const qEl = document.getElementById('quest-text');
+      if (claimable) {
+        qEl.textContent = `🎁 Nhận thưởng: ${claimable.title}`;
+      } else if (activeQ) {
+        qEl.textContent = `${activeQ.title} (${activeQ.progress || 0}/${activeQ.target || 1})`;
+      } else {
+        qEl.textContent = 'Gặp NPC Làm Quiz để đấu Boss!';
+      }
+    }
+
+    // =========================================================
+    // 2. SCREEN OVERLAY MANAGER
+    // =========================================================
+    const overlay = document.getElementById('screen-overlay');
+    const winTitle = document.getElementById('win-title');
+    const winBody = document.getElementById('win-body');
+
+    function openScreen(title, html) {
+      hideDialogue();
+      winTitle.textContent = title;
+      winBody.innerHTML = html;
+      overlay.classList.add('open');
+      renderMathIn(winBody);
+    }
+
+    function closeScreen() {
+      overlay.classList.remove('open');
+    }
+    document.getElementById('win-close').onclick = () => { sfx.confirm(); closeScreen(); };
+    overlay.addEventListener('click', e => { if (e.target === overlay) closeScreen(); });
+
+    // =========================================================
+    // 3. IN-GAME SCREEN 1: ĐẤU TRƯỜNG THEO TỪNG GIÁO TRÌNH & ĐỘ HIẾM BOSS
+    // =========================================================
+    let selectedArenaRealmId = '';
+    function openQuizArenaMenu(realmIdOverride) {
+      const realms = gameData.realms || [];
+      if (realmIdOverride) selectedArenaRealmId = realmIdOverride;
+      if (!selectedArenaRealmId || !realms.some(r => r.id === selectedArenaRealmId)) {
+        selectedArenaRealmId = (realms[0] && realms[0].id) || 'giai-tich-1';
+      }
+
+      const activeRealm = realms.find(r => r.id === selectedArenaRealmId) || { id: selectedArenaRealmId, name: 'Giáo trình' };
+      const allBosses = (gameData.boss_list && gameData.boss_list.length) ? gameData.boss_list : [];
+      const realmBosses = allBosses
+        .filter(b => b.realm_id === activeRealm.id)
+        .sort((a, b) => (a.rarity_order || 2) - (b.rarity_order || 2));
+      const realmQuizCount = (gameData.quiz_bank || []).filter(q => q.realm_id === activeRealm.id).length;
+      const caughtSet = new Set(gameData.caught_bosses || []);
+      const caughtInRealm = realmBosses.filter(b => caughtSet.has(b.boss_id || b.id)).length;
+
+      openScreen(`⚔️ ĐẤU TRƯỜNG GIÁO TRÌNH: ${escHtml(activeRealm.name).toUpperCase()}`, `
+        <div style="font-size:12px;font-weight:700;color:#6c4b34;margin-bottom:5px;">📚 CHỌN GIÁO TRÌNH MUỐN ÔN TẬP:</div>
+        <div class="tab-row">
+          ${realms.map(r => {
+            const cnt = allBosses.filter(b => b.realm_id === r.id).length;
+            return `
+              <button class="tab-btn ${r.id === activeRealm.id ? 'active' : ''}" data-arealm="${escHtml(r.id)}" type="button">
+                📘 ${escHtml(r.name)} (${cnt} Boss)
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="rpg-card" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:#fff4d9;">
+          <div>
+            <div style="font-size:15px;font-weight:700;color:#3a1f10;">🗺️ ${escHtml(activeRealm.name)}</div>
+            <div style="font-size:12px;color:#5c3a21;">
+              ${realmQuizCount} câu hỏi chuẩn Bloom · Đã bắt <b>${caughtInRealm}/${realmBosses.length}</b> Boss · Tiến độ ${activeRealm.progress || 0}%
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="rpg-btn blue" id="open-realm-codex-btn" type="button">📖 Xem Tóm Tắt Bài Giảng</button>
+            <button class="rpg-btn green" id="start-realm-quiz-btn" type="button">📝 Luyện Quiz</button>
+          </div>
+        </div>
+
+        <div style="font-size:12px;color:#5c3a21;margin-bottom:8px;">
+          🎓 <b>Độ hiếm Boss = Cấp độ Bloom:</b> <b style="color:#2b9348;">● Thường</b> (Nhớ/Hiểu · Lv1-2) · <b style="color:#2563eb;">● Hiếm</b> (Vận dụng · Lv3) · <b style="color:#7c3aed;">● Sử Thi</b> (Phân tích/Bẫy · Lv4) · <b style="color:#d97706;">● Huyền Thoại</b> (Đánh giá · Lv5)
+        </div>
+
+        <div class="grid-2">
+          ${realmBosses.length ? realmBosses.map(b => {
+            const bid = b.boss_id || b.id || 'dragon';
+            const isCaught = caughtSet.has(bid);
+            const hp = Number(b.hp || 0);
+            const maxHp = Math.max(1, Number(b.max_hp || 1000));
+            const rLabel = b.rarity_label || 'Hiếm';
+            const rCol = b.rarity_color || '#2563eb';
+            const rBg = b.rarity_bg || '#e8f0fe';
+            const rates = (b.catch_rates && b.catch_rates.basic) || [0.2, 0.5];
+            return `
+              <div class="rpg-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:7px;${isCaught ? 'border-color:#419952;background:#f0faee;' : ''}">
+                <div style="display:flex;gap:10px;align-items:center;">
+                  <img src="${Sprites.createBattleSpriteDataURL(b.svg_type || bid)}" width="58" height="58" class="pixel-sprite-img" style="flex-shrink:0;" alt="${escHtml(b.name)}" />
+                  <div style="min-width:0;flex:1;">
+                    <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:2px;">
+                      <span style="font-size:10px;font-weight:700;padding:1px 6px;border:1px solid ${rCol};color:${rCol};background:${rBg};">${escHtml(rLabel)}</span>
+                      ${isCaught ? '<span style="color:#2b7a3d;font-size:11px;font-weight:700;">🔴 Đã bắt</span>' : ''}
+                    </div>
+                    <div style="font-size:14px;font-weight:700;color:#3a1f10;">${escHtml(b.name)}</div>
+                    <div style="font-size:11px;color:#5c3a21;">HP: ${hp}/${maxHp} · Bóng thường: ${Math.round(rates[0]*100)}%→${Math.round(rates[1]*100)}%</div>
+                  </div>
+                </div>
+                <button class="rpg-btn primary start-boss-card" data-bid="${escHtml(bid)}" type="button">⚔️ Đấu Boss (${escHtml(activeRealm.name)})</button>
+              </div>
+            `;
+          }).join('') : '<div class="rpg-card">Giáo trình này chưa có Boss — hãy nạp lại file hoặc luyện Quiz bên trên!</div>'}
+        </div>
+      `);
+
+      document.querySelectorAll('.tab-btn[data-arealm]').forEach(btn => {
+        btn.onclick = () => { sfx.confirm(); openQuizArenaMenu(btn.dataset.arealm); };
+      });
+      document.getElementById('open-realm-codex-btn').onclick = () => {
+        sfx.confirm();
+        openLectureCodexScreen(activeRealm.id);
+      };
+      document.getElementById('start-realm-quiz-btn').onclick = () => {
+        sfx.battleStart();
+        flashScreen();
+        setTimeout(() => startPokemonBattle('quiz', activeRealm.id, null), 180);
+      };
+      document.querySelectorAll('.start-boss-card').forEach(btn => {
+        btn.onclick = () => {
+          const targetBoss = realmBosses.find(x => (x.boss_id || x.id) === btn.dataset.bid) || realmBosses[0];
+          sfx.battleStart();
+          flashScreen();
+          setTimeout(() => startPokemonBattle('boss', activeRealm.id, targetBoss), 180);
+        };
+      });
+    }
+
+    function bloomLabelVi(lvl, diff) {
+      const m = {
+        remember: 'Nhớ (Remember)',
+        understand: 'Hiểu (Understand)',
+        apply: 'Vận dụng (Apply)',
+        analyze: 'Phân tích (Analyze)',
+        analyze_trap: 'Phân tích & Bẫy (Analyze)',
+        evaluate: 'Đánh giá & Tổng hợp (Evaluate)',
+        create: 'Sáng tạo (Create)'
+      };
+      return m[String(lvl || '').toLowerCase()] || (diff <= 2 ? 'Nhớ / Hiểu' : (diff === 3 ? 'Vận dụng' : (diff === 4 ? 'Phân tích' : 'Đánh giá')));
+    }
+
+    function filterQuestionsForBoss(allRealmQs, rarity, excludeIds = new Set()) {
+      const r = String(rarity || 'rare').toLowerCase();
+      const targetDiff = r === 'common' ? 1.5 : (r === 'rare' ? 3 : (r === 'epic' ? 4 : (r === 'legendary' ? 5 : 3)));
+      const shuffle = arr => arr.map(v => ({ v, k: Math.random() })).sort((a, b) => a.k - b.k).map(x => x.v);
+
+      // Deduplicate by question ID and exclude already-asked IDs in this session
+      const seen = new Set();
+      const unique = [];
+      for (const q of allRealmQs) {
+        if (!q || seen.has(q.id) || excludeIds.has(q.id)) continue;
+        seen.add(q.id);
+        unique.push(q);
+      }
+
+      // Tier 1: exact Bloom difficulty match -> Tier 2: closest adjacent difficulties in SAME realm
+      // Ensures zero repeating in a single battle while prioritizing the Boss's exact Bloom tier first!
+      const withDist = unique.map(q => ({
+        q,
+        dist: r === 'all' ? 0 : Math.abs(Number(q.difficulty || 3) - targetDiff),
+        unsolved: (!q.solved || (q.wrong_attempts || 0) > 0) ? 0 : 1,
+        jitter: Math.random()
+      }));
+      withDist.sort((a, b) => (a.dist - b.dist) || (a.unsolved - b.unsolved) || (a.jitter - b.jitter));
+      return withDist.map(x => x.q);
+    }
+
+    let activeBattleResume = null;
+    let activeBattleLabel = '';
+
+    async function startPokemonBattle(mode, realmId, chosenBoss = null, forceResetBoss = false) {
+      const bank = (gameData.quiz_bank || []).filter(q => !realmId || q.realm_id === realmId);
+      const basePool = bank.length ? bank : (gameData.quiz_bank || []);
+      if (!basePool.length) {
+        showToast('Chưa có câu hỏi nào trong giáo trình này!');
+        return;
+      }
+
+      let boss = chosenBoss || gameData.boss || { id: 'dragon', boss_id: 'dragon', name: 'Rồng Đạo Hàm', hp: 500, max_hp: 1000, rarity: 'rare', rarity_label: 'Hiếm', catch_rates: { basic: [0.2, 0.5], great: [0.5, 0.85] } };
+      const bossId = boss.boss_id || boss.id || 'dragon';
+
+      // Auto-reset Boss HP & Player Hearts in DB if rematching, Boss HP is 0, or Player Hearts is 0
+      const dbHearts = Number((gameData.user && gameData.user.hearts) ?? 3);
+      if (mode === 'boss' && (forceResetBoss || Number(boss.hp || 0) <= 0 || dbHearts <= 0)) {
+        const { data: rData } = await apiPost('/api/boss/action', { action: 'reset', boss_id: bossId, realm_id: realmId });
+        if (rData && rData.ok && rData.boss) {
+          boss = { ...boss, hp: rData.boss.hp, max_hp: rData.boss.max_hp };
+        }
+        await refreshGameState();
+      }
+
+      const bossRarity = boss.rarity || 'rare';
+      let ordered = mode === 'boss' ? filterQuestionsForBoss(basePool, bossRarity) : filterQuestionsForBoss(basePool, 'all');
+
+      const eqRelic = gameData.equipped_relic || '';
+      let qIdx = 0;
+      const askedIds = new Set();
+      let comboStreak = 0;
+      let maxCombo = 0;
+      let totalAnswered = 0;
+      let totalCorrect = 0;
+      const wrongList = [];
+      let isShinyBoss = (mode === 'boss' && Math.random() < 0.12);
+      const maxHearts = eqRelic === 'relic_heart' ? 4 : 3;
+      let playerHearts = maxHearts;
+      let eliminatedOpts = new Set();
+
+      let enemyHp = mode === 'boss' ? Number(boss.hp || boss.max_hp || 500) : 100;
+      const enemyMaxHp = mode === 'boss' ? Math.max(1, Number(boss.max_hp || 1000)) : 100;
+      const realmName = ((gameData.realms || []).find(r => r.id === realmId) || {}).name || 'Học Thuật';
+      const enemyName = mode === 'boss' ? (boss.name || 'Rồng Đạo Hàm') : ('Quái Quiz · ' + realmName);
+      const enemyKind = mode === 'boss' ? (boss.svg_type || bossId) : realmId;
+      const heroSprite = Sprites.createBattleSpriteDataURL('hero', getEquippedId('avatar'));
+      if (isShinyBoss) setTimeout(() => sfx.shiny(), 240);
+
+      function getBallCount(id) {
+        const it = (gameData.shop_items || []).find(i => i.id === id);
+        if (it) return Number(it.owned_count || 0);
+        return Number(((gameData.user && gameData.user.inventory) || {})[id] || 0);
+      }
+
+      function showBattleReport(outcomeTitle, outcomeIcon, extraMsg = '') {
+        const acc = totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
+        const grade = acc >= 90 ? 'S' : (acc >= 75 ? 'A' : (acc >= 50 ? 'B' : 'C'));
+        const gradeColor = grade === 'S' ? '#d97706' : (grade === 'A' ? '#2b9348' : (grade === 'B' ? '#2563eb' : '#dc2626'));
+        const advice = acc >= 90
+          ? 'Xuất sắc! Bạn đã làm chủ hoàn toàn kiến thức cấp độ này — hãy thử thách Boss bậc hiếm cao hơn!'
+          : (acc >= 75
+              ? 'Rất tốt! Chỉ cần ôn lại nhanh các câu sai bên dưới là đạt mức thành thạo 100%.'
+              : (acc >= 50
+                  ? 'Khá ổn! Hãy bấm "Ôn lại câu sai" hoặc xem lại Sổ Tay Bài Giảng để củng cố phần chưa vững.'
+                  : 'Cần ôn lại nền tảng! Hãy mở 📖 Sổ Tay Bài Giảng hoặc hỏi Giáo sư AI rồi thử lại nhé.'));
+
+        openScreen(`📊 BẢNG ĐÁNH GIÁ KẾT QUẢ — ${outcomeTitle}`, `
+          <div class="rpg-card" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:#fff4d9;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div style="width:54px;height:54px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#fff;background:${gradeColor};border:3px solid #3d2415;border-radius:4px;">
+                ${grade}
+              </div>
+              <div>
+                <div style="font-size:17px;font-weight:700;color:#3a1f10;">${outcomeIcon} ${escHtml(outcomeTitle)}</div>
+                <div style="font-size:12px;color:#5c3a21;margin-top:2px;">📘 ${escHtml(realmName)} · ${escHtml(enemyName)}</div>
+                ${extraMsg ? `<div style="font-size:12px;font-weight:700;color:#2b7a3d;margin-top:2px;">${escHtml(extraMsg)}</div>` : ''}
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;text-align:center;">
+              <div style="background:#fff;border:2px solid #8a5b35;padding:5px 10px;">
+                <div style="font-size:10px;color:#6c4b34;">ĐÚNG</div>
+                <div style="font-size:16px;font-weight:700;color:#2b9348;">${totalCorrect}/${totalAnswered}</div>
+              </div>
+              <div style="background:#fff;border:2px solid #8a5b35;padding:5px 10px;">
+                <div style="font-size:10px;color:#6c4b34;">CHÍNH XÁC</div>
+                <div style="font-size:16px;font-weight:700;color:${gradeColor};">${acc}%</div>
+              </div>
+              <div style="background:#fff;border:2px solid #8a5b35;padding:5px 10px;">
+                <div style="font-size:10px;color:#6c4b34;">MAX COMBO</div>
+                <div style="font-size:16px;font-weight:700;color:#b44225;">🔥 ${maxCombo}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rpg-card" style="margin-bottom:10px;font-size:13px;line-height:1.45;background:#eef6ff;border-color:#6b9bc7;">
+            <b>🎓 Nhận xét sư phạm:</b> ${advice}
+          </div>
+
+          ${wrongList.length ? `
+            <div style="font-weight:700;font-size:13px;color:#991b1b;margin-bottom:6px;">❌ CÁC CÂU LÀM SAI CẦN ÔN LẠI (${wrongList.length} câu):</div>
+            <div style="display:flex;flex-direction:column;gap:7px;max-height:170px;overflow-y:auto;margin-bottom:12px;">
+              ${wrongList.map((w, idx) => `
+                <div class="rpg-card" style="background:#fff5f5;border-color:#f87171;font-size:12px;line-height:1.4;overflow-wrap:anywhere;">
+                  <div style="font-weight:700;color:#2c1b12;margin-bottom:3px;">${idx + 1}. ${escHtml(w.question)}</div>
+                  <div style="color:#991b1b;">• Bạn chọn: ${escHtml(w.pickedText)}</div>
+                  ${w.correctText ? `<div style="color:#166534;font-weight:700;">• Đáp án đúng: ${escHtml(w.correctText)}</div>` : ''}
+                  <div style="color:#5c3a21;margin-top:2px;">💡 ${escHtml(w.explanation)}</div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="rpg-card" style="margin-bottom:12px;background:#eefaf0;border-color:#419952;text-align:center;font-size:13px;font-weight:700;color:#166534;">
+              🌟 Tuyệt đối không sai câu nào! Bạn đã nắm rất chắc phần kiến thức này!
+            </div>
+          `}
+
+          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+            ${wrongList.length ? `<button class="rpg-btn primary" type="button" id="rep-retry-wrong">🎯 Làm lại ${wrongList.length} câu sai</button>` : ''}
+            <button class="rpg-btn green" type="button" id="rep-retry-all">🔁 Đấu / Làm lại từ đầu</button>
+            <button class="rpg-btn blue" type="button" id="rep-open-codex">📖 Ôn Tóm Tắt Bài Giảng</button>
+            <button class="rpg-btn" type="button" id="rep-back-town">↩ Về Thị Trấn</button>
+          </div>
+        `);
+
+        const retryWrongBtn = document.getElementById('rep-retry-wrong');
+        if (retryWrongBtn) retryWrongBtn.onclick = () => {
+          sfx.battleStart();
+          ordered = wrongList.map(w => w.qObj);
+          qIdx = 0; askedIds.clear(); comboStreak = 0; maxCombo = 0; totalAnswered = 0; totalCorrect = 0;
+          wrongList.length = 0;
+          playerHearts = maxHearts;
+          eliminatedOpts.clear();
+          renderTurn('🎯 Chế độ ÔN LẠI CÂU SAI! Hãy chinh phục lại các câu bạn vừa làm nhầm nhé!');
+        };
+        document.getElementById('rep-retry-all').onclick = () => {
+          sfx.battleStart();
+          activeBattleResume = null;
+          startPokemonBattle(mode, realmId, chosenBoss, true);
+        };
+        document.getElementById('rep-open-codex').onclick = () => { sfx.confirm(); activeBattleResume = null; openLectureCodexScreen(realmId); };
+        document.getElementById('rep-back-town').onclick = () => { sfx.confirm(); activeBattleResume = null; closeScreen(); };
+      }
+
+      function renderTurn(logText) {
+        // Strict no-repeat: if we exhausted every unique question in this realm, never loop back!
+        if (qIdx >= ordered.length) {
+          openScreen(`✨ HOÀN THÀNH TOÀN BỘ CÂU HỎI — ${escHtml(realmName).toUpperCase()}`, `
+            <div class="rpg-card" style="text-align:center;padding:16px;margin-bottom:12px;">
+              <div style="font-size:38px;margin-bottom:6px;">🎓</div>
+              <div style="font-size:17px;font-weight:700;margin-bottom:6px;">Bạn đã làm hết ${ordered.length} câu hỏi không trùng lặp của ${escHtml(realmName)}!</div>
+              <div style="font-size:13px;color:#5c3a21;margin-bottom:14px;">
+                Để không bao giờ lặp lại câu cũ, bạn có thể nhờ <b>Giáo sư AI sinh thêm bộ câu hỏi mới</b> ngay lập tức, hoặc xem <b>Bảng Đánh Giá Kết Quả</b>!
+              </div>
+              <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:8px;">
+                <button class="rpg-btn primary" type="button" id="exhaust-ai-gen">✨ AI Sinh thêm câu hỏi mới ngay</button>
+                <button class="rpg-btn green" type="button" id="exhaust-report">📊 Xem Bảng Đánh Giá (${totalCorrect}/${totalAnswered})</button>
+              </div>
+            </div>
+          `);
+          document.getElementById('exhaust-report').onclick = () => { sfx.confirm(); showBattleReport('HOÀN THÀNH BỘ ĐỀ', '🎓'); };
+          document.getElementById('exhaust-ai-gen').onclick = async function () {
+            this.disabled = true;
+            this.textContent = '⏳ AI đang tạo câu hỏi mới...';
+            const { data } = await apiPost('/api/boss/generate-questions', { realm_id: realmId, rarity: mode === 'boss' ? bossRarity : 'rare' });
+            if (data.ok) {
+              sfx.win();
+              await refreshGameState();
+              const freshBank = (gameData.quiz_bank || []).filter(x => x.realm_id === realmId);
+              const nextBatch = filterQuestionsForBoss(freshBank, mode === 'boss' ? bossRarity : 'all', askedIds);
+              if (nextBatch.length) {
+                ordered = nextBatch;
+                qIdx = 0;
+                eliminatedOpts.clear();
+                renderTurn(escHtml(data.message || '✨ Bộ câu hỏi mới tinh đã sẵn sàng!'));
+                return;
+              }
+            }
+            sfx.hit();
+            showToast(data.message || 'Không thể sinh thêm câu lúc này!');
+            showBattleReport('HOÀN THÀNH BỘ ĐỀ', '🎓');
+          };
+          return;
+        }
+        const q = ordered[qIdx];
+        askedIds.add(q.id);
+        const inv = (gameData.user && gameData.user.inventory) || {};
+        const ePct = Math.max(0, Math.min(100, Math.round((enemyHp / enemyMaxHp) * 100)));
+        const pPct = Math.max(0, Math.min(100, Math.round((playerHearts / maxHearts) * 100)));
+        const eCol = ePct > 50 ? '#48c765' : (ePct > 25 ? '#f2c144' : '#e0503e');
+        const pCol = pPct > 50 ? '#48c765' : (pPct > 25 ? '#f2c144' : '#e0503e');
+
+        const hpRatio = Math.min(1, Math.max(0, enemyHp / enemyMaxHp));
+        const catchBonus = eqRelic === 'relic_catch' ? 0.12 : 0;
+        const bRange = (boss.catch_rates && boss.catch_rates.basic) || [0.20, 0.50];
+        const gRange = (boss.catch_rates && boss.catch_rates.great) || [0.50, 0.85];
+        const basicRate = Math.min(95, Math.round((bRange[0] + (bRange[1] - bRange[0]) * (1 - hpRatio) + catchBonus) * 100));
+        const greatRate = Math.min(98, Math.round((gRange[0] + (gRange[1] - gRange[0]) * (1 - hpRatio) + catchBonus) * 100));
+        const cBasic = getBallCount('ball_basic');
+        const cGreat = getBallCount('ball_great');
+        const cMaster = getBallCount('ball_master');
+        const rLabel = boss.rarity_label || 'Hiếm';
+        const rCol = boss.rarity_color || '#2563eb';
+        const relicObj = (gameData.shop_items || []).find(i => i.id === eqRelic);
+        const enemySprite = Sprites.createBattleSpriteDataURL(enemyKind, '', isShinyBoss);
+
+        openScreen(mode === 'boss' ? `⚔️ [${realmName}] ${isShinyBoss ? '✨ SHINY ' : ''}${enemyName}` : `⚔️ QUIZ · ${realmName}`, `
+          <div class="battle-arena ${isShinyBoss ? 'prismatic-arena' : ''}">
+            <div class="battle-row" style="margin-bottom: 10px;">
+              <div class="battle-hud-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13px;gap:6px;flex-wrap:wrap;">
+                  <span>${escHtml(enemyName)}</span>
+                  <span style="display:flex;gap:4px;align-items:center;">
+                    ${isShinyBoss ? '<span class="prismatic-badge">✨ SHINY PRISMATIC</span>' : ''}
+                    ${mode === 'boss' ? `<span style="font-size:10px;padding:1px 5px;color:#fff;background:${rCol};">${escHtml(rLabel)}</span>` : `<span>LV.${q.difficulty || 3}</span>`}
+                  </span>
+                </div>
+                <div class="hp-track"><div class="hp-fill" style="width:${ePct}%;background:${eCol};"></div></div>
+                <div style="font-size:11px;display:flex;justify-content:space-between;margin-top:2px;">
+                  <span style="color:#8c3d19;font-weight:700;">${mode === 'boss' ? (isShinyBoss ? '✨ Đã kích hoạt Prismatic (x2 Vàng!)' : `🔥 Combo: ${comboStreak}/3 → Shiny`) : ''}</span>
+                  <span>HP ${enemyHp}/${enemyMaxHp}</span>
+                </div>
+              </div>
+              <img id="enemy-sprite" src="${enemySprite}" width="${isShinyBoss ? 124 : 112}" height="${isShinyBoss ? 124 : 112}" class="pixel-sprite-img ${isShinyBoss ? 'prismatic-sprite' : ''}" alt="Enemy" />
+            </div>
+
+            <div class="battle-row">
+              <img id="hero-sprite" src="${heroSprite}" width="84" height="70" class="pixel-sprite-img" alt="Hero" />
+              <div class="battle-hud-card">
+                <div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px;">
+                  <span>${escHtml((gameData.user.name || 'BẠN').toUpperCase())}</span><span>LV.${gameData.user.level || 1}</span>
+                </div>
+                <div class="hp-track"><div class="hp-fill" style="width:${pPct}%;background:${pCol};"></div></div>
+                <div style="font-size:11px;display:flex;justify-content:space-between;margin-top:2px;">
+                  <span style="color:#8c3d19;">${relicObj ? `${relicObj.icon} ${escHtml(relicObj.name)}` : ''}</span>
+                  <span>${'❤️'.repeat(playerHearts)}${'🖤'.repeat(Math.max(0, maxHearts - playerHearts))}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="battle-dialog">
+            <div style="color:#ffd86b;font-size:12px;margin-bottom:4px;">${logText}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:11px;color:#b8d7f5;margin-bottom:4px;">
+              <span>📘 ${escHtml(realmName)} · ${escHtml(q.chapter || '')}</span>
+              <span style="background:#3d2c1e;border:1px solid #e6a82e;color:#ffe494;padding:1px 6px;font-weight:700;">
+                🎓 Bloom: ${escHtml(bloomLabelVi(q.bloom_level, q.difficulty))} · Độ khó ${q.difficulty || 3}/5
+              </span>
+            </div>
+            <div><b>Câu #${q.q_num || (qIdx + 1)}:</b> ${escHtml(q.question)}</div>
+          </div>
+
+          <div class="battle-moves" id="battle-moves">
+            ${(q.options || []).map((opt, i) => `
+              <button class="move-btn" data-idx="${i}" ${eliminatedOpts.has(i) ? 'disabled style="opacity:0.25;text-decoration:line-through;"' : ''}>
+                <b>${String.fromCharCode(65 + i)}.</b> ${escHtml(opt)}
+              </button>
+            `).join('')}
+          </div>
+
+          <div id="battle-explain-panel" style="display:none;margin-top:9px;padding:10px 12px;border:2px solid #4a2d1b;background:#fff8e6;border-radius:3px;font-family:'Be Vietnam Pro',system-ui,sans-serif;">
+            <div id="battle-explain-head" style="font-weight:700;font-size:14px;margin-bottom:4px;"></div>
+            <div id="battle-explain-body" style="font-size:13px;line-height:1.45;color:#2c1b12;margin-bottom:9px;overflow-wrap:anywhere;"></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;">
+              <button class="rpg-btn blue" type="button" id="battle-ask-ai-q">🤖 Nhờ Giáo sư AI giảng kỹ câu này</button>
+              <button class="rpg-btn primary" type="button" id="battle-next-q">Câu tiếp theo ▶</button>
+            </div>
+          </div>
+
+          ${mode === 'boss' ? `
+            <div class="rpg-card" style="margin-top:9px;padding:8px 10px;background:#fff4d9;">
+              <div style="font-size:12px;font-weight:700;color:#8c3d19;margin-bottom:6px;">
+                🎯 NÉM BÓNG THU PHỤC [${escHtml(rLabel)}]${catchBonus > 0 ? ' · 📿 +12% Bùa Thu Phục!' : ''}:
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <button class="rpg-btn catch-ball-btn" data-ball="ball_basic" type="button" ${cBasic <= 0 ? 'disabled' : ''}>🔴 Bóng Thường (x${cBasic} · ${basicRate}%)</button>
+                <button class="rpg-btn blue catch-ball-btn" data-ball="ball_great" type="button" ${cGreat <= 0 ? 'disabled' : ''}>🔵 Siêu Bóng (x${cGreat} · ${greatRate}%)</button>
+                <button class="rpg-btn primary catch-ball-btn" data-ball="ball_master" type="button" ${cMaster <= 0 ? 'disabled' : ''}>🟣 Master Ball (x${cMaster} · 100%)</button>
+                <button class="rpg-btn" type="button" id="battle-buy-balls">🛍️ Mua thêm bóng</button>
+              </div>
+            </div>
+          ` : ''}
+
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:9px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${mode === 'boss' ? `
+                <button class="rpg-btn" type="button" id="item-heal">❤️ Hồi máu (${inv.heal || 0})</button>
+                <button class="rpg-btn" type="button" id="item-fifty">🎯 50/50 (${inv.fifty || 0})</button>
+                <button class="rpg-btn" type="button" id="item-skip">⏭️ Bỏ qua (${inv.skip || 0})</button>
+              ` : ''}
+              <button class="rpg-btn blue" type="button" id="battle-ai-gen">✨ AI Sinh Đề Mới</button>
+            </div>
+            <button class="rpg-btn" type="button" id="battle-run">${totalAnswered > 0 ? '📊 Kết thúc & Xem đánh giá' : '🏃 Rút lui về Thị Trấn'}</button>
+          </div>
+        `);
+
+        document.getElementById('battle-run').onclick = () => {
+          sfx.confirm();
+          if (totalAnswered > 0) {
+            showBattleReport('TỔNG KẾT PHIÊN ÔN TẬP', '📊');
+          } else {
+            closeScreen();
+          }
+        };
+        const aiGenBtn = document.getElementById('battle-ai-gen');
+        if (aiGenBtn) aiGenBtn.onclick = async () => {
+          aiGenBtn.disabled = true;
+          aiGenBtn.textContent = '⏳ AI đang tạo đề...';
+          sfx.confirm();
+          const { data } = await apiPost('/api/boss/generate-questions', {
+            realm_id: realmId,
+            rarity: mode === 'boss' ? bossRarity : 'rare'
+          });
+          if (data.ok) {
+            sfx.win();
+            showToast(data.message || '✨ Đã sinh thêm câu hỏi mới!');
+            await refreshGameState();
+            const freshBank = (gameData.quiz_bank || []).filter(x => x.realm_id === realmId);
+            const unseen = filterQuestionsForBoss(freshBank, mode === 'boss' ? bossRarity : 'all', askedIds);
+            ordered = unseen.length ? unseen : filterQuestionsForBoss(freshBank, mode === 'boss' ? bossRarity : 'all');
+            qIdx = 0;
+            eliminatedOpts.clear();
+            renderTurn(escHtml(data.message || '✨ Bộ câu hỏi mới đã sẵn sàng!'));
+          } else {
+            sfx.hit();
+            showToast(data.message || 'Không thể sinh câu hỏi lúc này!');
+            aiGenBtn.disabled = false;
+            aiGenBtn.textContent = '✨ AI Sinh Đề Mới';
+          }
+        };
+
+        if (mode === 'boss') {
+          const buyBtn = document.getElementById('battle-buy-balls');
+          if (buyBtn) buyBtn.onclick = () => { sfx.confirm(); openShopScreen('balls'); };
+
+          document.querySelectorAll('.catch-ball-btn').forEach(btn => {
+            btn.onclick = async () => {
+              const ballType = btn.dataset.ball;
+              document.querySelectorAll('.catch-ball-btn, #battle-moves .move-btn').forEach(b => b.disabled = true);
+              sfx.battleStart();
+              const sp = document.getElementById('enemy-sprite');
+              if (sp) sp.classList.add('shake-hit');
+
+              const { data } = await apiPost('/api/boss/catch', { boss_id: bossId, ball_type: ballType, is_shiny: isShinyBoss });
+              await refreshGameState();
+
+              setTimeout(() => {
+                if (!data.ok) {
+                  sfx.hit();
+                  showToast(data.message || 'Không thể ném bóng!');
+                  renderTurn(escHtml(data.message || 'Không thể ném bóng!'));
+                  return;
+                }
+                if (data.caught) {
+                  isShinyBoss ? sfx.shiny() : sfx.win();
+                  openScreen(isShinyBoss ? '✨ THU PHỤC SHINY PRISMATIC!' : '🎉 THU PHỤC BOSS THÀNH CÔNG!', `
+                    <div style="text-align:center;padding:12px 0;">
+                      <img src="${enemySprite}" width="128" height="128" class="pixel-sprite-img ${isShinyBoss ? 'prismatic-sprite' : ''}" alt="Caught" />
+                      <div style="margin:6px 0;">${isShinyBoss ? '<span class="prismatic-badge">✨ SHINY PRISMATIC BOSS</span>' : ''}</div>
+                      <div style="font-size:20px;font-weight:700;color:#2b7a3d;margin:6px 0;">🔴 ĐÃ BẮT ĐƯỢC ${escHtml(enemyName).toUpperCase()}!</div>
+                      <div style="font-size:14px;color:#5c3a21;margin-bottom:14px;">${escHtml(data.message)}</div>
+                      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+                        <button class="rpg-btn primary" type="button" id="caught-follow-now">🐾 Cho ${escHtml(enemyName)} đi theo ngay!</button>
+                        <button class="rpg-btn" type="button" id="caught-back-town">↩ Quay lại Thị Trấn</button>
+                      </div>
+                    </div>
+                  `);
+                  document.getElementById('caught-follow-now').onclick = async () => {
+                    await apiPost('/api/boss/companion', { boss_id: bossId });
+                    await refreshGameState();
+                    sfx.win();
+                    showToast(`🐾 ${enemyName} đang đi theo bạn trong Thị Trấn!`);
+                    closeScreen();
+                  };
+                  document.getElementById('caught-back-town').onclick = () => closeScreen();
+                } else {
+                  sfx.hit();
+                  renderTurn(escHtml(data.message || '💨 Boss đã phá bóng thoát ra!'));
+                }
+              }, 700);
+            };
+          });
+        }
+
+        // Boss items (real API)
+        if (mode === 'boss') {
+          const healBtn = document.getElementById('item-heal');
+          if (healBtn) healBtn.onclick = async () => {
+            const { data } = await apiPost('/api/boss/action', { action: 'heal', boss_id: boss.boss_id || boss.id, realm_id: realmId });
+            if (data.ok) {
+              sfx.win();
+              playerHearts = Math.min(maxHearts, playerHearts + 1);
+              await refreshGameState();
+              renderTurn('💚 Đã dùng Bình máu! Hồi +1 Tim!');
+            } else {
+              sfx.hit();
+              showToast(data.message || 'Không thể dùng Bình máu!');
+            }
+          };
+
+          const fiftyBtn = document.getElementById('item-fifty');
+          if (fiftyBtn) fiftyBtn.onclick = async () => {
+            const { data } = await apiPost('/api/boss/action', { action: 'fifty', boss_id: boss.boss_id || boss.id, realm_id: realmId, question_id: q.id });
+            if (data.ok && Array.isArray(data.removed_indices)) {
+              sfx.confirm();
+              data.removed_indices.forEach(idx => eliminatedOpts.add(idx));
+              await refreshGameState();
+              renderTurn('🎯 Đã kích hoạt Gợi ý 50/50! Loại bỏ 2 phương án nhiễu!');
+            } else {
+              sfx.hit();
+              showToast(data.message || 'Không thể dùng 50/50!');
+            }
+          };
+
+          const skipBtn = document.getElementById('item-skip');
+          if (skipBtn) skipBtn.onclick = async () => {
+            const { data } = await apiPost('/api/boss/action', { action: 'skip', boss_id: boss.boss_id || boss.id, realm_id: realmId, question_id: q.id });
+            if (data.ok) {
+              sfx.confirm();
+              qIdx++;
+              eliminatedOpts.clear();
+              await refreshGameState();
+              renderTurn('⏭️ Đã dùng Bỏ qua câu! Chuyển sang câu hỏi tiếp theo!');
+            } else {
+              sfx.hit();
+              showToast(data.message || 'Không thể bỏ qua!');
+            }
+          };
+        }
+
+        // Answer buttons (real API!)
+        document.querySelectorAll('#battle-moves .move-btn').forEach(btn => {
+          btn.onclick = async () => {
+            const pick = Number(btn.dataset.idx);
+            document.querySelectorAll('#battle-moves .move-btn').forEach(b => b.disabled = true);
+
+            let res;
+            if (mode === 'boss') {
+              res = await apiPost('/api/boss/action', {
+                action: 'attack',
+                boss_id: boss.boss_id || boss.id || 'dragon',
+                realm_id: realmId,
+                question_id: q.id,
+                selected_index: pick
+              });
+            } else {
+              res = await apiPost('/api/quiz/answer', {
+                question_id: q.id,
+                selected_index: pick,
+                realm_id: realmId
+              });
+            }
+
+            const d = res.data || {};
+            if (!d.ok) {
+              sfx.hit();
+              showToast(d.message || 'Lỗi máy chủ, đang đồng bộ lại trận...');
+              document.querySelectorAll('#battle-moves .move-btn').forEach(b => b.disabled = false);
+              return;
+            }
+            const isCorrect = Boolean(d.correct || d.is_correct);
+            let shinyTriggeredNow = false;
+            totalAnswered += 1;
+            if (isCorrect) {
+              btn.classList.add('correct');
+              totalCorrect += 1;
+              comboStreak += 1;
+              if (comboStreak > maxCombo) maxCombo = comboStreak;
+              if (mode === 'boss' && !isShinyBoss && comboStreak >= 3) {
+                isShinyBoss = true;
+                shinyTriggeredNow = true;
+                flashScreen();
+                sfx.shiny();
+              } else {
+                sfx.hit();
+              }
+              document.getElementById('enemy-sprite')?.classList.add('shake-hit');
+              if (mode === 'boss' && d.boss && typeof d.boss.hp === 'number') {
+                enemyHp = d.boss.hp;
+              } else {
+                enemyHp = Math.max(0, enemyHp - 25);
+              }
+            } else {
+              comboStreak = 0;
+              btn.classList.add('wrong');
+              const rightText = (typeof d.correct_index === 'number' && q.options && q.options[d.correct_index]) ? q.options[d.correct_index] : '';
+              if (typeof d.correct_index === 'number') {
+                const rightBtn = document.querySelector(`#battle-moves .move-btn[data-idx="${d.correct_index}"]`);
+                if (rightBtn) rightBtn.classList.add('correct');
+              }
+              if (!wrongList.some(w => w.qObj && w.qObj.id === q.id)) {
+                wrongList.push({
+                  qObj: q,
+                  question: q.question,
+                  pickedText: (q.options && q.options[pick]) || '',
+                  correctText: rightText,
+                  explanation: d.explanation || q.explanation || 'Xem lại công thức trong Sổ Tay Bài Giảng.'
+                });
+              }
+              sfx.hit();
+              playerHearts = Math.max(0, playerHearts - 1);
+              document.getElementById('hero-sprite')?.classList.add('shake-hit');
+            }
+
+            await refreshGameState();
+
+            const explPanel = document.getElementById('battle-explain-panel');
+            const explHead = document.getElementById('battle-explain-head');
+            const explBody = document.getElementById('battle-explain-body');
+            const nextBtn = document.getElementById('battle-next-q');
+            const askAiBtn = document.getElementById('battle-ask-ai-q');
+
+            const explText = d.explanation || q.explanation || 'Hãy xem lại phần công thức & khái niệm cốt lõi trong Sổ Tay Bài Giảng nhé!';
+            const shinyMsg = shinyTriggeredNow ? '✨ COMBO 3! BOSS ĐÃ TIẾN HÓA THÀNH DẠNG MEGA SHINY! ' : '';
+            const statusLine = isCorrect
+              ? `✅ CHÍNH XÁC! ${shinyMsg}${d.message || '+EXP & +Vàng đã lưu!'}`
+              : `❌ CHƯA CHÍNH XÁC! ${d.message || 'Đọc kỹ giải thích bên dưới trước khi đi tiếp nhé!'}`;
+
+            if (explPanel && explHead && explBody && nextBtn) {
+              explPanel.style.display = 'block';
+              explPanel.style.borderColor = isCorrect ? '#2b9348' : '#dc2626';
+              explPanel.style.background = isCorrect ? '#eefaf0' : '#fff1f2';
+              explHead.style.color = isCorrect ? '#166534' : '#991b1b';
+              explHead.textContent = statusLine;
+              explBody.innerHTML = `<b>💡 Giải thích:</b> ${escHtml(explText)}`;
+              renderMathIn(explBody);
+
+              if (enemyHp <= 0) {
+                nextBtn.textContent = '🏆 Xem phần thưởng chiến thắng ▶';
+              } else if (playerHearts <= 0) {
+                nextBtn.textContent = '💫 Kết thúc trận đấu ▶';
+              } else {
+                nextBtn.textContent = 'Câu tiếp theo ▶';
+              }
+
+              if (askAiBtn) {
+                askAiBtn.onclick = () => {
+                  sfx.confirm();
+                  activeBattleLabel = `${enemyName} (Câu ${qIdx + 1})`;
+                  activeBattleResume = () => {
+                    qIdx++;
+                    eliminatedOpts.clear();
+                    renderTurn('⚔️ Chào mừng quay lại trận đấu đang dở! Tiếp tục chiến đấu nhé!');
+                  };
+                  openAiLabScreen('chat', `Thầy hướng dẫn từng bước cách làm câu này giúp em với ạ: ${q.question}`, realmId);
+                };
+              }
+
+              nextBtn.onclick = () => {
+                sfx.confirm();
+                if (enemyHp <= 0) {
+                  sfx.win();
+                  showBattleReport('CHIẾN THẮNG TRẬN ĐẤU!', '🏆', d.message || 'Phần thưởng EXP và Vàng đã được lưu trực tiếp!');
+                  return;
+                }
+                if (playerHearts <= 0) {
+                  showBattleReport('HẾT TIM — TỔNG KẾT ĐÁNH GIÁ', '💫', 'Hãy ôn lại các câu sai bên dưới rồi quay lại phục thù nhé!');
+                  return;
+                }
+                qIdx++;
+                eliminatedOpts.clear();
+                renderTurn(shinyTriggeredNow ? '✨ MEGA SHINY ĐÃ XUẤT HIỆN! Tiếp tục giữ vững phong độ!' : '⚔️ Câu hỏi tiếp theo — chọn đáp án chính xác để tung chiêu!');
+              };
+            }
+          };
+        });
+      }
+
+      renderTurn(mode === 'boss'
+        ? `🔥 ${escHtml(boss.name || 'Boss')} xuất hiện! Trả lời đúng câu hỏi để tung chiêu!`
+        : '⚔️ Quái vật Quiz hoang dã xuất hiện! Chọn đáp án đúng để tấn công!');
+    }
+
+    // =========================================================
+    // 4. IN-GAME SCREEN 2: POKÉMART — CỬA HÀNG & TRANG PHỤC (REAL API)
+    // =========================================================
+    let shopActiveTab = 'balls';
+    function openShopScreen(tab) {
+      if (tab) shopActiveTab = tab;
+      const items = gameData.shop_items || [];
+      const gold = Number((gameData.user || {}).gold || 0);
+
+      const filtered = items.filter(it => {
+        const isBall = String(it.id || '').startsWith('ball_');
+        if (shopActiveTab === 'balls') return isBall;
+        if (shopActiveTab === 'avatar') return it.category === 'avatar';
+        if (shopActiveTab === 'relic') return it.category === 'relic';
+        return it.category === 'consumable' && !isBall;
+      });
+
+      openScreen(`🛍️ POKÉMART — CỬA HÀNG & TRANG BỊ (VÀNG: ${gold.toLocaleString('vi-VN')})`, `
+        <div class="tab-row">
+          <button class="tab-btn ${shopActiveTab === 'balls' ? 'active' : ''}" data-shoptab="balls" type="button">🔴 Bóng Bắt Boss</button>
+          <button class="tab-btn ${shopActiveTab === 'relic' ? 'active' : ''}" data-shoptab="relic" type="button">⚔️ Trang Bị Chiến Đấu</button>
+          <button class="tab-btn ${shopActiveTab === 'avatar' ? 'active' : ''}" data-shoptab="avatar" type="button">👕 Nhân Vật & Trang Phục</button>
+          <button class="tab-btn ${shopActiveTab === 'consumable' ? 'active' : ''}" data-shoptab="consumable" type="button">🧪 Vật Phẩm Hỗ Trợ</button>
+        </div>
+
+        <div class="grid-2">
+          ${filtered.map(it => {
+            const owned = Number(it.owned_count || 0);
+            const isEquipCat = ['avatar', 'relic'].includes(it.category);
+            const isEquipped = it.category === 'relic' ? (gameData.equipped_relic === it.id) : (Number(it.equipped) === 1);
+            const canBuy = gold >= Number(it.price || 0);
+
+            let btnLabel = `🪙 Mua · ${Number(it.price || 0).toLocaleString('vi-VN')} Vàng`;
+            let btnClass = canBuy ? 'green' : '';
+            let btnDisabled = '';
+
+            if (isEquipCat && isEquipped) {
+              btnLabel = '✓ Đang trang bị';
+              btnClass = 'blue';
+              btnDisabled = 'disabled';
+            } else if (isEquipCat && owned > 0) {
+              btnLabel = '✨ Mặc / Trang bị ngay';
+              btnClass = 'primary';
+            }
+
+            const previewHtml = it.category === 'avatar'
+              ? `<img src="${Sprites.createAvatarPreviewDataURL(it.id)}" width="44" height="52" class="pixel-sprite-img" style="flex-shrink:0;background:#efe0bd;border:2px solid #8a5b35;padding:2px;" alt="${escHtml(it.name)}" />`
+              : `<div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:26px;background:#efe0bd;border:2px solid #8a5b35;flex-shrink:0;">${escHtml(it.icon || '🎁')}</div>`;
+
+            return `
+              <div class="rpg-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;${isEquipped ? 'border-color:#dc5338;background:#fff4d9;' : ''}">
+                <div style="display:flex;gap:10px;align-items:flex-start;">
+                  ${previewHtml}
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:14px;font-weight:700;">${escHtml(it.name)}</div>
+                    <div style="font-size:12px;color:#5c3a21;margin-top:3px;line-height:1.3;">${escHtml(it.description || '')}</div>
+                    ${!isEquipCat ? `<div style="font-size:11px;font-weight:700;color:#8c3d19;margin-top:3px;">Đang có trong túi: x${owned}</div>` : ''}
+                  </div>
+                </div>
+                <button class="rpg-btn ${btnClass} shop-buy-btn" data-id="${escHtml(it.id)}" type="button" ${btnDisabled}>
+                  ${btnLabel}
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `);
+
+      document.querySelectorAll('.tab-btn[data-shoptab]').forEach(btn => {
+        btn.onclick = () => { sfx.confirm(); openShopScreen(btn.dataset.shoptab); };
+      });
+
+      document.querySelectorAll('.shop-buy-btn').forEach(btn => {
+        btn.onclick = async () => {
+          btn.disabled = true;
+          const { data } = await apiPost('/api/shop/buy', { item: btn.dataset.id });
+          if (data.ok) {
+            sfx.win();
+            showToast(data.message || '🛍️ Thành công!');
+            await refreshGameState();
+            openShopScreen(shopActiveTab);
+          } else {
+            sfx.hit();
+            showToast(data.message || 'Không đủ vàng hoặc đã đạt giới hạn!');
+            btn.disabled = false;
+          }
+        };
+      });
+    }
+
+    // =========================================================
+    // 5. IN-GAME SCREEN 3: POKÉNAV — LỊCH HỌC THẬT (REAL API)
+    // =========================================================
+    let selectedDayIdx = 0;
+    function openCalendarScreen() {
+      const sched = gameData.schedule || [];
+      if (selectedDayIdx >= sched.length) selectedDayIdx = 0;
+      const todayIdx = sched.findIndex(d => d.is_today);
+      if (selectedDayIdx === 0 && todayIdx >= 0) selectedDayIdx = todayIdx;
+
+      function renderCal() {
+        const dayObj = sched[selectedDayIdx] || { day: 'T2', events: [] };
+        const evs = dayObj.events || [];
+
+        openScreen('📅 POKÉNAV — LỊCH HỌC TUẦN NÀY', `
+          <div class="tab-row">
+            ${sched.map((d, idx) => `
+              <button class="tab-btn ${idx === selectedDayIdx ? 'active' : ''}" data-day="${idx}" type="button">
+                ${escHtml(d.day)} (${d.date || ''})${d.is_today ? ' ★' : ''}
+              </button>
+            `).join('')}
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+            ${evs.length ? evs.map(ev => `
+              <div class="rpg-card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;${ev.done ? 'opacity:0.72;background:#e9f5e6;' : ''}">
+                <div>
+                  <div style="font-weight:700;font-size:14px;${ev.done ? 'text-decoration:line-through;' : ''}">
+                    ⏰ ${escHtml(ev.time)} · ${escHtml(ev.title)}
+                  </div>
+                  <div style="font-size:12px;color:#5c3a21;">${escHtml(ev.sub || ev.type || '')}</div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button class="rpg-btn ${ev.done ? '' : 'green'} cal-toggle-btn" data-id="${escHtml(ev.id)}" type="button">
+                    ${ev.done ? '↩ Chưa xong' : '✓ Hoàn thành'}
+                  </button>
+                  <button class="rpg-btn cal-del-btn" data-id="${escHtml(ev.id)}" type="button">🗑️</button>
+                </div>
+              </div>
+            `).join('') : '<div class="rpg-card" style="text-align:center;color:#6c4b34;">Chưa có lịch học nào trong ngày này. Thêm mới bên dưới nhé!</div>'}
+          </div>
+
+          <form id="cal-add-form" class="rpg-card" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <input id="cal-time" class="rpg-input" type="text" value="19:30" style="width:76px;" placeholder="Giờ" required />
+            <input id="cal-title" class="rpg-input" type="text" style="flex:1;min-width:160px;" placeholder="Tên buổi học (vd: Ôn Giải tích Ch.2)..." required />
+            <select id="cal-type" class="rpg-input">
+              <option value="quiz">Quiz</option>
+              <option value="boss">Đấu Boss</option>
+              <option value="flashcard">Flashcard</option>
+            </select>
+            <button class="rpg-btn primary" type="submit">+ Thêm lịch</button>
+          </form>
+        `);
+
+        document.querySelectorAll('.tab-btn[data-day]').forEach(btn => {
+          btn.onclick = () => { sfx.confirm(); selectedDayIdx = Number(btn.dataset.day); renderCal(); };
+        });
+
+        document.querySelectorAll('.cal-toggle-btn').forEach(btn => {
+          btn.onclick = async () => {
+            const { data } = await apiPost('/api/calendar/toggle', { event_id: btn.dataset.id });
+            if (data.ok) {
+              sfx.win();
+              showToast(data.message || 'Đã cập nhật lịch học!');
+              await refreshGameState();
+              renderCal();
+            }
+          };
+        });
+
+        document.querySelectorAll('.cal-del-btn').forEach(btn => {
+          btn.onclick = async () => {
+            const { data } = await apiPost('/api/calendar/delete', { event_id: btn.dataset.id });
+            if (data.ok) {
+              sfx.confirm();
+              await refreshGameState();
+              renderCal();
+            }
+          };
+        });
+
+        document.getElementById('cal-add-form').onsubmit = async e => {
+          e.preventDefault();
+          const time = document.getElementById('cal-time').value.trim() || '19:30';
+          const title = document.getElementById('cal-title').value.trim();
+          const type = document.getElementById('cal-type').value;
+          if (!title) return;
+          const { data } = await apiPost('/api/calendar/add', {
+            day_index: selectedDayIdx,
+            time,
+            title,
+            sub: '20 phút',
+            type
+          });
+          if (data.ok) {
+            sfx.confirm();
+            showToast('📅 Đã thêm lịch học vào PokéNav!');
+            await refreshGameState();
+            renderCal();
+          } else {
+            showToast(data.message || 'Không thể thêm lịch!');
+          }
+        };
+      }
+
+      renderCal();
+    }
+
+    // =========================================================
+    // 6. IN-GAME SCREEN 4: PHÒNG LAB GIÁO SƯ AI + MÁY NẠP FILE (REAL API)
+    // =========================================================
+    function formatAiTextHtml(rawText) {
+      let s = escHtml(rawText || '');
+      // Clean safe Markdown formatting: headings, **bold**, bullet points, line breaks
+      s = s.replace(/^###\s*(.+)$/gm, '<div style="font-weight:700;color:#4c1d95;margin-top:4px;">$1</div>');
+      s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+      s = s.replace(/^\s*[-•]\s+/gm, '• ');
+      s = s.replace(/\n/g, '<br/>');
+      return s;
+    }
+
+    function formatAiReplyCard(replyObj) {
+      if (typeof replyObj === 'string') return formatAiTextHtml(replyObj);
+      if (!replyObj || typeof replyObj !== 'object') return '';
+      const text = replyObj.text || replyObj.content || replyObj.reply || '';
+      const formulas = Array.isArray(replyObj.formula) ? replyObj.formula.filter(Boolean) : [];
+      const citations = Array.isArray(replyObj.citations) ? replyObj.citations.filter(Boolean) : [];
+      const srcBadge = replyObj.ai_source
+        ? `<span style="float:right;font-size:10px;padding:1px 6px;background:#efe0bd;border:1px solid #9a6539;color:#5c3a21;border-radius:2px;">${escHtml(replyObj.ai_source)}</span>`
+        : '';
+
+      let html = `${srcBadge}<div>${formatAiTextHtml(text)}</div>`;
+      if (formulas.length) {
+        html += `<div style="margin-top:7px;display:flex;flex-direction:column;gap:4px;">` +
+          formulas.map(f => `<div style="padding:5px 8px;background:#ffffff;border:1px dashed #a78bfa;overflow-x:auto;font-size:14px;">${escHtml(f)}</div>`).join('') +
+          `</div>`;
+      }
+      if (citations.length) {
+        html += `<div style="margin-top:6px;padding-top:5px;border-top:1px dashed #c7a675;font-size:11.5px;color:#5c3a21;"><b>📄 Trích dẫn từ giáo trình:</b> ` +
+          citations.slice(0, 3).map(c => {
+            if (typeof c === 'string') return escHtml(c);
+            const pg = c.page ? `[Trang ${c.page}] ` : '';
+            const ex = c.excerpt ? escHtml(String(c.excerpt).slice(0, 120)) : '';
+            return `<div style="margin-top:2px;">• <b>${pg}</b>${ex}</div>`;
+          }).join('') + `</div>`;
+      }
+      return html;
+    }
+
+    let aiLabTab = 'chat';
+    function openAiLabScreen(tab, prefillQuestion = '', preferredRealmId = '') {
+      if (tab) aiLabTab = tab;
+      const realms = gameData.realms || [];
+      const chats = gameData.gauss_chat || [];
+
+      const tabsHtml = `
+        <div class="tab-row">
+          <button class="tab-btn ${aiLabTab === 'chat' ? 'active' : ''}" data-aitab="chat" type="button">💬 Hỏi Giáo Sư AI</button>
+          <button class="tab-btn ${aiLabTab === 'upload' ? 'active' : ''}" data-aitab="upload" type="button">📄 Nạp Giáo Trình (PDF/DOCX/TXT)</button>
+        </div>
+      `;
+
+      if (aiLabTab === 'upload') {
+        openScreen(`📄 MÁY QUÉT GIÁO TRÌNH AI — TẠO MÔN HỌC & QUIZ`, `
+          ${tabsHtml}
+          <div class="rpg-card" style="margin-bottom:12px;">
+            <div style="font-size:15px;font-weight:700;margin-bottom:5px;">🧪 Nạp tài liệu bài giảng vào Máy Quét của Giáo Sư AI</div>
+            <div style="font-size:12px;color:#5c3a21;line-height:1.4;margin-bottom:10px;">
+              Hỗ trợ file <b>.PDF, .DOCX, .TXT, .MD</b> (tối đa 15MB). AI sẽ tự động phân tích thành các chương học, sinh câu hỏi Quiz & Flashcard và thưởng ngay <b>+120 EXP · +80 Vàng</b>!
+            </div>
+            <form id="pdf-upload-form" style="display:flex;flex-direction:column;gap:10px;">
+              <input id="pdf-file-input" class="rpg-input" type="file" accept=".pdf,.docx,.txt,.md" required />
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <button id="pdf-upload-btn" class="rpg-btn primary" type="submit">⚡ Quét tài liệu & Tạo Quiz ngay</button>
+                <span id="pdf-upload-status" style="font-size:12px;font-weight:700;color:#8c3d19;"></span>
+              </div>
+            </form>
+          </div>
+
+          <div style="font-weight:700;font-size:13px;margin-bottom:7px;">📚 Các môn học / giáo trình hiện có (${realms.length}):</div>
+          <div class="grid-2">
+            ${realms.map(r => `
+              <div class="rpg-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div>
+                  <div style="font-weight:700;font-size:14px;">🗺️ ${escHtml(r.name)}</div>
+                  <div style="font-size:11px;color:#5c3a21;">${(r.nodes || []).length} chương · Tiến độ ${r.progress || 0}%</div>
+                </div>
+                <div style="display:flex;gap:5px;flex-shrink:0;">
+                  <button class="rpg-btn green upload-play-realm" data-realm="${escHtml(r.id)}" type="button">⚔️ Đấu Quiz</button>
+                  ${realms.length > 1 ? `<button class="rpg-btn upload-del-realm" data-realm="${escHtml(r.id)}" data-name="${escHtml(r.name)}" type="button" title="Xóa giáo trình này">🗑️</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `);
+
+        document.querySelectorAll('.tab-btn[data-aitab]').forEach(b => {
+          b.onclick = () => { sfx.confirm(); openAiLabScreen(b.dataset.aitab); };
+        });
+        document.querySelectorAll('.upload-play-realm').forEach(b => {
+          b.onclick = () => { sfx.battleStart(); flashScreen(); setTimeout(() => startPokemonBattle('quiz', b.dataset.realm), 180); };
+        });
+        document.querySelectorAll('.upload-del-realm').forEach(b => {
+          b.onclick = async () => {
+            const rname = b.dataset.name || b.dataset.realm;
+            if (!window.confirm(`Bạn chắc chắn muốn xóa giáo trình "${rname}" và toàn bộ Quiz/Flashcard của nó?`)) return;
+            b.disabled = true;
+            const { data } = await apiPost('/api/realm/delete', { realm_id: b.dataset.realm });
+            if (data.ok) {
+              sfx.confirm();
+              showToast(data.message || `🗑️ Đã xóa giáo trình ${rname}!`);
+              await refreshGameState();
+              openAiLabScreen('upload');
+            } else {
+              sfx.hit();
+              showToast(data.message || 'Không thể xóa giáo trình này!');
+              b.disabled = false;
+            }
+          };
+        });
+
+        document.getElementById('pdf-upload-form').onsubmit = async e => {
+          e.preventDefault();
+          const fileInput = document.getElementById('pdf-file-input');
+          const statusEl = document.getElementById('pdf-upload-status');
+          const submitBtn = document.getElementById('pdf-upload-btn');
+          const file = fileInput.files && fileInput.files[0];
+          if (!file) return;
+
+          sfx.confirm();
+          submitBtn.disabled = true;
+          statusEl.textContent = '⏳ Giáo sư AI đang đọc & tạo câu hỏi Quiz... (có thể mất 10-30 giây)';
+
+          try {
+            const fd = new FormData();
+            fd.append('file', file);
+            const res = await fetch('/api/upload-pdf', {
+              method: 'POST',
+              headers: { 'X-Requested-With': 'StudyBoss-UI' },
+              body: fd
+            });
+            const data = await res.json().catch(() => ({ ok: false, message: 'Lỗi đọc phản hồi từ máy chủ' }));
+            if (data.ok) {
+              sfx.win();
+              showToast(data.message || '✨ Đã nạp tài liệu thành công!');
+              await refreshGameState();
+              openAiLabScreen('upload');
+            } else {
+              sfx.hit();
+              statusEl.textContent = data.message || '⚠️ Không thể đọc file này!';
+              submitBtn.disabled = false;
+            }
+          } catch (err) {
+            sfx.hit();
+            statusEl.textContent = '⚠️ Lỗi mạng khi tải file lên!';
+            submitBtn.disabled = false;
+          }
+        };
+        return;
+      }
+
+      const resumeBannerHtml = activeBattleResume ? `
+        <div class="rpg-card" style="margin-bottom:9px;background:#eefaf0;border-color:#2b9348;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12px;font-weight:700;color:#166534;">⚔️ Bạn đang tạm dừng trận: ${escHtml(activeBattleLabel)}</span>
+          <button class="rpg-btn green" type="button" id="ai-resume-battle-btn">↩ Tiếp tục Quiz / Boss đang dở</button>
+        </div>
+      ` : '';
+
+      openScreen(`🤖 PHÒNG LAB GIÁO SƯ AI (${escHtml(gameData.ai_provider || 'Gauss')})`, `
+        ${resumeBannerHtml}
+        ${tabsHtml}
+        <div class="chat-log" id="ai-chat-log">
+          <div class="chat-msg ai"><b>Giáo sư AI:</b> Chào ${escHtml(gameData.user.name || 'em')}! Em có thể hỏi bất kỳ câu nào trong bài giảng hoặc file PDF đã nạp — thầy sẽ giải từng bước kèm công thức & trích dẫn trang!</div>
+          ${chats.map(m => `
+            <div class="chat-msg ${m.role === 'user' ? 'user' : 'ai'}">
+              <b>${m.role === 'user' ? escHtml(gameData.user.name || 'Em') : 'Giáo sư AI'}:</b>
+              ${m.role === 'user' ? formatAiTextHtml(m.text || m.content || '') : formatAiReplyCard(m)}
+            </div>
+          `).join('')}
+        </div>
+
+        <form id="ai-ask-form" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <select id="ai-realm-sel" class="rpg-input" style="max-width:175px;">
+            ${realms.map(r => `<option value="${escHtml(r.id)}" ${preferredRealmId && r.id === preferredRealmId ? 'selected' : ''}>📘 ${escHtml(r.name)}</option>`).join('')}
+          </select>
+          <input id="ai-q-input" class="rpg-input" type="text" style="flex:1;min-width:180px;" placeholder="Nhập câu hỏi cho Giáo sư AI..." required />
+          <button id="ai-send-btn" class="rpg-btn primary" type="submit">📨 Gửi</button>
+        </form>
+      `);
+
+      document.querySelectorAll('.tab-btn[data-aitab]').forEach(b => {
+        b.onclick = () => { sfx.confirm(); openAiLabScreen(b.dataset.aitab); };
+      });
+      const resumeBtn = document.getElementById('ai-resume-battle-btn');
+      if (resumeBtn && activeBattleResume) {
+        resumeBtn.onclick = () => {
+          sfx.confirm();
+          const fn = activeBattleResume;
+          activeBattleResume = null;
+          fn();
+        };
+      }
+
+      const logEl = document.getElementById('ai-chat-log');
+      logEl.scrollTop = logEl.scrollHeight;
+      if (prefillQuestion) {
+        const qInp = document.getElementById('ai-q-input');
+        if (qInp) { qInp.value = prefillQuestion; qInp.focus(); }
+      }
+
+      document.getElementById('ai-ask-form').onsubmit = async e => {
+        e.preventDefault();
+        const inp = document.getElementById('ai-q-input');
+        const btn = document.getElementById('ai-send-btn');
+        const q = inp.value.trim();
+        const realmId = document.getElementById('ai-realm-sel').value || '';
+        if (!q) return;
+
+        sfx.confirm();
+        logEl.innerHTML += `<div class="chat-msg user"><b>${escHtml(gameData.user.name || 'Em')}:</b> ${escHtml(q)}</div>`;
+        const waitId = 'ai-wait-' + Date.now();
+        logEl.innerHTML += `<div class="chat-msg ai" id="${waitId}"><b>Giáo sư AI:</b> ⏳ Đang suy nghĩ...</div>`;
+        logEl.scrollTop = logEl.scrollHeight;
+        inp.value = '';
+        btn.disabled = true;
+
+        const { data } = await apiPost('/api/gauss/ask', { question: q, realm_id: realmId });
+        btn.disabled = false;
+        const waitEl = document.getElementById(waitId);
+        if (data.ok) {
+          sfx.blip();
+          waitEl.innerHTML = `<b>Giáo sư AI:</b> ${formatAiReplyCard(data.reply)}`;
+          renderMathIn(waitEl);
+          await refreshGameState();
+        } else {
+          sfx.hit();
+          waitEl.innerHTML = `<b>Giáo sư AI:</b> ⚠️ ${escHtml(data.message || 'Chưa kết nối được AI.')}`;
+        }
+        logEl.scrollTop = logEl.scrollHeight;
+      };
+    }
+
+    // =========================================================
+    // 6B. IN-GAME SCREEN 4B: SỔ TAY TÓM TẮT BÀI GIẢNG (LECTURE CODEX)
+    // =========================================================
+    let codexRealmId = '';
+    let codexNodeIdx = 0;
+    let codexMode = 'summary'; // 'summary' | 'flashcard'
+    let fcIndex = 0;
+    let fcFlipped = false;
+
+    function openLectureCodexScreen(realmIdOverride, nodeIdxOverride, modeOverride) {
+      const realms = gameData.realms || [];
+      if (realmIdOverride) { codexRealmId = realmIdOverride; codexNodeIdx = 0; fcIndex = 0; fcFlipped = false; }
+      if (typeof nodeIdxOverride === 'number') codexNodeIdx = nodeIdxOverride;
+      if (modeOverride) { codexMode = modeOverride; fcFlipped = false; }
+      if (!codexRealmId || !realms.some(r => r.id === codexRealmId)) {
+        codexRealmId = (realms[0] && realms[0].id) || 'giai-tich-1';
+      }
+
+      const activeRealm = realms.find(r => r.id === codexRealmId) || { id: codexRealmId, name: 'Giáo trình', summary: '', nodes: [] };
+      const nodes = activeRealm.nodes || [];
+      if (codexNodeIdx >= nodes.length) codexNodeIdx = 0;
+      const node = nodes[codexNodeIdx] || null;
+      const realmFcs = (gameData.flashcards || []).filter(fc => fc.realm_id === activeRealm.id);
+
+      const realmTabsHtml = `
+        <div class="tab-row">
+          ${realms.map(r => `
+            <button class="tab-btn ${r.id === activeRealm.id ? 'active' : ''}" data-crealm="${escHtml(r.id)}" type="button">
+              📘 ${escHtml(r.name)}
+            </button>
+          `).join('')}
+        </div>
+        <div class="tab-row" style="margin-top:-4px;">
+          <button class="tab-btn ${codexMode === 'summary' ? 'active' : ''}" data-cmode="summary" type="button">📖 Tóm Tắt Bài Giảng (${nodes.length} chương)</button>
+          <button class="tab-btn ${codexMode === 'flashcard' ? 'active' : ''}" data-cmode="flashcard" type="button">🃏 Ôn Thẻ Flashcard (${realmFcs.length} thẻ)</button>
+        </div>
+      `;
+
+      if (codexMode === 'flashcard') {
+        if (fcIndex >= realmFcs.length) fcIndex = 0;
+        const fc = realmFcs[fcIndex] || null;
+
+        openScreen(`🃏 FLASHCARD SRS — ${escHtml(activeRealm.name).toUpperCase()}`, `
+          ${realmTabsHtml}
+          ${fc ? `
+            <div class="rpg-card" style="padding:16px;text-align:center;background:${fcFlipped ? '#f2fbf4' : '#fff9eb'};border:3px solid ${fcFlipped ? '#2b9348' : '#8a5b35'};margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#6c4b34;margin-bottom:10px;">
+                <span style="background:#efe0bd;padding:2px 7px;border:1px solid #9a6539;font-weight:700;">🏷️ ${escHtml(fc.tag || 'THẺ GHI NHỚ')}</span>
+                <span>Thẻ <b>${fcIndex + 1} / ${realmFcs.length}</b> · Độ thuộc: <b>${fc.mastery || 0}%</b></span>
+              </div>
+
+              <div style="font-size:18px;font-weight:700;color:#2c1b12;margin-bottom:6px;overflow-wrap:anywhere;">${escHtml(fc.front)}</div>
+              ${fc.prompt ? `<div style="font-size:13px;color:#5c3a21;margin-bottom:12px;overflow-wrap:anywhere;">${escHtml(fc.prompt)}</div>` : ''}
+
+              ${fcFlipped ? `
+                <div style="margin:12px 0;padding:12px;background:#ffffff;border:2px dashed #419952;font-size:15px;line-height:1.5;overflow-x:auto;overflow-wrap:anywhere;">
+                  ${escHtml(fc.back)}
+                </div>
+                <div style="font-size:12px;font-weight:700;color:#5c3a21;margin-bottom:7px;">Tự đánh giá mức độ nhớ (cộng EXP & lưu lịch ôn SRS):</div>
+                <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:8px;">
+                  <button class="rpg-btn fc-rate-btn" data-rating="again" type="button">😰 Quên (Ôn lại ngay)</button>
+                  <button class="rpg-btn blue fc-rate-btn" data-rating="hard" type="button">🤔 Hơi khó (+EXP)</button>
+                  <button class="rpg-btn green fc-rate-btn" data-rating="good" type="button">⚡ Đã thuộc (+EXP & +Vàng)</button>
+                </div>
+              ` : `
+                <button class="rpg-btn primary" type="button" id="fc-flip-btn" style="padding:9px 20px;font-size:15px;">🔄 Lật xem đáp án & công thức</button>
+              `}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div style="display:flex;gap:6px;">
+                <button class="rpg-btn" type="button" id="fc-prev-btn">◀ Thẻ trước</button>
+                <button class="rpg-btn" type="button" id="fc-next-btn">Thẻ sau ▶</button>
+              </div>
+              <button class="rpg-btn green" type="button" id="codex-fight-boss">⚔️ Vào Đấu Boss môn này</button>
+            </div>
+          ` : `
+            <div class="rpg-card" style="text-align:center;padding:18px;">
+              Giáo trình này chưa có thẻ Flashcard. Hãy nạp file PDF/DOCX ở mục <b>📄 NẠP FILE</b> để AI tự sinh bộ thẻ Flashcard nhé!
+            </div>
+          `}
+        `);
+
+        document.querySelectorAll('.tab-btn[data-crealm]').forEach(b => {
+          b.onclick = () => { sfx.confirm(); openLectureCodexScreen(b.dataset.crealm, 0, 'flashcard'); };
+        });
+        document.querySelectorAll('.tab-btn[data-cmode]').forEach(b => {
+          b.onclick = () => { sfx.confirm(); openLectureCodexScreen(activeRealm.id, codexNodeIdx, b.dataset.cmode); };
+        });
+        const flipBtn = document.getElementById('fc-flip-btn');
+        if (flipBtn) flipBtn.onclick = () => { sfx.confirm(); fcFlipped = true; openLectureCodexScreen(activeRealm.id, codexNodeIdx, 'flashcard'); };
+        const prevBtn = document.getElementById('fc-prev-btn');
+        if (prevBtn) prevBtn.onclick = () => { sfx.confirm(); fcIndex = (fcIndex - 1 + realmFcs.length) % realmFcs.length; fcFlipped = false; openLectureCodexScreen(activeRealm.id, codexNodeIdx, 'flashcard'); };
+        const nextBtn = document.getElementById('fc-next-btn');
+        if (nextBtn) nextBtn.onclick = () => { sfx.confirm(); fcIndex = (fcIndex + 1) % realmFcs.length; fcFlipped = false; openLectureCodexScreen(activeRealm.id, codexNodeIdx, 'flashcard'); };
+        const bossBtn = document.getElementById('codex-fight-boss');
+        if (bossBtn) bossBtn.onclick = () => { sfx.confirm(); openQuizArenaMenu(activeRealm.id); };
+
+        document.querySelectorAll('.fc-rate-btn').forEach(btn => {
+          btn.onclick = async () => {
+            btn.disabled = true;
+            const { data } = await apiPost('/api/flashcard/review', { flashcard_id: fc.id, rating: btn.dataset.rating });
+            if (data.ok) {
+              sfx.win();
+              showToast(data.message || '✨ Đã ghi nhận lượt ôn Flashcard!');
+              await refreshGameState();
+              fcIndex = (fcIndex + 1) % Math.max(1, realmFcs.length);
+              fcFlipped = false;
+              openLectureCodexScreen(activeRealm.id, codexNodeIdx, 'flashcard');
+            } else {
+              sfx.hit();
+              showToast(data.message || 'Không thể lưu lượt ôn thẻ!');
+              btn.disabled = false;
+            }
+          };
+        });
+        return;
+      }
+
+      const concepts = (node && Array.isArray(node.concepts)) ? node.concepts : [];
+      const formulas = (node && Array.isArray(node.formulas)) ? node.formulas : [];
+      const keyPoints = (node && Array.isArray(node.key_points)) ? node.key_points : [];
+      const pitfalls = (node && Array.isArray(node.pitfalls)) ? node.pitfalls : [];
+
+      openScreen(`📖 SỔ TAY TÓM TẮT BÀI GIẢNG — ${escHtml(activeRealm.name).toUpperCase()}`, `
+        ${realmTabsHtml}
+
+        <div class="rpg-card" style="margin-bottom:10px;background:#fff4d9;">
+          <div style="font-size:12px;font-weight:700;color:#8c3d19;margin-bottom:3px;">📜 TỔNG QUAN GIÁO TRÌNH (${activeRealm.pages || 0} trang):</div>
+          <div style="font-size:13px;line-height:1.45;">${escHtml(activeRealm.summary || 'Chưa có tóm tắt tổng quan cho giáo trình này.')}</div>
+        </div>
+
+        ${nodes.length ? `
+          <div style="font-size:12px;font-weight:700;color:#6c4b34;margin-bottom:5px;">📑 CHỌN CHƯƠNG / ẢI ĐỂ XEM CHI TIẾT:</div>
+          <div class="tab-row">
+            ${nodes.map((n, idx) => `
+              <button class="tab-btn ${idx === codexNodeIdx ? 'active' : ''}" data-cnode="${idx}" type="button">
+                Ch.${n.num || (idx + 1)}: ${escHtml(n.name)}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="rpg-card" style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <div>
+                <div style="font-size:16px;font-weight:700;color:#3a1f10;">📖 Chương ${node.num}: ${escHtml(node.name)}</div>
+                <div style="font-size:11px;color:#5c3a21;">${escHtml(node.area || '')} · Trang ${node.page_start || 1}–${node.page_end || 1}</div>
+              </div>
+              <button class="rpg-btn primary" type="button" id="codex-ai-summarize">✨ AI Tóm Tắt Chi Tiết Chương</button>
+            </div>
+
+            <div style="font-size:13px;line-height:1.5;margin-bottom:10px;padding:8px 10px;background:#fdf7e7;border-left:3px solid #dc5338;">
+              ${escHtml(node.chapter_summary || node.overview || node.quote || 'Bấm "✨ AI Tóm Tắt Chi Tiết Chương" để Giáo sư AI tổng hợp khái niệm, công thức & bẫy thi cho chương này!')}
+            </div>
+
+            ${concepts.length ? `
+              <div style="margin-bottom:10px;">
+                <div style="font-size:12px;font-weight:700;color:#2563eb;margin-bottom:5px;">💡 KHÁI NIỆM CỐT LÕI (${concepts.length}):</div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  ${concepts.map(c => {
+                    if (typeof c === 'string') {
+                      return `<div style="padding:7px 9px;background:#f0f6ff;border:1px solid #bfdbfe;font-size:13px;line-height:1.45;overflow-wrap:anywhere;">${escHtml(c)}</div>`;
+                    }
+                    const term = c.term || c.name || '';
+                    const def = c.definition || c.desc || c.meaning || '';
+                    const cite = c.citation ? `<span style="font-size:10px;background:#dbeafe;color:#1e40af;padding:1px 5px;border:1px solid #93c5fd;">${escHtml(c.citation)}</span>` : '';
+                    return `
+                      <div style="padding:7px 10px;background:#f0f6ff;border:1px solid #bfdbfe;font-size:13px;line-height:1.45;overflow-wrap:anywhere;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
+                          <b style="color:#1e3a8a;">${escHtml(term)}</b>${cite}
+                        </div>
+                        <div>${escHtml(def)}</div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            ${formulas.length ? `
+              <div style="margin-bottom:10px;">
+                <div style="font-size:12px;font-weight:700;color:#7c3aed;margin-bottom:5px;">📐 CÔNG THỨC QUAN TRỌNG (${formulas.length}):</div>
+                <div style="display:flex;flex-direction:column;gap:7px;">
+                  ${formulas.map(f => {
+                    if (typeof f === 'string') {
+                      return `<div style="padding:8px 10px;background:#f5f0ff;border:2px solid #c4b5fd;font-size:14px;overflow-x:auto;">${escHtml(f)}</div>`;
+                    }
+                    const fname = f.name || f.title || 'Công thức';
+                    const fexpr = f.expression || f.latex || f.formula || '';
+                    const fvars = f.variables || '';
+                    const fnote = f.note || f.explanation || f.meaning || '';
+                    const fcite = f.citation ? `<span style="font-size:10px;background:#ede9fe;color:#5b21b6;padding:1px 5px;border:1px solid #c4b5fd;">${escHtml(f.citation)}</span>` : '';
+                    return `
+                      <div style="padding:8px 10px;background:#f8f5ff;border:2px solid #c4b5fd;border-radius:3px;overflow-wrap:anywhere;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                          <b style="font-size:13px;color:#4c1d95;">${escHtml(fname)}</b>${fcite}
+                        </div>
+                        ${fexpr ? `<div style="padding:7px 10px;background:#ffffff;border:1px dashed #a78bfa;font-size:15px;overflow-x:auto;margin-bottom:${(fvars || fnote) ? '6px' : '0'};">${escHtml(fexpr)}</div>` : ''}
+                        ${fvars ? `<div style="font-size:12px;color:#3b2718;line-height:1.4;margin-bottom:2px;"><b>Ký hiệu:</b> ${escHtml(fvars)}</div>` : ''}
+                        ${fnote ? `<div style="font-size:12px;color:#5c3a21;line-height:1.4;">${escHtml(fnote)}</div>` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            ${keyPoints.length ? `
+              <div style="margin-bottom:10px;">
+                <div style="font-size:12px;font-weight:700;color:#2b9348;margin-bottom:4px;">✅ ĐIỂM CẦN NHỚ:</div>
+                <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.5;overflow-wrap:anywhere;">
+                  ${keyPoints.map(k => `<li style="margin-bottom:3px;">${escHtml(k)}</li>`).join('')}
+                </ul>
+              </div>
+            ` : ''}
+
+            ${pitfalls.length ? `
+              <div>
+                <div style="font-size:12px;font-weight:700;color:#dc2626;margin-bottom:4px;">⚠️ BẪY THƯỜNG GẶP KHI THI:</div>
+                <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.5;overflow-wrap:anywhere;">
+                  ${pitfalls.map(p => `<li style="margin-bottom:3px;">${escHtml(p)}</li>`).join('')}
+                </ul>
+              </div>
+            ` : ''}
+          </div>
+        ` : '<div class="rpg-card">Giáo trình này chưa có danh sách chương.</div>'}
+
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <button class="rpg-btn" type="button" id="codex-upload-more">📄 Nạp thêm Giáo trình PDF</button>
+          <button class="rpg-btn green" type="button" id="codex-fight-boss">⚔️ Đã hiểu! Vào Đấu Boss môn này</button>
+        </div>
+      `);
+
+      document.querySelectorAll('.tab-btn[data-crealm]').forEach(b => {
+        b.onclick = () => { sfx.confirm(); openLectureCodexScreen(b.dataset.crealm, 0, 'summary'); };
+      });
+      document.querySelectorAll('.tab-btn[data-cmode]').forEach(b => {
+        b.onclick = () => { sfx.confirm(); openLectureCodexScreen(activeRealm.id, codexNodeIdx, b.dataset.cmode); };
+      });
+      document.querySelectorAll('.tab-btn[data-cnode]').forEach(b => {
+        b.onclick = () => { sfx.confirm(); openLectureCodexScreen(activeRealm.id, Number(b.dataset.cnode), 'summary'); };
+      });
+      document.getElementById('codex-upload-more').onclick = () => { sfx.confirm(); openAiLabScreen('upload'); };
+      document.getElementById('codex-fight-boss').onclick = () => { sfx.confirm(); openQuizArenaMenu(activeRealm.id); };
+
+      const sumBtn = document.getElementById('codex-ai-summarize');
+      if (sumBtn && node) {
+        sumBtn.onclick = async () => {
+          sumBtn.disabled = true;
+          sumBtn.textContent = '⏳ AI đang tóm tắt chương...';
+          sfx.confirm();
+          const { data } = await apiPost(`/api/realms/${encodeURIComponent(activeRealm.id)}/nodes/${encodeURIComponent(node.id)}/summary`, {});
+          if (data.ok) {
+            sfx.win();
+            showToast('✨ Đã cập nhật tóm tắt chi tiết chương từ AI!');
+            await refreshGameState();
+            openLectureCodexScreen(activeRealm.id, codexNodeIdx);
+          } else {
+            sfx.hit();
+            showToast(data.message || 'Không thể tóm tắt lúc này!');
+            sumBtn.disabled = false;
+            sumBtn.textContent = '✨ AI Tóm Tắt Chi Tiết Chương';
+          }
+        };
+      }
+    }
+
+    // =========================================================
+    // 7. IN-GAME SCREEN 5 & 6: BAG + BOSS POKÉDEX & TRAINER CARD
+    // =========================================================
+    let bagTab = 'bosses';
+    let previewPrismatic = false;
+    function openBagScreen(tab) {
+      if (tab) bagTab = tab;
+      const inv = (gameData.user && gameData.user.inventory) || {};
+      const bosses = gameData.boss_list || [];
+      const caughtSet = new Set(gameData.caught_bosses || []);
+      const shinySet = new Set(gameData.shiny_bosses || []);
+      const activeComp = gameData.active_companion || '';
+
+      const tabsHtml = `
+        <div class="tab-row">
+          <button class="tab-btn ${bagTab === 'bosses' ? 'active' : ''}" data-bagtab="bosses" type="button">🐾 Boss Đã Bắt (${caughtSet.size}/${bosses.length} · ✨ ${shinySet.size})</button>
+          <button class="tab-btn ${bagTab === 'items' ? 'active' : ''}" data-bagtab="items" type="button">🎒 Bóng & Vật Phẩm</button>
+        </div>
+      `;
+
+      if (bagTab === 'bosses') {
+        openScreen(`🐾 BỘ SƯU TẬP BOSS & SHINY PRISMATIC (${caughtSet.size}/${bosses.length})`, `
+          ${tabsHtml}
+          <div style="font-size:12px;color:#5c3a21;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+            <span>Đạt <b>Combo 3 câu đúng</b> trong trận để triệu hồi & bắt dạng <b>✨ SHINY PRISMATIC</b>!</span>
+            <span style="display:flex;gap:6px;">
+              <button class="rpg-btn ${previewPrismatic ? 'primary' : 'blue'}" type="button" id="toggle-prism-preview" style="padding:3px 8px;font-size:11px;">
+                ${previewPrismatic ? '✨ Đang xem Prismatic' : '✨ Xem thử 15 Boss Prismatic'}
+              </button>
+              ${activeComp ? `<button class="rpg-btn" type="button" id="recall-companion" style="padding:3px 8px;font-size:11px;">🔴 Thu về bóng</button>` : ''}
+            </span>
+          </div>
+          <div class="grid-2">
+            ${bosses.map(b => {
+              const bid = b.boss_id || b.id;
+              const isCaught = caughtSet.has(bid);
+              const isShiny = shinySet.has(bid);
+              const showPrism = previewPrismatic || isShiny;
+              const isFollowing = activeComp === bid;
+              return `
+                <div class="rpg-card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;${isFollowing ? 'border-color:#dc5338;background:#fff4d9;' : (showPrism ? 'border-color:#a855f7;background:#faf5ff;' : (isCaught ? 'border-color:#419952;' : 'opacity:0.65;'))}">
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                    <img src="${Sprites.createBattleSpriteDataURL(b.svg_type || bid, '', showPrism)}" width="54" height="54" class="pixel-sprite-img ${showPrism ? 'prismatic-sprite' : ''}" style="${(isCaught || previewPrismatic) ? '' : 'filter:brightness(0.15) contrast(1.4);'}" alt="${escHtml(b.name)}" />
+                    <div style="min-width:0;">
+                      <div style="font-weight:700;font-size:13px;">${(isCaught || previewPrismatic) ? escHtml(b.name) : '??? (Chưa bắt)'}</div>
+                      <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:2px;">
+                        ${isShiny ? '<span class="prismatic-badge">✨ SHINY</span>' : (previewPrismatic ? '<span class="prismatic-badge">✨ PREVIEW</span>' : '')}
+                        <span style="font-size:10px;color:#5c3a21;">${escHtml(b.rarity_label || '')}</span>
+                      </div>
+                    </div>
+                  </div>
+                  ${isCaught
+                    ? (isFollowing
+                        ? '<span style="font-size:11px;font-weight:700;color:#dc5338;white-space:nowrap;">🐾 Đang đi theo</span>'
+                        : `<button class="rpg-btn green set-comp-btn" data-bid="${escHtml(bid)}" type="button" style="white-space:nowrap;font-size:11px;">🐾 Cho đi theo</button>`
+                      )
+                    : '<span style="font-size:11px;color:#8a5b35;white-space:nowrap;">🔒 Chưa bắt</span>'
+                  }
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `);
+
+        document.querySelectorAll('.tab-btn[data-bagtab]').forEach(b => {
+          b.onclick = () => { sfx.confirm(); openBagScreen(b.dataset.bagtab); };
+        });
+        document.getElementById('toggle-prism-preview').onclick = () => {
+          previewPrismatic = !previewPrismatic;
+          previewPrismatic ? sfx.shiny() : sfx.confirm();
+          openBagScreen('bosses');
+        };
+        const recallBtn = document.getElementById('recall-companion');
+        if (recallBtn) recallBtn.onclick = async () => {
+          await apiPost('/api/boss/companion', { boss_id: '' });
+          await refreshGameState();
+          sfx.confirm();
+          showToast('🔴 Đã thu Boss về bóng!');
+          openBagScreen('bosses');
+        };
+        document.querySelectorAll('.set-comp-btn').forEach(btn => {
+          btn.onclick = async () => {
+            const { data } = await apiPost('/api/boss/companion', { boss_id: btn.dataset.bid });
+            if (data.ok) {
+              sfx.win();
+              showToast(data.message || '🐾 Boss đang đi theo bạn!');
+              await refreshGameState();
+              openBagScreen('bosses');
+            }
+          };
+        });
+        return;
+      }
+
+      const itemLabels = {
+        ball_basic: { icon: '🔴', name: 'Bóng Học Thuật', desc: 'Bóng bắt Boss cơ bản (rẻ, tỷ lệ thấp)' },
+        ball_great: { icon: '🔵', name: 'Siêu Bóng Tri Thức', desc: 'Bóng bắt Boss trung cấp (tỷ lệ cao)' },
+        ball_master: { icon: '🟣', name: 'Master Ball Thủ Khoa', desc: '100% chắc chắn bắt được mọi Boss!' },
+        heal: { icon: '❤️', name: 'Bình máu', desc: 'Hồi +1 Tim trong trận Boss' },
+        fifty: { icon: '🎯', name: 'Gợi ý 50/50', desc: 'Loại 2 đáp án sai trong trận Boss' },
+        skip: { icon: '⏭️', name: 'Bỏ qua câu', desc: 'Đổi sang câu hỏi khác không mất tim' },
+        freeze: { icon: '❄️', name: 'Đóng băng Streak', desc: 'Bảo vệ chuỗi học 1 ngày' }
+      };
+
+      function getCount(key) {
+        const it = (gameData.shop_items || []).find(i => i.id === key);
+        return it ? Number(it.owned_count || 0) : Number(inv[key] || 0);
+      }
+
+      openScreen('🎒 TÚI ĐỒ (POKÉMON BAG)', `
+        ${tabsHtml}
+        <div class="grid-2" style="margin-bottom:12px;">
+          ${Object.entries(itemLabels).map(([key, meta]) => `
+            <div class="rpg-card">
+              <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;">
+                <span>${meta.icon} ${meta.name}</span>
+                <span style="color:#b44225;">x${getCount(key)}</span>
+              </div>
+              <div style="font-size:12px;color:#5c3a21;margin-top:3px;">${meta.desc}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <button class="rpg-btn blue" type="button" id="bag-use-freeze">❄️ Kích hoạt Khiên Streak (${getCount('freeze')})</button>
+          <button class="rpg-btn primary" type="button" id="bag-open-shop">🛍️ Ghé Cửa Hàng mua Bóng & Đồ</button>
+        </div>
+      `);
+
+      document.querySelectorAll('.tab-btn[data-bagtab]').forEach(b => {
+        b.onclick = () => { sfx.confirm(); openBagScreen(b.dataset.bagtab); };
+      });
+      document.getElementById('bag-open-shop').onclick = () => openShopScreen('balls');
+      document.getElementById('bag-use-freeze').onclick = async () => {
+        const { data } = await apiPost('/api/freeze/use', {});
+        if (data.ok) { sfx.win(); showToast(data.message || '❄️ Đã kích hoạt Khiên Streak!'); await refreshGameState(); openBagScreen('items'); }
+        else { sfx.hit(); showToast(data.message || 'Không có Khiên Streak!'); }
+      };
+    }
+
+    function openStatsAndQuestsScreen() {
+      const u = gameData.user || {};
+      const quests = gameData.quests || [];
+      const realms = gameData.realms || [];
+
+      openScreen('📊 THẺ HIỆP SĨ & NHIỆM VỤ HẰNG NGÀY', `
+        <div class="rpg-card" style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div>
+              <div style="font-size:18px;font-weight:700;">🪪 ${escHtml((u.name || 'Học viên').toUpperCase())} · ${escHtml(u.rpg_class || 'Chiến binh')}</div>
+              <div style="font-size:13px;color:#5c3a21;margin-top:4px;">
+                Level <b>${u.level || 1}</b> · EXP <b>${u.current_level_xp || 0}/${u.xp_next || 100}</b> · Vàng <b>${Number(u.gold || 0).toLocaleString('vi-VN')}</b> · Streak <b>${u.streak || 0}🔥</b>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">
+            ${realms.map(r => `<span style="font-size:12px;background:#efe0bd;border:1px solid #8a5b35;padding:2px 7px;">🗺️ ${escHtml(r.name)}: <b>${r.progress || 0}%</b></span>`).join('')}
+          </div>
+        </div>
+
+        <div style="font-weight:700;font-size:14px;margin-bottom:8px;">📜 NHIỆM VỤ HẰNG NGÀY:</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${quests.map(q => `
+            <div class="rpg-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <div style="font-weight:700;font-size:14px;">${escHtml(q.title)}</div>
+                <div style="font-size:12px;color:#5c3a21;">Tiến độ: ${q.progress || 0}/${q.target || 1} · Thưởng: +${q.reward} ${q.reward_type === 'xp' ? 'EXP' : 'Vàng'}</div>
+              </div>
+              ${q.claimed
+                ? '<span style="font-size:12px;font-weight:700;color:#419952;">✓ Đã nhận</span>'
+                : (q.done
+                    ? `<button class="rpg-btn primary claim-quest-btn" data-id="${escHtml(q.id)}" type="button">🎁 Nhận thưởng</button>`
+                    : '<span style="font-size:12px;color:#8a5b35;">Đang làm...</span>'
+                  )
+              }
+            </div>
+          `).join('')}
+        </div>
+      `);
+
+      document.querySelectorAll('.claim-quest-btn').forEach(btn => {
+        btn.onclick = async () => {
+          const { data } = await apiPost('/api/quests/claim', { id: btn.dataset.id });
+          if (data.ok) {
+            sfx.win();
+            showToast(data.message || '🎁 Đã nhận thưởng nhiệm vụ!');
+            await refreshGameState();
+            openStatsAndQuestsScreen();
+          } else {
+            showToast(data.message || 'Chưa thể nhận thưởng!');
+          }
+        };
+      });
+    }
+
+    // =========================================================
+    // 7B. ACCOUNT LOGIN / REGISTER & HELP GUIDE (100% IN-GAME PIXEL)
+    // =========================================================
+    let authTab = 'login';
+    function openAccountScreen(tab) {
+      if (tab) authTab = tab;
+      const u = gameData.user || {};
+      const isGuest = Boolean(gameData.is_guest);
+
+      if (!isGuest) {
+        openScreen('👤 TÀI KHOẢN CỦA BẠN', `
+          <div class="rpg-card" style="margin-bottom:12px;">
+            <div style="font-size:17px;font-weight:700;color:#2b7a3d;">✅ Đang đăng nhập: ${escHtml(u.name || 'Học viên')}</div>
+            <div style="font-size:13px;color:#5c3a21;margin-top:5px;">
+              Hệ phái: <b>${escHtml(u.rpg_class || 'Chiến binh')}</b> · Level <b>${u.level || 1}</b> · Vàng <b>${Number(u.gold || 0).toLocaleString('vi-VN')} 🪙</b>
+            </div>
+            <div style="font-size:12px;color:#5c3a21;margin-top:6px;">
+              Toàn bộ Boss đã bắt, Trang bị, Giáo trình PDF, Flashcard và Lịch học của bạn đang được lưu vĩnh viễn trên máy chủ.
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button class="rpg-btn primary" type="button" id="auth-logout-btn">🚪 Đăng xuất</button>
+          </div>
+        `);
+        document.getElementById('auth-logout-btn').onclick = async () => {
+          await unsubscribeNativeWebPush();
+          const { data } = await apiPost('/api/logout', {});
+          sfx.confirm();
+          showToast(data.message || '👋 Đã đăng xuất!');
+          await refreshGameState();
+          openAccountScreen('login');
+        };
+        return;
+      }
+
+      openScreen('👤 ĐĂNG NHẬP / TẠO TÀI KHOẢN LƯU TIẾN ĐỘ', `
+        <div class="rpg-card" style="margin-bottom:10px;background:#fff4d9;font-size:12px;color:#5c3a21;">
+          ⚠️ Bạn đang chơi ở chế độ <b>Khách tạm thời</b>. Đăng nhập hoặc tạo tài khoản (chỉ mất 10 giây) để lưu vĩnh viễn Boss, Mega Shiny, Trang bị và file PDF của bạn!
+        </div>
+        <div class="tab-row">
+          <button class="tab-btn ${authTab === 'login' ? 'active' : ''}" data-authtab="login" type="button">🔑 Đăng nhập</button>
+          <button class="tab-btn ${authTab === 'register' ? 'active' : ''}" data-authtab="register" type="button">✨ Tạo tài khoản mới</button>
+        </div>
+
+        ${authTab === 'login' ? `
+          <form id="pixel-login-form" class="rpg-card" style="display:flex;flex-direction:column;gap:9px;">
+            <input id="login-email" class="rpg-input" type="email" placeholder="Email tài khoản (vd: minh@studyboss.vn)" required />
+            <input id="login-pass" class="rpg-input" type="password" placeholder="Mật khẩu" required />
+            <div id="auth-err" style="font-size:12px;color:#dc2626;font-weight:700;"></div>
+            <button class="rpg-btn primary" type="submit">🔑 Đăng nhập vào Thị Trấn</button>
+          </form>
+        ` : `
+          <form id="pixel-reg-form" class="rpg-card" style="display:flex;flex-direction:column;gap:9px;">
+            <input id="reg-name" class="rpg-input" type="text" placeholder="Tên nhân vật của bạn (vd: Minh)" required />
+            <input id="reg-email" class="rpg-input" type="email" placeholder="Email đăng nhập" required />
+            <input id="reg-pass" class="rpg-input" type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)" minlength="6" required />
+            <select id="reg-class" class="rpg-input">
+              <option value="Chiến binh">⚔️ Hệ phái: Chiến binh Giải tích</option>
+              <option value="Pháp sư">🧙 Hệ phái: Pháp sư Đạo hàm</option>
+              <option value="Học giả">📚 Hệ phái: Học giả Xác suất</option>
+            </select>
+            <div id="auth-err" style="font-size:12px;color:#dc2626;font-weight:700;"></div>
+            <button class="rpg-btn green" type="submit">✨ Tạo tài khoản & Lưu tiến độ</button>
+          </form>
+        `}
+      `);
+
+      document.querySelectorAll('.tab-btn[data-authtab]').forEach(b => {
+        b.onclick = () => { sfx.confirm(); openAccountScreen(b.dataset.authtab); };
+      });
+
+      const loginForm = document.getElementById('pixel-login-form');
+      if (loginForm) loginForm.onsubmit = async e => {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-pass').value;
+        const { data } = await apiPost('/api/login', { email, password });
+        if (data.ok) {
+          sfx.win();
+          showToast(data.message || '🎉 Đăng nhập thành công!');
+          await refreshGameState();
+          closeScreen();
+        } else {
+          sfx.hit();
+          document.getElementById('auth-err').textContent = data.message || 'Email hoặc mật khẩu không đúng!';
+        }
+      };
+
+      const regForm = document.getElementById('pixel-reg-form');
+      if (regForm) regForm.onsubmit = async e => {
+        e.preventDefault();
+        const full_name = document.getElementById('reg-name').value.trim();
+        const email = document.getElementById('reg-email').value.trim();
+        const password = document.getElementById('reg-pass').value;
+        const rpg_class = document.getElementById('reg-class').value;
+        const { data } = await apiPost('/api/account/create', { full_name, email, password, rpg_class });
+        if (data.ok) {
+          sfx.win();
+          showToast(data.message || '🎉 Tạo tài khoản thành công!');
+          await refreshGameState();
+          closeScreen();
+        } else {
+          sfx.hit();
+          document.getElementById('auth-err').textContent = data.message || 'Không thể tạo tài khoản!';
+        }
+      };
+    }
+
+    function openHelpGuideScreen() {
+      openScreen('❓ HƯỚNG DẪN CHƠI & HỌC TẬP STUDYBOSS', `
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="rpg-card">
+            <div style="font-weight:700;color:#b44225;margin-bottom:4px;">🎮 1. Di chuyển & Phím tắt nhanh</div>
+            <div style="font-size:12px;line-height:1.45;">
+              • Đi lại: <b>WASD / Phím mũi tên</b> hoặc <b>Click chuột trên bản đồ</b>.<br/>
+              • Nói chuyện NPC: bấm <b>E / Space</b> hoặc <b>Click thẳng vào NPC</b>.<br/>
+              • Mở nhanh không cần đi bộ: <b>1</b> (Quiz/Boss), <b>2</b> (Lịch học), <b>3</b> (Shop), <b>4</b> (Bài giảng), <b>B</b> (Túi đồ & Pokédex).
+            </div>
+          </div>
+          <div class="rpg-card">
+            <div style="font-weight:700;color:#2563eb;margin-bottom:4px;">🎓 2. Độ hiếm Boss = Cấp độ Bloom</div>
+            <div style="font-size:12px;line-height:1.45;">
+              • <b style="color:#2b9348;">Thường</b>: Câu hỏi Nhớ/Hiểu (Lv 1–2)<br/>
+              • <b style="color:#2563eb;">Hiếm</b>: Câu hỏi Vận dụng (Lv 3)<br/>
+              • <b style="color:#7c3aed;">Sử Thi</b>: Câu hỏi Phân tích/Bẫy (Lv 4)<br/>
+              • <b style="color:#d97706;">Huyền Thoại</b>: Câu hỏi Tổng hợp (Lv 5)
+            </div>
+          </div>
+          <div class="rpg-card">
+            <div style="font-weight:700;color:#7c3aed;margin-bottom:4px;">✨ 3. Tiến hóa Mega Shiny & Bắt Boss</div>
+            <div style="font-size:12px;line-height:1.45;">
+              • Trả lời đúng <b>3 câu liên tiếp (Combo 3)</b> để triệu hồi dạng <b>✨ Tiến Hóa Mega Shiny</b> (thưởng x2 Vàng!).<br/>
+              • Đánh giảm HP Boss rồi ném <b>🔴 Bóng Thường / 🔵 Siêu Bóng / 🟣 Master Ball (100%)</b> để thu phục và cho chạy theo bạn ngoài Thị Trấn!
+            </div>
+          </div>
+          <div class="rpg-card">
+            <div style="font-weight:700;color:#2b9348;margin-bottom:4px;">📄 4. Nạp tài liệu & Ôn Flashcard</div>
+            <div style="font-size:12px;line-height:1.45;">
+              • Bấm <b>📄 NẠP FILE</b> để tải bài giảng PDF/DOCX/TXT — AI tự chia chương, sinh Quiz, Flashcard và 4 Boss riêng.<br/>
+              • Bấm <b>📖 BÀI GIẢNG</b> để xem tóm tắt công thức KaTeX và lật thẻ <b>🃏 Flashcard SRS</b>.
+            </div>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <button class="rpg-btn primary" type="button" id="help-ok-btn">🚀 Đã hiểu, bắt đầu ngay!</button>
+        </div>
+      `);
+      document.getElementById('help-ok-btn').onclick = () => { sfx.confirm(); closeScreen(); };
+    }
+
+    // =========================================================
+    // 7C. PWA + ACCOUNT-SCOPED NOTIFICATION CENTER & SCHEDULE WATCHER
+    // =========================================================
+    let swRegistration = null;
+    let lastNotifiedAccId = '';
+    const sentNotifyTags = new Set();
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').then(reg => {
+        swRegistration = reg;
+      }).catch(() => {});
+    }
+
+    async function sendStudyNotification(titlePrefix, bodyText, tagSuffix = 'manual') {
+      const accId = gameData.account_id || 'guest';
+      const accName = (gameData.user && gameData.user.name) || 'Học viên';
+      const title = `${titlePrefix} · ${accName}`;
+      const tag = `studyboss-${accId}-${tagSuffix}`;
+      const opts = {
+        body: bodyText,
+        icon: '/static/img/monsters/voltchu.png',
+        badge: '/static/img/monsters/voltchu.png',
+        tag,
+        renotify: true,
+        data: { url: '/' }
+      };
+
+      if (!('Notification' in window)) {
+        showToast('⚠️ Trình duyệt này không hỗ trợ Notification API.');
+        return false;
+      }
+      if (Notification.permission !== 'granted') {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          showToast('⚠️ Bạn chưa cấp quyền Thông báo cho trình duyệt!');
+          return false;
+        }
+      }
+      try {
+        if (swRegistration && swRegistration.showNotification) {
+          await swRegistration.showNotification(title, opts);
+        } else {
+          new Notification(title, opts);
+        }
+        return true;
+      } catch (e) {
+        try { new Notification(title, opts); return true; } catch (_) { return false; }
+      }
+    }
+
+    function checkScheduleReminders() {
+      const accId = gameData.account_id || 'guest';
+      // Clear previous account's reminder cache immediately if user switched/logged out
+      if (lastNotifiedAccId && lastNotifiedAccId !== accId) {
+        sentNotifyTags.clear();
+      }
+      lastNotifiedAccId = accId;
+
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const sched = gameData.schedule || [];
+      const todayObj = sched.find(d => d.is_today);
+      if (!todayObj || !Array.isArray(todayObj.events)) return;
+
+      const now = new Date();
+      const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      for (const ev of todayObj.events) {
+        if (ev.done) continue;
+        const evKey = `${accId}:${ev.id}:${hhmm}`;
+        if (ev.time === hhmm && !sentNotifyTags.has(evKey)) {
+          sentNotifyTags.add(evKey);
+          sendStudyNotification(
+            '⏰ StudyBoss Nhắc Học',
+            `${ev.time} · ${ev.title} (${ev.sub || 'Ôn tập'}). Giữ vững chuỗi Streak ${gameData.user.streak || 0}🔥 nhé!`,
+            `sched-${ev.id}`
+          );
+        }
+      }
+    }
+    setInterval(checkScheduleReminders, 30000);
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      const out = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) out[i] = rawData.charCodeAt(i);
+      return out;
+    }
+
+    async function subscribeNativeWebPush() {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        return { ok: false, message: 'Trình duyệt chưa hỗ trợ PushManager (trên iPhone hãy Thêm vào Màn hình chính trước!).' };
+      }
+      if (Notification.permission !== 'granted') {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') return { ok: false, message: 'Bạn chưa cấp quyền Thông báo cho trình duyệt!' };
+      }
+      const reg = swRegistration || await navigator.serviceWorker.ready;
+      const keyRes = await fetch('/api/push/vapid-public-key');
+      const keyJson = await keyRes.json();
+      if (!keyJson || !keyJson.ok || !keyJson.public_key) {
+        return { ok: false, message: 'Không lấy được khóa VAPID từ máy chủ!' };
+      }
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(keyJson.public_key)
+        });
+      }
+      const { data } = await apiPost('/api/push/subscribe', {
+        subscription: sub.toJSON(),
+        device_label: navigator.userAgent.slice(0, 50)
+      });
+      return data;
+    }
+
+    async function unsubscribeNativeWebPush() {
+      try {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+        const reg = swRegistration || await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          await apiPost('/api/push/unsubscribe', { endpoint: sub.endpoint });
+          await sub.unsubscribe();
+        }
+      } catch (_) {}
+    }
+
+    async function openNotifyScreen() {
+      const accName = (gameData.user && gameData.user.name) || 'Học viên';
+      const accId = gameData.account_id || 'guest';
+      const supported = 'Notification' in window;
+      const perm = supported ? Notification.permission : 'unsupported';
+      const permLabel = perm === 'granted' ? '✅ Đã cấp quyền' : (perm === 'denied' ? '🚫 Đang bị chặn trong cài đặt' : (perm === 'unsupported' ? '⚠️ Trình duyệt không hỗ trợ' : '⏳ Chưa cấp quyền'));
+
+      let subCount = 0;
+      try {
+        const r = await fetch('/api/push/vapid-public-key');
+        const j = await r.json();
+        if (j && j.ok) subCount = Number(j.subscribed_count || 0);
+      } catch (_) {}
+
+      openScreen('🔔 NATIVE WEB PUSH & THÔNG BÁO ĐIỆN THOẠI', `
+        <div class="rpg-card" style="margin-bottom:10px;background:#fff4d9;">
+          <div style="font-size:14px;font-weight:700;color:#3a1f10;">👤 Tài khoản hiện tại: <span style="color:#b44225;">${escHtml(accName)}</span></div>
+          <div style="font-size:12px;color:#5c3a21;margin-top:4px;line-height:1.5;">
+            • Quyền trên máy này: <b>${permLabel}</b><br/>
+            • Số thiết bị đã bật <b>Native Web Push (VAPID)</b> cho tài khoản <b>${escHtml(accName)}</b>: <b style="color:#2b7a3d;">${subCount} thiết bị</b><br/>
+            • <b>Không cần app thứ 3!</b> Mở web StudyBoss trên điện thoại → đăng nhập cùng tài khoản → bấm nút dưới đây. Từ đó bấm gửi từ <b>máy tính</b> là <b>điện thoại rung & hiện thông báo ngay</b>!
+          </div>
+          <div style="margin-top:9px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="rpg-btn primary" type="button" id="btn-req-notify">🔔 Bật Native Web Push trên thiết bị này</button>
+            <button class="rpg-btn" type="button" id="btn-unsub-notify">🔕 Tắt Push máy này</button>
+          </div>
+        </div>
+
+        <div class="rpg-card" style="margin-bottom:10px;">
+          <div style="font-size:13px;font-weight:700;color:#2563eb;margin-bottom:7px;">🚀 BẮN THÔNG BÁO TỪ MÁY TÍNH → ĐIỆN THOẠI (Web Push thật):</div>
+          <div style="display:flex;flex-wrap:wrap;gap:7px;">
+            <button class="rpg-btn green" type="button" id="test-notify-cal">⏰ Bắn Nhắc Lịch Học</button>
+            <button class="rpg-btn primary" type="button" id="test-notify-streak">🔥 Bắn Nhắc Giữ Streak</button>
+            <button class="rpg-btn blue" type="button" id="test-notify-boss">🐉 Bắn Boss Xuất Hiện</button>
+          </div>
+        </div>
+
+        <div class="rpg-card" style="font-size:12px;line-height:1.5;color:#5c3a21;">
+          <b>📱 Lưu ý nhanh trên điện thoại:</b><br/>
+          • <b>Android (Chrome):</b> Mở link HTTPS (<code>serveo.net</code>) → đăng nhập cùng tài khoản → bấm <b>🔔 Bật Native Web Push</b> là nhận được ngay (kể cả khi tắt tab / khóa màn hình!).<br/>
+          • <b>iPhone (iOS 16.4+):</b> Bấm <b>Chia sẻ (⬆️) → Thêm vào MH chính</b> → mở icon StudyBoss ngoài màn hình → bấm <b>🔔 Bật Native Web Push</b>.
+        </div>
+      `);
+
+      document.getElementById('btn-req-notify').onclick = async function () {
+        this.disabled = true;
+        this.textContent = '⏳ Đang đăng ký VAPID Web Push...';
+        sfx.confirm();
+        const res = await subscribeNativeWebPush();
+        if (res && res.ok) {
+          sfx.win();
+          showToast(res.message || '🔔 Đã bật Native Web Push thành công!');
+          openNotifyScreen();
+        } else {
+          sfx.hit();
+          showToast((res && res.message) || 'Không thể đăng ký Push!');
+          this.disabled = false;
+          this.textContent = '🔔 Bật Native Web Push trên thiết bị này';
+        }
+      };
+
+      document.getElementById('btn-unsub-notify').onclick = async () => {
+        sfx.confirm();
+        await unsubscribeNativeWebPush();
+        showToast('🔕 Đã tắt Web Push trên thiết bị này!');
+        openNotifyScreen();
+      };
+
+      async function triggerPushOrLocal(kind, fallbackTitle, fallbackBody) {
+        const { data } = await apiPost('/api/push/send-test', { kind });
+        if (data && data.ok) {
+          sfx.win();
+          showToast(data.message || '🚀 Đã bắn Web Push tới điện thoại!');
+        } else {
+          // Fallback to local notification on current device if no Push subscriber yet
+          const localOk = await sendStudyNotification(fallbackTitle, fallbackBody, `demo-${kind}`);
+          showToast((data && data.message) || (localOk ? '🔔 Đã gửi thông báo cục bộ!' : 'Hãy bật Web Push trước nhé!'));
+        }
+      }
+
+      document.getElementById('test-notify-cal').onclick = () => triggerPushOrLocal('cal', '⏰ StudyBoss Nhắc Học', `Đến giờ ôn bài theo Lịch Học PokéNav rồi ${accName} ơi!`);
+      document.getElementById('test-notify-streak').onclick = () => triggerPushOrLocal('streak', '🔥 StudyBoss Streak', `Chuỗi ${gameData.user.streak || 0} ngày của ${accName} đang rực cháy!`);
+      document.getElementById('test-notify-boss').onclick = () => triggerPushOrLocal('boss', '🐉 StudyBoss Đấu Trường', `Thần Long Rayquaza đang chờ ${accName} thách đấu!`);
+    }
+
+    // =========================================================
+    // 8. OVERWORLD TOWN ENGINE (480x272 PIXEL CANVAS)
+    // =========================================================
+    const canvas = document.getElementById('town-canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    const W = 480, H = 272;
+    const bgCanvas = Sprites.buildTownBackground(W, H, 16);
+
+    const colliders = [
+      { x: 0, y: 0, w: 480, h: 46 },
+      { x: 0, y: 0, w: 22, h: 272 },
+      { x: 458, y: 0, w: 22, h: 272 },
+      { x: 0, y: 256, w: 480, h: 20 },
+      { x: 28, y: 64, w: 56, h: 42 },
+      { x: 208, y: 76, w: 84, h: 30 },
+      { x: 370, y: 66, w: 72, h: 42 },
+      { x: 340, y: 186, w: 28, h: 28 },
+      { x: 16, y: 184, w: 70, h: 12 },
+      { x: 120, y: 184, w: 70, h: 12 },
+      { x: 42, y: 208, w: 82, h: 52 },
+      { x: 382, y: 214, w: 96, h: 56 }
+    ];
+
+    const npcs = [
+      {
+        id: 'quiz',
+        name: 'NPC Làm Quiz',
+        speaker: 'TRỌNG TÀI ĐẤU TRƯỜNG QUIZ',
+        x: 240, y: 74, interactX: 240, interactY: 112,
+        palette: { hair: '#2c1e16', hat: '#232833', shirt: '#3a3447', accent: '#d9a441', pants: '#232833', isGrad: true },
+        onTalk: () => showDialogue(
+          'TRỌNG TÀI ĐẤU TRƯỜNG QUIZ',
+          'Đấu trường Quiz & Boss đã sẵn sàng! Mọi trận đấu đều cộng EXP và Vàng thật vào tài khoản của em!',
+          [
+            { label: '⚔️ Vào Đấu Trường Quiz / Boss', primary: true, fn: () => openQuizArenaMenu() },
+            { label: 'Đóng', fn: () => hideDialogue() }
+          ]
+        )
+      },
+      {
+        id: 'schedule',
+        name: 'NPC Lịch Học',
+        speaker: 'QUẢN LÝ LỊCH HỌC',
+        x: 108, y: 106, interactX: 108, interactY: 106,
+        palette: { hair: '#573b27', hat: null, shirt: '#f0e6d2', accent: '#7a5436', pants: '#4f3a2c', watch: true },
+        onTalk: () => showDialogue(
+          'QUẢN LÝ LỊCH HỌC',
+          `Chuỗi Streak ${gameData.user.streak || 0} ngày đang cháy rực! Mở PokéNav để xem, thêm hoặc đánh dấu hoàn thành lịch học nhé!`,
+          [
+            { label: '📅 Mở PokéNav Lịch Học', primary: true, fn: () => openCalendarScreen() },
+            { label: 'Đóng', fn: () => hideDialogue() }
+          ]
+        )
+      },
+      {
+        id: 'shop',
+        name: 'NPC Cửa Hàng',
+        speaker: 'CHỦ TIỆM POKÉMART',
+        x: 404, y: 92, interactX: 404, interactY: 118,
+        palette: { hair: '#733b24', hat: '#c95c38', shirt: '#497ca8', accent: '#d98a4a', pants: '#365675' },
+        onTalk: () => showDialogue(
+          'CHỦ TIỆM POKÉMART',
+          `Chào mừng đến PokéMart! Em đang có ${Number(gameData.user.gold || 0).toLocaleString('vi-VN')} Vàng — muốn mua Bình máu hay Gợi ý 50/50 không?`,
+          [
+            { label: '🛍️ Mở Cửa Hàng PokéMart', primary: true, fn: () => openShopScreen() },
+            { label: 'Đóng', fn: () => hideDialogue() }
+          ]
+        )
+      },
+      {
+        id: 'ai',
+        name: 'NPC Giáo Sư AI',
+        speaker: 'GIÁO SƯ AI (GAUSS)',
+        x: 324, y: 204, interactX: 324, interactY: 204,
+        palette: { hair: '#d8dee6', hat: null, shirt: '#f4f7fa', accent: '#3d82b8', pants: '#4b5a69', glasses: true },
+        onTalk: () => showDialogue(
+          'GIÁO SƯ AI (GAUSS)',
+          'Chào em! Em muốn xem Tóm tắt Bài giảng, hỏi bài trực tiếp với thầy, hay nạp file giáo trình (PDF/DOCX/TXT) mới?',
+          [
+            { label: '📖 Tóm Tắt Bài Giảng', primary: true, fn: () => openLectureCodexScreen() },
+            { label: '🤖 Hỏi Giáo Sư AI', fn: () => openAiLabScreen('chat') },
+            { label: '📄 Nạp File Giáo Trình', fn: () => openAiLabScreen('upload') },
+            { label: 'Đóng', fn: () => hideDialogue() }
+          ]
+        )
+      }
+    ];
+
+    const player = {
+      x: 240, y: 152, speed: 82, dir: 'up',
+      animTime: 0, moving: false, target: null, targetNpc: null, stepTimer: 0
+    };
+    const companion = { x: 240, y: 174, facing: 1 };
+    const companionEl = document.getElementById('world-companion');
+    const companionImg = document.getElementById('world-companion-img');
+    let lastCompanionSrc = '';
+    const playerPal = { hat: '#d45a35', shirt: '#5b728a', accent: '#7c5333', pants: '#3e5e80' };
+
+    // Dialogue box helpers
+    const dlgBox = document.getElementById('dialogue-box');
+    const dlgSpeaker = document.getElementById('dialogue-speaker');
+    const dlgText = document.getElementById('dialogue-text');
+    const dlgActions = document.getElementById('dialogue-actions');
+    let typeTimer = null;
+    let currentFullDialogueText = '';
+
+    function showDialogue(speaker, text, actions = []) {
+      clearInterval(typeTimer);
+      currentFullDialogueText = text;
+      dlgBox.classList.remove('hidden');
+      dlgSpeaker.textContent = speaker;
+      dlgText.textContent = '';
+      dlgActions.innerHTML = '';
+
+      let idx = 0;
+      typeTimer = setInterval(() => {
+        idx += 2;
+        dlgText.textContent = text.slice(0, idx);
+        if (idx % 6 === 0) sfx.blip();
+        if (idx >= text.length) { clearInterval(typeTimer); typeTimer = null; dlgText.textContent = text; }
+      }, 18);
+
+      actions.forEach(a => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rpg-btn' + (a.primary ? ' primary' : '');
+        btn.textContent = a.label;
+        btn.onclick = (ev) => { ev.stopPropagation(); sfx.confirm(); a.fn(); };
+        dlgActions.appendChild(btn);
+      });
+    }
+
+    // Click anywhere on dialogue box to skip typewriter animation immediately
+    dlgBox.addEventListener('click', () => {
+      if (typeTimer) {
+        clearInterval(typeTimer);
+        typeTimer = null;
+        dlgText.textContent = currentFullDialogueText;
+      }
+    });
+
+    function hideDialogue() {
+      clearInterval(typeTimer);
+      typeTimer = null;
+      dlgBox.classList.add('hidden');
+    }
+
+    // Input handling
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      if (overlay.classList.contains('open')) {
+        if (e.key === 'Escape') closeScreen();
+        return;
+      }
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+      if (['w', 'a', 's', 'd'].includes(k) || k.startsWith('arrow')) {
+        player.target = null;
+        player.targetNpc = null;
+      }
+      if (k === 'e' || k === ' ' || k === 'enter') {
+        const near = findNearestNpc(42);
+        if (near) { sfx.confirm(); near.onTalk(); }
+      } else if (k === 'b') { sfx.confirm(); openBagScreen(); }
+      else if (k === '1') { sfx.confirm(); openQuizArenaMenu(); }
+      else if (k === '2') { sfx.confirm(); openCalendarScreen(); }
+      else if (k === '3') { sfx.confirm(); openShopScreen(); }
+      else if (k === '4') { sfx.confirm(); openLectureCodexScreen(); }
+    });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+    canvas.addEventListener('click', e => {
+      if (overlay.classList.contains('open')) return;
+      const rect = canvas.getBoundingClientRect();
+      const cx = ((e.clientX - rect.left) / rect.width) * W;
+      const cy = ((e.clientY - rect.top) / rect.height) * H;
+      const clickedNpc = npcs.find(n => Math.hypot(n.x - cx, n.y - cy) < 22);
+      if (clickedNpc) {
+        if (Math.hypot(player.x - clickedNpc.interactX, player.y - clickedNpc.interactY) < 42) {
+          sfx.confirm(); clickedNpc.onTalk();
+        } else {
+          player.target = { x: clickedNpc.interactX, y: clickedNpc.interactY + 14 };
+          player.targetNpc = clickedNpc;
+        }
+        return;
+      }
+      player.target = { x: cx, y: cy };
+      player.targetNpc = null;
+    });
+
+    document.getElementById('btn-quick-quiz').onclick = () => {
+      sfx.confirm();
+      if (activeBattleResume) {
+        const fn = activeBattleResume;
+        activeBattleResume = null;
+        fn();
+      } else {
+        openQuizArenaMenu();
+      }
+    };
+    document.getElementById('btn-quick-shop').onclick = () => { sfx.confirm(); openShopScreen(); };
+    document.getElementById('btn-bag').onclick = () => { sfx.confirm(); openBagScreen(); };
+    document.getElementById('btn-stats').onclick = () => { sfx.confirm(); openStatsAndQuestsScreen(); };
+    document.getElementById('btn-ai').onclick = () => { sfx.confirm(); openAiLabScreen('chat'); };
+    document.getElementById('btn-account-pill').onclick = () => { sfx.confirm(); openAccountScreen(); };
+    document.getElementById('btn-codex-pill').onclick = () => { sfx.confirm(); openLectureCodexScreen(); };
+    document.getElementById('btn-upload-pill').onclick = () => { sfx.confirm(); openAiLabScreen('upload'); };
+    document.getElementById('btn-help-pill').onclick = () => { sfx.confirm(); openHelpGuideScreen(); };
+    document.getElementById('btn-notify-pill').onclick = () => { sfx.confirm(); openNotifyScreen(); };
+    document.getElementById('hud-quest').onclick = () => { sfx.confirm(); openStatsAndQuestsScreen(); };
+    document.getElementById('btn-sound').onclick = function () {
+      soundOn = !soundOn;
+      this.textContent = soundOn ? '🔊' : '🔇';
+      if (soundOn) sfx.confirm();
+    };
+
+    function findNearestNpc(maxDist) {
+      let best = null, bestD = maxDist;
+      for (const n of npcs) {
+        const d = Math.hypot(player.x - n.interactX, player.y - n.interactY);
+        if (d < bestD) { bestD = d; best = n; }
+      }
+      return best;
+    }
+
+    function hitsCollider(nx, ny) {
+      const box = { x: nx - 5, y: ny - 4, w: 10, h: 6 };
+      return colliders.some(c =>
+        box.x < c.x + c.w && box.x + box.w > c.x &&
+        box.y < c.y + c.h && box.y + box.h > c.y
+      );
+    }
+
+    // Build crisp HD overlay labels for NPCs & wooden signs (zero canvas text blur!)
+    const worldLabelsEl = document.getElementById('world-labels');
+    const npcLabelEls = {};
+    const mapSigns = [
+      { x: 191, y: 94, text: 'ĐẤU TRƯỜNG<br/>QUIZ' },
+      { x: 35, y: 120, text: 'LỊCH HỌC' },
+      { x: 435, y: 100, text: 'CỬA HÀNG' },
+      { x: 295, y: 206, text: 'GIÁO SƯ AI' }
+    ];
+    mapSigns.forEach(s => {
+      const el = document.createElement('div');
+      el.className = 'sign-label';
+      el.style.left = ((s.x / W) * 100).toFixed(2) + '%';
+      el.style.top = ((s.y / H) * 100).toFixed(2) + '%';
+      el.innerHTML = s.text;
+      worldLabelsEl.appendChild(el);
+    });
+    npcs.forEach(n => {
+      const el = document.createElement('div');
+      el.className = 'npc-label';
+      el.style.left = ((n.x / W) * 100).toFixed(2) + '%';
+      el.style.top = (((n.y - 21) / H) * 100).toFixed(2) + '%';
+      el.innerHTML = `<span class="npc-prompt" style="display:none;">[E] Nói chuyện</span>${escHtml(n.name)}`;
+      worldLabelsEl.appendChild(el);
+      npcLabelEls[n.id] = el;
+    });
+
+    function syncNpcLabels(nearNpc) {
+      for (const n of npcs) {
+        const el = npcLabelEls[n.id];
+        if (!el) continue;
+        const isNear = Boolean(nearNpc && nearNpc.id === n.id);
+        el.classList.toggle('near', isNear);
+        const promptEl = el.querySelector('.npc-prompt');
+        if (promptEl) promptEl.style.display = isNear ? 'block' : 'none';
+      }
+    }
+
+    let lastTs = performance.now();
+    function update(dt) {
+      if (overlay.classList.contains('open')) return;
+      let vx = 0, vy = 0;
+      if (keys['w'] || keys['arrowup']) vy -= 1;
+      if (keys['s'] || keys['arrowdown']) vy += 1;
+      if (keys['a'] || keys['arrowleft']) vx -= 1;
+      if (keys['d'] || keys['arrowright']) vx += 1;
+
+      if (vx === 0 && vy === 0 && player.target) {
+        const dx = player.target.x - player.x;
+        const dy = player.target.y - player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 4) {
+          const pending = player.targetNpc;
+          player.target = null;
+          player.targetNpc = null;
+          if (pending) { sfx.confirm(); pending.onTalk(); }
+        } else { vx = dx / dist; vy = dy / dist; }
+      }
+
+      player.moving = (vx !== 0 || vy !== 0);
+      if (player.moving) {
+        const len = Math.hypot(vx, vy) || 1;
+        vx /= len; vy /= len;
+        player.dir = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'right' : 'left') : (vy > 0 ? 'down' : 'up');
+        const nx = player.x + vx * player.speed * dt;
+        const ny = player.y + vy * player.speed * dt;
+        let moved = false;
+        if (!hitsCollider(nx, player.y)) { player.x = nx; moved = true; }
+        if (!hitsCollider(player.x, ny)) { player.y = ny; moved = true; }
+        if (!moved) { player.target = null; player.targetNpc = null; }
+        player.animTime += dt * 8;
+        player.stepTimer += dt;
+        if (player.stepTimer > 0.28) { player.stepTimer = 0; sfx.step(); }
+      } else {
+        player.animTime = 0;
+      }
+
+      // Smooth Boss Companion follower (keeps ~24px trailing distance behind player)
+      if (gameData.active_companion) {
+        const dx = player.x - companion.x;
+        const dy = player.y - companion.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 24) {
+          const followSpd = Math.min(player.speed * 1.05, (dist - 20) * 5.2);
+          companion.x += (dx / dist) * followSpd * dt;
+          companion.y += (dy / dist) * followSpd * dt;
+          if (Math.abs(dx) > 1.5) companion.facing = dx > 0 ? 1 : -1;
+        }
+      }
+    }
+
+    function render(now) {
+      const t = now / 1000;
+      ctx.drawImage(bgCanvas, 0, 0);
+      Sprites.drawAnimatedDetails(ctx, t);
+
+      const nearNpc = findNearestNpc(42);
+      syncNpcLabels(nearNpc);
+      const drawables = npcs.map(n => ({
+        y: n.y,
+        draw: () => {
+          Sprites.drawCharacter(ctx, n.x, n.y, 'down', 0, n.palette, false);
+        }
+      }));
+      drawables.push({
+        y: player.y,
+        draw: () => {
+          const frame = player.moving ? (Math.floor(player.animTime) % 4) : 0;
+          const activePal = Sprites.getOutfitPalette(getEquippedId('avatar'));
+          Sprites.drawCharacter(ctx, player.x, player.y, player.dir, frame, activePal, true);
+        }
+      });
+      if (gameData.active_companion && companionEl && companionImg) {
+        const compId = gameData.active_companion;
+        const compShiny = (gameData.shiny_bosses || []).includes(compId);
+        const wantSrc = Sprites.createBattleSpriteDataURL(compId, '', compShiny);
+        if (lastCompanionSrc !== wantSrc) {
+          companionImg.src = wantSrc;
+          lastCompanionSrc = wantSrc;
+        }
+        const bouncePx = Math.abs(Math.sin(t * 5.5)) * 4;
+        companionEl.style.display = 'block';
+        companionEl.style.left = ((companion.x / W) * 100).toFixed(2) + '%';
+        companionEl.style.top = ((companion.y / H) * 100).toFixed(2) + '%';
+        companionEl.style.transform = `translate(-50%, calc(-88% - ${bouncePx.toFixed(1)}px)) scaleX(${companion.facing})`;
+        companionEl.classList.toggle('shiny', compShiny);
+      } else if (companionEl) {
+        companionEl.style.display = 'none';
+      }
+      drawables.sort((a, b) => a.y - b.y).forEach(d => d.draw());
+
+      // Subtle atmospheric lighting overlay based on equipped theme
+      const activeTheme = getEquippedId('theme');
+      if (activeTheme === 'th_sunset') {
+        ctx.fillStyle = 'rgba(235, 110, 45, 0.14)';
+        ctx.fillRect(0, 0, W, H);
+      } else if (activeTheme === 'th_emerald') {
+        ctx.fillStyle = 'rgba(40, 180, 110, 0.08)';
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      if (player.target) {
+        ctx.strokeStyle = 'rgba(255, 241, 166, 0.85)';
+        ctx.lineWidth = 1;
+        const r = 3 + (Math.sin(t * 10) + 1) * 1.5;
+        ctx.strokeRect(Math.round(player.target.x - r), Math.round(player.target.y - r), Math.round(r * 2), Math.round(r * 2));
+      }
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      update(dt);
+      render(now);
+      requestAnimationFrame(loop);
+    }
+
+    // Boot!
+    refreshGameState().then(() => {
+      showDialogue(
+        'GIÁO SƯ AI',
+        `Chào ${gameData.user.name || 'bạn'}! Chào mừng đến Thị Trấn StudyBoss — toàn bộ Quiz, Đấu Boss, Cửa Hàng, Lịch Học và AI đều chạy 100% ngay trong game này!`,
+        [
+          { label: '⚔️ Vào Đấu Trường Quiz / Boss', primary: true, fn: () => openQuizArenaMenu() },
+          { label: 'Khám phá Thị Trấn', fn: () => hideDialogue() }
+        ]
+      );
+    });
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>

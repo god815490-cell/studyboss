@@ -6,9 +6,11 @@ from fastapi.responses import JSONResponse
 
 from dependencies import (
     ACCOUNT_COOKIE_NAME,
+    GUEST_COOKIE_NAME,
     auth_rate_limiter,
     get_active_acc_id,
     get_auth_service,
+    get_ephemeral_guest_id,
     set_signed_session_cookie,
 )
 from schemas.requests import (
@@ -33,23 +35,33 @@ def api_login(request: Request, payload: LoginRequest):
     status, data, acc_id = get_auth_service().login(payload.email, payload.password)
     resp = JSONResponse(data, status_code=status)
     if acc_id:
+        old_guest = get_ephemeral_guest_id(request)
+        if old_guest:
+            get_auth_service().repo.cleanup_ephemeral_guests(old_guest)
         set_signed_session_cookie(resp, acc_id)
     return resp
 
 
 @router.post("/api/logout")
-def api_logout():
+def api_logout(request: Request):
+    old_guest = get_ephemeral_guest_id(request)
+    if old_guest:
+        get_auth_service().repo.cleanup_ephemeral_guests(old_guest)
     resp = JSONResponse({"ok": True, "message": "👋 Đã đăng xuất an toàn! Chuyển về chế độ Học viên Trải nghiệm.", "redirect": "/login"})
     resp.delete_cookie(key=ACCOUNT_COOKIE_NAME)
+    resp.delete_cookie(key=GUEST_COOKIE_NAME)
     return resp
 
 
 @router.post("/api/account/switch")
-def api_account_switch(payload: AccountSwitchRequest):
+def api_account_switch(request: Request, payload: AccountSwitchRequest):
     dev_mode = os.environ.get("DEV_MODE", "0") == "1"
     status, data, acc_id = get_auth_service().switch_account(payload.account_id, dev_mode=dev_mode)
     resp = JSONResponse(data, status_code=status)
     if acc_id:
+        old_guest = get_ephemeral_guest_id(request)
+        if old_guest:
+            get_auth_service().repo.cleanup_ephemeral_guests(old_guest)
         set_signed_session_cookie(resp, acc_id)
     return resp
 
@@ -70,6 +82,9 @@ def api_account_create(request: Request, payload: AccountCreateRequest):
     )
     resp = JSONResponse(data, status_code=status)
     if acc_id:
+        old_guest = get_ephemeral_guest_id(request)
+        if old_guest:
+            get_auth_service().repo.cleanup_ephemeral_guests(old_guest)
         set_signed_session_cookie(resp, acc_id)
     return resp
 

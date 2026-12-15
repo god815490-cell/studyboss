@@ -1,0 +1,657 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+@media print {
+    nav, header#app-navbar, #app-sidebar, #sidebar-backdrop, #cs-reading-progress,
+    .cs-no-print, #toast-container {
+        display: none !important;
+    }
+    main#app-main {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+    }
+    body {
+        background: #FFFFFF !important;
+        color: #1F1A17 !important;
+    }
+    .cs-print-paper {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        background: #FFFFFF !important;
+    }
+}
+</style>
+
+<!-- 2px Terracotta Reading Progress Bar -->
+<div id="cs-reading-progress" class="fixed top-0 left-0 right-0 h-[2px] bg-espresso/[0.06] z-[60] pointer-events-none">
+    <div id="cs-reading-bar" class="h-full bg-terracotta transition-[width] duration-150 ease-tactile" style="width: 0%;"></div>
+</div>
+
+<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-4 sm:py-6 space-y-6">
+    <!-- Compact Editorial Header & Breadcrumb -->
+    <header class="ceramic-card-static bg-ceramic border border-espresso/[0.12] rounded-2xl p-6 sm:p-7 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-espresso/[0.08] cs-no-print">
+            <a href="/realm?id={{ realm.id }}"
+               class="btn-editorial-link text-xs font-semibold text-espresso">
+                <svg class="btn-arrow-left w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m6 6l-6-6 6-6"/></svg>
+                <span>Quay lại Lộ trình chương học</span>
+            </a>
+            <nav aria-label="Breadcrumb" class="font-mono text-[11px] text-stone flex items-center gap-1.5 min-w-0">
+                <a href="/realm?id={{ realm.id }}" class="hover:text-espresso transition-colors truncate max-w-[200px]">{{ realm.name }}</a>
+                <span class="text-espresso/30">/</span>
+                <span class="text-espresso font-semibold shrink-0">Ch.{{ node.num }}</span>
+            </nav>
+        </div>
+
+        <!-- Monospace Technical Meta Strip -->
+        <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+            <span class="px-2.5 py-0.5 rounded-md bg-espresso text-[#FFFDF9] font-bold tracking-wider">
+                [CH.{{ "%02d"|format(node.num) }}]
+            </span>
+            {% if node.status == 'done' %}
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-mint/15 text-mint border border-mint/30 font-bold">
+                <span class="w-1.5 h-1.5 rounded-full bg-mint"></span>ĐÃ XONG
+            </span>
+            {% elif node.status == 'current' %}
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-cobalt text-[#FFFDF9] font-bold">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#FFFDF9]"></span>ĐANG HỌC
+            </span>
+            {% else %}
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-sand text-stone border border-espresso/[0.12] font-bold">
+                KHÓA
+            </span>
+            {% endif %}
+            <span id="cs-page-range-badge" class="px-2.5 py-0.5 rounded-md bg-sand/80 border border-espresso/[0.10] text-espresso font-semibold">
+                TR. {{ node.page_start }}–{{ node.page_end }}
+            </span>
+            <span class="px-2.5 py-0.5 rounded-md bg-sand/60 border border-espresso/[0.08] text-stone">
+                {{ node.quiz_count }} QUIZ · {{ node.fc_count }} FC
+            </span>
+            <span id="cs-source-badge" class="px-2.5 py-0.5 rounded-md bg-terracotta/10 border border-terracotta/25 text-terracotta font-semibold">
+                {{ node.summary_source or ('AI Draft' if node.summary_updated_at else 'Offline Extractive') }}
+            </span>
+        </div>
+
+        <h1 class="font-serif text-3xl sm:text-4xl font-bold text-espresso tracking-tight leading-tight break-words">
+            {{ node.name }}
+        </h1>
+    </header>
+
+    <!-- Asymmetric 2-Column Editorial Swiss Grid (8 / 4) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        <!-- Left Column (8/12): Focused Reading Space -->
+        <div class="lg:col-span-8 space-y-6">
+            <article class="ceramic-card-static cs-print-paper bg-ceramic border border-espresso/[0.12] rounded-2xl p-6 sm:p-9 space-y-7">
+                <!-- Loading Indicator -->
+                <div id="cs-loading" class="hidden p-4 rounded-xl bg-cobalt/[0.08] border border-cobalt/25 flex items-center gap-3 text-xs text-cobalt font-medium cs-no-print">
+                    <span class="w-4 h-4 rounded-full border-2 border-cobalt border-t-transparent animate-spin shrink-0"></span>
+                    <span>Đang tổng hợp tóm tắt chi tiết từ đúng các trang của chương này...</span>
+                </div>
+
+                <!-- Error Box -->
+                <div id="cs-error" class="hidden p-4 rounded-xl bg-coral/10 border border-coral/35 text-xs text-coral font-medium cs-no-print"></div>
+
+                <!-- Empty State (khi chương DB cũ chưa có tóm tắt chi tiết) -->
+                <div id="cs-empty-state" class="{% if node.chapter_summary or node.overview or node.key_points or node.concepts or node.formulas %}hidden {% endif %}p-7 rounded-xl bg-sand/60 border border-espresso/[0.12] text-center space-y-3.5 cs-no-print">
+                    <p class="font-mono text-[11px] uppercase tracking-widest text-stone">CHƯA CÓ BẢN TÓM TẮT CHI TIẾT</p>
+                    <h2 class="font-serif text-2xl font-bold text-espresso">Khởi tạo phiếu tóm tắt cho chương này</h2>
+                    <p class="text-sm text-stone max-w-md mx-auto leading-[1.75]">
+                        Hệ thống sẽ đọc trực tiếp các đoạn văn bản thuộc Trang {{ node.page_start }}–{{ node.page_end }} để tổng hợp tổng quan, khái niệm cốt lõi, hệ thống công thức, bẫy dễ nhầm và nguồn trích dẫn.
+                    </p>
+                    <div class="pt-1">
+                        <button type="button" id="cs-btn-generate-empty" onclick="triggerChapterSummary(false)"
+                                class="btn-ceramic-primary px-6 py-2.5 rounded-full text-xs">
+                            <span>Tạo tóm tắt chi tiết bằng AI</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Editorial Reading Sections -->
+                <div id="cs-article-sections" class="{% if not (node.chapter_summary or node.overview or node.key_points or node.concepts or node.formulas) %}hidden {% endif %}space-y-8">
+                    <!-- 01 // TỔNG QUAN & GHI CHÚ TRỌNG TÂM -->
+                    <section class="space-y-2.5 pb-6 border-b border-espresso/[0.08]">
+                        <h2 class="font-mono text-[11px] font-bold tracking-widest uppercase text-stone">
+                            01 // TỔNG QUAN &amp; GHI CHÚ TRỌNG TÂM
+                        </h2>
+                        <div id="cs-overview-body"
+                             class="rich-math-text text-[15px] text-espresso leading-[1.8] bg-sand/55 border border-espresso/[0.08] rounded-xl p-4 sm:p-5 break-words">
+                            {{ node.overview or node.quote or 'Tổng quan trọng tâm của chương học.' }}
+                        </div>
+                    </section>
+
+                    <!-- 02 // NỘI DUNG TÓM TẮT CHI TIẾT -->
+                    <section class="space-y-3 pb-6 border-b border-espresso/[0.08]">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h2 class="font-mono text-[11px] font-bold tracking-widest uppercase text-stone">
+                                02 // NỘI DUNG TÓM TẮT CHI TIẾT
+                            </h2>
+                            <button type="button" id="cs-btn-upgrade-inline" onclick="triggerChapterSummary(false)"
+                                    class="{% if node.summary_updated_at %}hidden {% endif %}cs-no-print btn-editorial-link font-mono text-[11px] font-semibold text-cobalt">
+                                <span>Nâng cấp tóm tắt bằng AI</span>
+                                <span class="btn-arrow">→</span>
+                            </button>
+                        </div>
+                        <div id="cs-detail-body"
+                             class="rich-math-text text-[15px] text-espresso leading-[1.8] whitespace-pre-line break-words overflow-x-auto">
+                            {{ node.chapter_summary or node.quote }}
+                        </div>
+                    </section>
+
+                    <!-- 02A // KHÁI NIỆM & ĐỊNH NGHĨA CỐT LÕI -->
+                    <section id="cs-concepts-section" class="{% if not node.concepts %}hidden {% endif %}space-y-3 pb-6 border-b border-espresso/[0.08]">
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 class="font-mono text-[11px] font-bold tracking-widest uppercase text-cobalt">
+                                02A // KHÁI NIỆM &amp; ĐỊNH NGHĨA CỐT LÕI
+                            </h2>
+                            <span id="cs-concepts-count" class="font-mono text-[10px] text-stone">{{ node.concepts|length }} khái niệm</span>
+                        </div>
+                        <div id="cs-concepts-list" class="space-y-3">
+                            {% for c in node.concepts %}
+                            <div class="bg-sand/40 border border-espresso/[0.10] rounded-xl p-4 space-y-1.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h3 class="rich-math-text font-serif text-base font-bold text-espresso break-words">{{ c.term }}</h3>
+                                    {% if c.citation %}
+                                    <button type="button" data-cite-label="{{ c.citation }}"
+                                            class="btn-icon-snap font-mono text-[10px] font-semibold px-2 py-0.5 rounded-md bg-sand/80 border border-espresso/[0.12] text-stone hover:border-terracotta hover:text-terracotta">
+                                        {{ c.citation }}
+                                    </button>
+                                    {% endif %}
+                                </div>
+                                <p class="rich-math-text text-[14.5px] text-espresso leading-[1.75] break-words">{{ c.definition }}</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </section>
+
+                    <!-- 02B // HỆ THỐNG CÔNG THỨC CẦN NHỚ -->
+                    <section id="cs-formulas-section" class="{% if not node.formulas %}hidden {% endif %}space-y-3 pb-6 border-b border-espresso/[0.08]">
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 class="font-mono text-[11px] font-bold tracking-widest uppercase text-terracotta">
+                                02B // HỆ THỐNG CÔNG THỨC CẦN NHỚ
+                            </h2>
+                            <span id="cs-formulas-count" class="font-mono text-[10px] text-stone">{{ node.formulas|length }} công thức</span>
+                        </div>
+                        <div id="cs-formulas-list" class="space-y-3">
+                            {% for f in node.formulas %}
+                            <div class="bg-ceramic-elevated border border-espresso/[0.12] rounded-xl p-4 sm:p-5 space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h3 class="rich-math-text font-serif text-base font-bold text-espresso break-words">{{ f.name }}</h3>
+                                    {% if f.citation %}
+                                    <button type="button" data-cite-label="{{ f.citation }}"
+                                            class="btn-icon-snap font-mono text-[10px] font-semibold px-2 py-0.5 rounded-md bg-sand/80 border border-espresso/[0.12] text-stone hover:border-terracotta hover:text-terracotta">
+                                        {{ f.citation }}
+                                    </button>
+                                    {% endif %}
+                                </div>
+                                <div class="rich-math-text bg-sand/55 border border-espresso/[0.08] rounded-xl px-4 py-3 text-[15px] text-espresso overflow-x-auto break-words">
+                                    {{ f.expression }}
+                                </div>
+                                {% if f.variables %}
+                                <p class="text-xs text-espresso leading-[1.7] break-words">
+                                    <span class="font-mono font-bold text-stone uppercase mr-1">Ký hiệu:</span><span class="rich-math-text">{{ f.variables }}</span>
+                                </p>
+                                {% endif %}
+                                {% if f.note %}
+                                <p class="rich-math-text text-xs text-stone leading-[1.7] break-words">{{ f.note }}</p>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </section>
+
+                    <!-- 03 // ĐIỂM CỐT LÕI CẦN NHỚ -->
+                    <section id="cs-keypoints-section" class="{% if not node.key_points %}hidden {% endif %}space-y-3 pb-6 border-b border-espresso/[0.08]">
+                        <h2 class="font-mono text-[11px] font-bold tracking-widest uppercase text-mint">
+                            03 // ĐIỂM CỐT LÕI CẦN NHỚ
+                        </h2>
+                        <ol id="cs-keypoints-list" class="space-y-2.5">
+                            {% for kp in node.key_points %}
+                            <li class="flex items-start gap-3 text-[14.5px] text-espresso leading-[1.8]">
+                                <span class="font-mono text-[11px] font-bold text-terracotta bg-terracotta/10 border border-terracotta/20 px-2 py-0.5 rounded-md shrink-0 mt-1">
+                                    [{{ "%02d"|format(loop.index) }}]
+                                </span>
+                                <span class="rich-math-text flex-1 break-words">{{ kp }}</span>
+                            </li>
+                            {% endfor %}
+                        </ol>
+                    </section>
+
+                    <!-- 04 // LƯU Ý & BẪY DỄ NHẦM -->
+                    <section id="cs-pitfalls-section" class="{% if not node.pitfalls %}hidden {% endif %}space-y-3 pb-6 border-b border-espresso/[0.08]">
+                        <h2 class="font-mono text-[11px] font-bold tracking-widest uppercase text-terracotta">
+                            04 // LƯU Ý &amp; BẪY DỄ NHẦM
+                        </h2>
+                        <div class="bg-terracotta/[0.08] border border-terracotta/25 border-l-[3px] border-l-terracotta rounded-r-xl p-4 sm:p-5">
+                            <ul id="cs-pitfalls-list" class="space-y-2 text-[14.5px] text-espresso leading-[1.8] list-disc pl-5">
+                                {% for pf in node.pitfalls %}
+                                <li class="rich-math-text break-words">{{ pf }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </section>
+
+                    <!-- 05 // NGUỒN ĐỐI CHIẾU TRONG TÀI LIỆU -->
+                    <section id="cs-citations-section" class="space-y-3">
+                        <h2 class="font-mono text-[11px] font-bold tracking-widest uppercase text-stone">
+                            05 // NGUỒN ĐỐI CHIẾU TRONG TÀI LIỆU
+                        </h2>
+                        <div id="cs-citations-list" class="flex flex-wrap items-center gap-2">
+                            {% for cite in node.citations %}
+                            <button type="button" data-cite-label="{{ cite }}"
+                                    class="btn-icon-snap font-mono text-[11px] font-semibold px-3 py-1 rounded-md bg-sand/80 border border-espresso/[0.12] text-espresso hover:border-terracotta hover:text-terracotta">
+                                {{ cite }}
+                            </button>
+                            {% else %}
+                            <button type="button" data-cite-label="[Trang {{ node.page_start }}]"
+                                    class="btn-icon-snap font-mono text-[11px] font-semibold px-3 py-1 rounded-md bg-sand/80 border border-espresso/[0.12] text-espresso hover:border-terracotta hover:text-terracotta">
+                                [Trang {{ node.page_start }}–{{ node.page_end }}]
+                            </button>
+                            {% endfor %}
+                        </div>
+                        <div id="cs-citation-preview" class="hidden p-4 rounded-xl bg-sand/65 border border-espresso/[0.10] space-y-1.5 text-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="cs-citation-preview-title" class="font-mono font-bold text-terracotta"></span>
+                                <button type="button" onclick="document.getElementById('cs-citation-preview').classList.add('hidden')"
+                                        class="btn-icon-snap font-mono text-[10px] text-stone hover:text-espresso cs-no-print">Đóng ×</button>
+                            </div>
+                            <p id="cs-citation-preview-text" class="rich-math-text text-espresso leading-[1.75] break-words"></p>
+                        </div>
+                    </section>
+                </div>
+            </article>
+
+            <!-- Article Footer: Wide Previous / Next Chapter Navigation -->
+            <nav aria-label="Điều hướng chương" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 cs-no-print">
+                {% if prev_node %}
+                <a href="/realm/{{ realm.id }}/chapter/{{ prev_node.id }}"
+                   class="editorial-link-card group bg-ceramic border border-espresso/[0.12] hover:border-terracotta/60 rounded-2xl p-4 sm:p-5 flex flex-col items-start gap-1 transition-colors duration-200 ease-tactile">
+                    <span class="btn-editorial-link font-mono text-[11px] font-bold text-stone">
+                        <span class="btn-arrow-left">←</span>
+                        <span>CHƯƠNG TRƯỚC</span>
+                    </span>
+                    <span class="font-serif text-base font-bold text-espresso truncate max-w-full">Ch.{{ prev_node.num }} · {{ prev_node.name }}</span>
+                </a>
+                {% else %}
+                <div class="bg-sand/40 border border-espresso/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col gap-1 opacity-60">
+                    <span class="font-mono text-[11px] font-bold text-stone">← CHƯƠNG TRƯỚC</span>
+                    <span class="text-xs text-stone">Bạn đang ở chương đầu tiên</span>
+                </div>
+                {% endif %}
+
+                {% if next_node %}
+                <a href="/realm/{{ realm.id }}/chapter/{{ next_node.id }}"
+                   class="editorial-link-card group bg-ceramic border border-espresso/[0.12] hover:border-terracotta/60 rounded-2xl p-4 sm:p-5 flex flex-col items-start sm:items-end gap-1 transition-colors duration-200 ease-tactile">
+                    <span class="btn-editorial-link font-mono text-[11px] font-bold text-stone">
+                        <span>CHƯƠNG SAU</span>
+                        <span class="btn-arrow">→</span>
+                    </span>
+                    <span class="font-serif text-base font-bold text-espresso truncate max-w-full">Ch.{{ next_node.num }} · {{ next_node.name }}</span>
+                </a>
+                {% else %}
+                <div class="bg-sand/40 border border-espresso/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col items-start sm:items-end gap-1 opacity-60">
+                    <span class="font-mono text-[11px] font-bold text-stone">CHƯƠNG SAU →</span>
+                    <span class="text-xs text-stone">Bạn đã đến chương cuối cùng</span>
+                </div>
+                {% endif %}
+            </nav>
+        </div>
+
+        <!-- Right Column (4/12): Sticky Study Sidebar -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-24 space-y-5 cs-no-print">
+            <!-- Block 1: Quick Study Actions for This Chapter -->
+            <section class="glass-panel border border-espresso/[0.12] rounded-2xl p-5 space-y-3.5">
+                <div class="flex items-center justify-between pb-2.5 border-b border-espresso/[0.08]">
+                    <h2 class="font-mono text-[11px] font-bold tracking-widest uppercase text-espresso">THAO TÁC NHANH</h2>
+                    <span class="font-mono text-[10px] text-stone truncate max-w-[150px]">BOSS: {{ node.boss_name }}</span>
+                </div>
+
+                <div class="space-y-2">
+                    <a href="/quiz?realm_id={{ realm.id }}"
+                       class="btn-ceramic-outline w-full px-4 py-2.5 rounded-xl text-xs font-semibold justify-between">
+                        <span>Làm Quiz chương này</span>
+                        <span class="font-mono text-[11px] text-stone">{{ node.quiz_count }} câu →</span>
+                    </a>
+                    <a href="/flashcard?realm_id={{ realm.id }}"
+                       class="btn-ceramic-outline w-full px-4 py-2.5 rounded-xl text-xs font-semibold justify-between">
+                        <span>Ôn Flashcard</span>
+                        <span class="font-mono text-[11px] text-stone">{{ node.fc_count }} thẻ</span>
+                    </a>
+                    <a href="/boss?boss_id={{ node.boss_id }}&amp;realm_id={{ realm.id }}"
+                       class="btn-ceramic-accent w-full px-4 py-2.5 rounded-xl bg-coral/[0.12] border border-coral/35 text-coral hover:bg-coral hover:text-[#FFFDF9] text-xs font-semibold justify-between">
+                        <span>Đánh Boss</span>
+                        <span class="font-mono text-[10px] truncate max-w-[130px]">{{ node.boss_name }}</span>
+                    </a>
+                    <a href="/gauss?realm_id={{ realm.id }}"
+                       class="btn-ceramic-primary w-full px-4 py-2.5 rounded-xl text-xs justify-between">
+                        <span>Hỏi sâu với Gauss</span>
+                        <span class="font-mono text-[11px] opacity-85">AI Tutor →</span>
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-espresso/[0.08]">
+                    <button type="button" id="cs-btn-refresh" onclick="triggerChapterSummary(true)"
+                            class="btn-ceramic-outline px-3 py-2 rounded-xl text-[11px] font-semibold">
+                        Làm mới tóm tắt
+                    </button>
+                    <button type="button" onclick="window.print()"
+                            class="btn-ceramic-outline px-3 py-2 rounded-xl text-[11px] font-semibold">
+                        In ôn thi
+                    </button>
+                </div>
+            </section>
+
+            <!-- Block 2: Chapter Directory (TOC) -->
+            <section class="bg-ceramic border border-espresso/[0.12] rounded-2xl overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-espresso/[0.08] flex items-center justify-between">
+                    <h2 class="font-mono text-[11px] font-bold tracking-widest uppercase text-espresso">MỤC LỤC CHƯƠNG</h2>
+                    <span class="font-mono text-[10px] text-stone">{{ chapters|length }} chương</span>
+                </div>
+                <nav aria-label="Mục lục chương" class="divide-y divide-espresso/[0.07] max-h-[380px] overflow-y-auto">
+                    {% for ch in chapters %}
+                    {% set is_active = (ch.id == node.id) %}
+                    <a href="/realm/{{ realm.id }}/chapter/{{ ch.id }}"
+                       class="flex items-start gap-3 px-5 py-3 transition-colors duration-200 ease-tactile
+                              {% if is_active %}bg-terracotta/[0.08] border-l-[3px] border-l-terracotta{% else %}hover:bg-sand/60{% endif %}">
+                        <span class="font-mono text-[11px] font-bold shrink-0 mt-0.5
+                                     {% if is_active %}text-terracotta{% elif ch.status == 'done' %}text-mint{% elif ch.status == 'current' %}text-cobalt{% else %}text-stone{% endif %}">
+                            {{ "%02d"|format(ch.num) }}
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs leading-snug break-words {% if is_active %}font-bold text-espresso{% else %}font-medium text-espresso/85{% endif %}">
+                                {{ ch.name }}
+                            </p>
+                            <p class="font-mono text-[10px] text-stone mt-0.5">Tr. {{ ch.page_start }}–{{ ch.page_end }}</p>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </nav>
+            </section>
+        </aside>
+    </div>
+</div>
+
+<script>
+const CS_REALM_ID = {{ realm.id | tojson }};
+const CS_NODE_ID = {{ node.id | tojson }};
+const CS_CITATION_EXCERPTS = {{ citation_excerpts | tojson }};
+let csBusy = false;
+
+// 1. Reading Progress Bar (2px terracotta bar at top)
+(function initReadingProgress() {
+    const bar = document.getElementById('cs-reading-bar');
+    if (!bar) return;
+    function updateBar() {
+        const doc = document.documentElement;
+        const scrollTop = window.scrollY || doc.scrollTop || 0;
+        const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+        const pct = Math.max(0, Math.min(100, (scrollTop / maxScroll) * 100));
+        bar.style.width = pct.toFixed(1) + '%';
+    }
+    window.addEventListener('scroll', updateBar, {passive: true});
+    window.addEventListener('resize', updateBar, {passive: true});
+    updateBar();
+})();
+
+// 2. Interactive Citation Chips ([Trang X])
+document.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-cite-label]');
+    if (!chip) return;
+    const label = chip.dataset.citeLabel || '';
+    const m = label.match(/(\d+)/);
+    const pageKey = m ? m[1] : '';
+    const excerpt = (pageKey && CS_CITATION_EXCERPTS[pageKey])
+        ? CS_CITATION_EXCERPTS[pageKey]
+        : 'Đoạn trích thuộc phạm vi trang đã gắn cho chương này trong giáo trình gốc.';
+
+    if (typeof window.openCitationDrawer === 'function') {
+        window.openCitationDrawer({label, page_num: Number(pageKey || 1), excerpt});
+        return;
+    }
+    const box = document.getElementById('cs-citation-preview');
+    const titleEl = document.getElementById('cs-citation-preview-title');
+    const textEl = document.getElementById('cs-citation-preview-text');
+    if (box && titleEl && textEl) {
+        titleEl.textContent = `TRÍCH DẪN NGUYÊN VĂN · ${label}`;
+        window.renderStudyContent(textEl, excerpt);
+        box.classList.remove('hidden');
+    }
+});
+
+// 3. Render updated summary into all 5 editorial sections safely (DOMPurify + KaTeX)
+function applyChapterSummaryDOM(s) {
+    const emptyEl = document.getElementById('cs-empty-state');
+    const sectionsEl = document.getElementById('cs-article-sections');
+    const overviewEl = document.getElementById('cs-overview-body');
+    const detailEl = document.getElementById('cs-detail-body');
+    const kpSection = document.getElementById('cs-keypoints-section');
+    const kpList = document.getElementById('cs-keypoints-list');
+    const pfSection = document.getElementById('cs-pitfalls-section');
+    const pfList = document.getElementById('cs-pitfalls-list');
+    const citeList = document.getElementById('cs-citations-list');
+    const srcBadge = document.getElementById('cs-source-badge');
+    const upgradeInline = document.getElementById('cs-btn-upgrade-inline');
+
+    if (emptyEl) emptyEl.classList.add('hidden');
+    if (sectionsEl) sectionsEl.classList.remove('hidden');
+    if (upgradeInline) upgradeInline.classList.add('hidden');
+    if (srcBadge && s.summary_source) srcBadge.textContent = s.summary_source;
+
+    if (overviewEl) {
+        window.renderStudyContent(overviewEl, s.overview || s.detailed_summary || '');
+    }
+    if (detailEl) {
+        window.renderStudyContent(detailEl, s.detailed_summary || s.chapter_summary || '');
+    }
+
+    const conceptsSection = document.getElementById('cs-concepts-section');
+    const conceptsList = document.getElementById('cs-concepts-list');
+    const conceptsCount = document.getElementById('cs-concepts-count');
+    const concepts = Array.isArray(s.concepts) ? s.concepts.filter((c) => c && c.term && c.definition) : [];
+    if (conceptsSection && conceptsList) {
+        conceptsList.textContent = '';
+        if (conceptsCount) conceptsCount.textContent = `${concepts.length} khái niệm`;
+        if (concepts.length > 0) {
+            conceptsSection.classList.remove('hidden');
+            concepts.forEach((c) => {
+                const card = document.createElement('div');
+                card.className = 'bg-sand/40 border border-espresso/[0.10] rounded-xl p-4 space-y-1.5';
+                const topRow = document.createElement('div');
+                topRow.className = 'flex flex-wrap items-center justify-between gap-2';
+                const termEl = document.createElement('h3');
+                termEl.className = 'rich-math-text font-serif text-base font-bold text-espresso break-words';
+                window.renderStudyContent(termEl, String(c.term));
+                topRow.appendChild(termEl);
+                if (c.citation) {
+                    const citeBtn = document.createElement('button');
+                    citeBtn.type = 'button';
+                    citeBtn.dataset.citeLabel = String(c.citation);
+                    citeBtn.className = 'btn-icon-snap font-mono text-[10px] font-semibold px-2 py-0.5 rounded-md bg-sand/80 border border-espresso/[0.12] text-stone hover:border-terracotta hover:text-terracotta';
+                    citeBtn.textContent = String(c.citation);
+                    topRow.appendChild(citeBtn);
+                }
+                const defEl = document.createElement('p');
+                defEl.className = 'rich-math-text text-[14.5px] text-espresso leading-[1.75] break-words';
+                window.renderStudyContent(defEl, String(c.definition));
+                card.appendChild(topRow);
+                card.appendChild(defEl);
+                conceptsList.appendChild(card);
+            });
+        } else {
+            conceptsSection.classList.add('hidden');
+        }
+    }
+
+    const formulasSection = document.getElementById('cs-formulas-section');
+    const formulasList = document.getElementById('cs-formulas-list');
+    const formulasCount = document.getElementById('cs-formulas-count');
+    const formulas = Array.isArray(s.formulas) ? s.formulas.filter((f) => f && f.expression) : [];
+    if (formulasSection && formulasList) {
+        formulasList.textContent = '';
+        if (formulasCount) formulasCount.textContent = `${formulas.length} công thức`;
+        if (formulas.length > 0) {
+            formulasSection.classList.remove('hidden');
+            formulas.forEach((f, idx) => {
+                const card = document.createElement('div');
+                card.className = 'bg-ceramic-elevated border border-espresso/[0.12] rounded-xl p-4 sm:p-5 space-y-2.5';
+                const topRow = document.createElement('div');
+                topRow.className = 'flex flex-wrap items-center justify-between gap-2';
+                const nameEl = document.createElement('h3');
+                nameEl.className = 'rich-math-text font-serif text-base font-bold text-espresso break-words';
+                window.renderStudyContent(nameEl, String(f.name || `Công thức #${idx + 1}`));
+                topRow.appendChild(nameEl);
+                if (f.citation) {
+                    const citeBtn = document.createElement('button');
+                    citeBtn.type = 'button';
+                    citeBtn.dataset.citeLabel = String(f.citation);
+                    citeBtn.className = 'btn-icon-snap font-mono text-[10px] font-semibold px-2 py-0.5 rounded-md bg-sand/80 border border-espresso/[0.12] text-stone hover:border-terracotta hover:text-terracotta';
+                    citeBtn.textContent = String(f.citation);
+                    topRow.appendChild(citeBtn);
+                }
+                const exprBox = document.createElement('div');
+                exprBox.className = 'rich-math-text bg-sand/55 border border-espresso/[0.08] rounded-xl px-4 py-3 text-[15px] text-espresso overflow-x-auto break-words';
+                window.renderStudyContent(exprBox, String(f.expression));
+                card.appendChild(topRow);
+                card.appendChild(exprBox);
+
+                if (f.variables) {
+                    const varEl = document.createElement('p');
+                    varEl.className = 'rich-math-text text-xs text-espresso leading-[1.7] break-words';
+                    window.renderStudyContent(varEl, `**Ký hiệu:** ${String(f.variables)}`);
+                    card.appendChild(varEl);
+                }
+                if (f.note) {
+                    const noteEl = document.createElement('p');
+                    noteEl.className = 'rich-math-text text-xs text-stone leading-[1.7] break-words';
+                    window.renderStudyContent(noteEl, String(f.note));
+                    card.appendChild(noteEl);
+                }
+                formulasList.appendChild(card);
+            });
+        } else {
+            formulasSection.classList.add('hidden');
+        }
+    }
+
+    const kps = Array.isArray(s.key_points) ? s.key_points.filter(Boolean) : [];
+    if (kpSection && kpList) {
+        kpList.textContent = '';
+        if (kps.length > 0) {
+            kpSection.classList.remove('hidden');
+            kps.forEach((kp, idx) => {
+                const li = document.createElement('li');
+                li.className = 'flex items-start gap-3 text-[14.5px] text-espresso leading-[1.8]';
+                const numSpan = document.createElement('span');
+                numSpan.className = 'font-mono text-[11px] font-bold text-terracotta bg-terracotta/10 border border-terracotta/20 px-2 py-0.5 rounded-md shrink-0 mt-1';
+                numSpan.textContent = `[${String(idx + 1).padStart(2, '0')}]`;
+                const txtSpan = document.createElement('span');
+                txtSpan.className = 'rich-math-text flex-1 break-words';
+                window.renderStudyContent(txtSpan, kp);
+                li.appendChild(numSpan);
+                li.appendChild(txtSpan);
+                kpList.appendChild(li);
+            });
+        } else {
+            kpSection.classList.add('hidden');
+        }
+    }
+
+    const pfs = Array.isArray(s.pitfalls) ? s.pitfalls.filter(Boolean) : [];
+    if (pfSection && pfList) {
+        pfList.textContent = '';
+        if (pfs.length > 0) {
+            pfSection.classList.remove('hidden');
+            pfs.forEach((pf) => {
+                const li = document.createElement('li');
+                li.className = 'rich-math-text break-words';
+                window.renderStudyContent(li, pf);
+                pfList.appendChild(li);
+            });
+        } else {
+            pfSection.classList.add('hidden');
+        }
+    }
+
+    const cites = Array.isArray(s.citations || s.summary_citations) ? (s.citations || s.summary_citations).filter(Boolean) : [];
+    if (citeList && cites.length > 0) {
+        citeList.textContent = '';
+        cites.forEach((c) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.citeLabel = String(c);
+            btn.className = 'btn-icon-snap font-mono text-[11px] font-semibold px-3 py-1 rounded-md bg-sand/80 border border-espresso/[0.12] text-espresso hover:border-terracotta hover:text-terracotta';
+            btn.textContent = String(c);
+            citeList.appendChild(btn);
+        });
+    }
+
+    if (sectionsEl) window.renderStudyMath(sectionsEl);
+}
+
+// 4. Generate / Refresh Chapter Summary via API
+async function triggerChapterSummary(forceRefresh) {
+    if (csBusy || !CS_REALM_ID || !CS_NODE_ID) return;
+    const loadEl = document.getElementById('cs-loading');
+    const errEl = document.getElementById('cs-error');
+    const btnRefresh = document.getElementById('cs-btn-refresh');
+    const btnEmpty = document.getElementById('cs-btn-generate-empty');
+
+    csBusy = true;
+    if (loadEl) loadEl.classList.remove('hidden');
+    if (errEl) {
+        errEl.classList.add('hidden');
+        errEl.textContent = '';
+    }
+    if (btnRefresh) {
+        btnRefresh.disabled = true;
+        btnRefresh.textContent = 'Đang tóm tắt...';
+    }
+    if (btnEmpty) {
+        btnEmpty.disabled = true;
+        btnEmpty.textContent = 'Đang tạo tóm tắt...';
+    }
+
+    try {
+        const url = `/api/realms/${encodeURIComponent(CS_REALM_ID)}/nodes/${encodeURIComponent(CS_NODE_ID)}/summary`;
+        const r = await safeApiFetch(url, {
+            method: 'POST',
+            json: {force_refresh: Boolean(forceRefresh)},
+            timeoutMs: 90000,
+        });
+        if (!r.ok || !r.data) {
+            const msg = r.error || 'Không thể tạo tóm tắt chương lúc này.';
+            if (errEl) {
+                errEl.textContent = msg;
+                errEl.classList.remove('hidden');
+            }
+            showToast(msg, 'error');
+            return;
+        }
+        const summary = r.data.summary || r.data;
+        applyChapterSummaryDOM(summary);
+        showToast(
+            summary.cached ? 'Đã tải bản tóm tắt chương từ bộ nhớ DB.' : `Đã cập nhật tóm tắt chi tiết (${summary.summary_source || 'AI'})!`,
+            'success'
+        );
+    } catch (err) {
+        const msg = 'Lỗi kết nối khi tạo tóm tắt chương.';
+        if (errEl) {
+            errEl.textContent = msg;
+            errEl.classList.remove('hidden');
+        }
+        showToast(msg, 'error');
+    } finally {
+        csBusy = false;
+        if (loadEl) loadEl.classList.add('hidden');
+        if (btnRefresh) {
+            btnRefresh.disabled = false;
+            btnRefresh.textContent = 'Làm mới tóm tắt';
+        }
+        if (btnEmpty) {
+            btnEmpty.disabled = false;
+            btnEmpty.textContent = 'Tạo tóm tắt chi tiết bằng AI';
+        }
+    }
+}
+</script>
+{% endblock %}

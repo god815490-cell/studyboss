@@ -6,208 +6,217 @@
 {% set p2_hp_ratio = ([([p2_hp / p2_max_hp, 0.0]|max), 1.0]|min) %}
 {% set p2_hp_pct = (p2_hp_ratio * 100)|int %}
 {% set p2_matched = current_boss.phase2_matched or [] %}
-<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-4 sm:py-6 flex-1 flex flex-col gap-6">
-    <!-- Top Floating Liquid Glass Combat Header (Warm Light Canvas Preserved) -->
-    <header class="glass-panel rounded-full px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-3 shadow-pill">
-        <div class="flex flex-wrap items-center gap-2">
-            <a href="/dashboard" class="ceramic-pressable inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ceramic border border-espresso/10 hover:border-coral hover:text-coral text-xs font-semibold text-espresso">
+{% set hero_hearts = data.user.hearts or 0 %}
+{% set hero_max_hearts = data.user.max_hearts or 5 %}
+{% set hero_hp_pct = ([([((hero_hearts / hero_max_hearts) * 100)|int, 0]|max), 100]|min) %}
+<div class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-3 sm:py-5 flex-1 flex flex-col gap-5">
+    <!-- Clean Top Combat Header -->
+    <header class="glass-panel rounded-full px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shadow-pill">
+        <div class="flex items-center gap-2">
+            <a href="/dashboard" class="btn-ceramic-outline px-3 py-1.5 rounded-full hover:border-coral hover:text-coral text-xs font-semibold">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-                <span>Thoát trận</span>
+                <span>Thoát</span>
             </a>
             <a href="/boss?boss_id={{ current_boss.id }}" class="btn-ceramic px-3 py-1.5 rounded-full text-xs font-semibold">
                 ← Pha 1
             </a>
-            <span class="font-serif text-lg sm:text-xl font-bold text-espresso ml-1">Trận Boss · <span class="text-coral">Pha 2 Nổi Giận</span></span>
+            <span class="font-serif text-base sm:text-lg font-bold text-espresso ml-1">Pha 2 · <span class="text-coral">Nối cặp chí mạng</span></span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            <div class="px-3 py-1.5 rounded-full bg-ceramic border border-espresso/10 flex items-center gap-2 shadow-ceramic">
-                <span class="text-stone">{{ data.user.name }}:</span>
-                <div id="p2-player-hearts" class="flex items-center gap-1" aria-label="Sinh lực người chơi">
-                    {% for i in range(data.user.hearts) %}
-                    <svg class="w-3.5 h-3.5 text-coral fill-current" viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.33-8.55C.78 9.04 2.4 5 6.3 5c2.1 0 3.7 1.15 4.7 2.55C12 6.15 13.6 5 15.7 5c3.9 0 5.52 4.04 3.63 7.45C17 16.65 12 21 12 21z"/></svg>
-                    {% endfor %}
-                    {% for i in range(data.user.max_hearts - data.user.hearts) %}
-                    <svg class="w-3.5 h-3.5 text-espresso/15 fill-current" viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.33-8.55C.78 9.04 2.4 5 6.3 5c2.1 0 3.7 1.15 4.7 2.55C12 6.15 13.6 5 15.7 5c3.9 0 5.52 4.04 3.63 7.45C17 16.65 12 21 12 21z"/></svg>
-                    {% endfor %}
-                </div>
-            </div>
-
+        <div class="flex items-center gap-2 text-xs font-semibold">
             <button type="button" onclick="useP2Item('heal')" title="Dùng Bình máu hồi 1 tim"
                     class="btn-ceramic px-3 py-1.5 rounded-full font-mono text-[11px] font-bold">
-                <svg class="w-3.5 h-3.5 text-coral" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-7-4.35-9.33-8.55C.78 9.04 2.4 5 6.3 5c2.1 0 3.7 1.15 4.7 2.55C12 6.15 13.6 5 15.7 5c3.9 0 5.52 4.04 3.63 7.45C17 16.65 12 21 12 21z"/></svg>
-                <span>HEAL ×<span id="p2-heal">{{ data.user.inventory.heal }}</span></span>
+                <span class="text-coral">♥</span> Hồi (<span id="p2-heal">{{ data.user.inventory.heal }}</span>)
             </button>
-            <button type="button" disabled aria-disabled="true" title="Gợi ý 50/50 chỉ áp dụng ở Pha 1 (Trắc nghiệm)"
-                    class="px-3 py-1.5 rounded-full bg-sand border border-espresso/10 font-mono text-[11px] text-stone opacity-50 cursor-not-allowed">
-                50/50 ×<span id="p2-fifty">{{ data.user.inventory.fifty }}</span>
-            </button>
-            <button type="button" disabled aria-disabled="true" title="Bỏ qua câu chỉ áp dụng ở Pha 1 (Trắc nghiệm)"
-                    class="px-3 py-1.5 rounded-full bg-sand border border-espresso/10 font-mono text-[11px] text-stone opacity-50 cursor-not-allowed">
-                SKIP ×<span id="p2-skip">{{ data.user.inventory.skip }}</span>
-            </button>
-            <button type="button" id="p2-btn-revive" onclick="useP2Item('revive')" title="Nghỉ ngơi hồi 2 tim khi đã hết tim &amp; hết bình máu"
-                    class="{% if data.user.hearts > 0 %}hidden {% endif %}ceramic-pressable px-3.5 py-1.5 rounded-full bg-mint text-[#FFFDF9] font-mono text-[11px] font-bold">
-                HỒI SINH
+            <button type="button" id="p2-btn-revive" onclick="useP2Item('revive')" title="Hồi sinh 2 tim"
+                    class="{% if hero_hearts > 0 %}hidden {% endif %}ceramic-pressable px-3.5 py-1.5 rounded-full bg-mint text-[#FFFDF9] font-mono text-[11px] font-bold">
+                Hồi sinh
             </button>
             <button type="button" onclick="useP2Item('reset')"
                     class="btn-ceramic px-3 py-1.5 rounded-full font-mono text-[11px] font-bold text-terracotta">
-                ↻ HỒI BOSS
+                ↻ Hồi Boss
             </button>
         </div>
     </header>
 
-    <!-- Asymmetric 5 / 7 Combat Bento -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- Left (5/12): Isolated Frosted Dark Espresso Boss Stage (#1E1916) with Subtle Glass Rim -->
-        <aside class="lg:col-span-5 boss-stage-espresso rounded-[28px] overflow-hidden relative">
-            <!-- Specular Top Glass Glint -->
-            <div class="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#FFFDF9]/40 to-transparent" aria-hidden="true"></div>
+    <!-- 2-Column Layout: Pokémon-Style Enraged Arena (5/12) + Multi-Color Matching Matrix (7/12) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- LEFT (5/12): Pokémon-Style 2-Character Enraged Battle Stage -->
+        <aside id="p2-arena-stage" class="lg:col-span-5 boss-stage-espresso rounded-[28px] p-4 sm:p-5 flex flex-col justify-between gap-4 overflow-hidden relative">
+            <div class="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#FFFDF9]/35 to-transparent" aria-hidden="true"></div>
 
-            <div class="px-5 py-3.5 bg-white/[0.04] border-b border-white/[0.12] flex items-center justify-between">
-                <span class="inline-flex items-center gap-1.5 sb-tag text-coral">
-                    <span class="w-1.5 h-1.5 rounded-full bg-coral animate-pulse"></span>
-                    ENRAGED · PHA 02
-                </span>
-                <span class="sb-tag text-[#F0C28A]">OVERDRIVE // {{ (current_boss.svg_type or 'dragon')|upper }}</span>
+            <!-- Boss Status Plate (Top) -->
+            <div class="p-3.5 rounded-2xl bg-white/[0.07] border border-white/15 space-y-2 relative z-10">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="font-serif text-lg sm:text-xl font-bold text-[#FAF6F0] truncate">{{ current_boss.name or 'Boss Học Phần' }}</h2>
+                    <span class="sb-tag text-coral shrink-0">PHA 2</span>
+                </div>
+                <div class="h-3.5 rounded-full bg-black/50 border border-white/15 relative overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="{{ current_boss.max_hp or 1 }}" aria-valuenow="{{ p2_hp }}">
+                    <div id="p2-hp-trail" class="boss-hp-trail w-full h-full bg-gradient-to-r from-[#D99B56] to-[#FDE6C4] rounded-full absolute inset-0 opacity-85" style="transform: scaleX({{ '%.4f'|format(p2_hp_ratio) }});"></div>
+                    <div id="p2-hp-bar" class="boss-hp-fill w-full h-full bg-gradient-to-r from-[#C84B2C] via-coral to-[#F28B6D] rounded-full relative" style="transform: scaleX({{ '%.4f'|format(p2_hp_ratio) }});"></div>
+                    <div class="hp-segmented-dark absolute inset-0 pointer-events-none"></div>
+                </div>
+                <p id="p2-hp-text" class="font-mono text-[11px] text-[#FAF6F0] font-bold text-right">HP {{ p2_hp }} / {{ current_boss.max_hp or 0 }} ({{ p2_hp_pct }}%)</p>
             </div>
 
-            <div class="p-6 flex flex-col items-center text-center space-y-5 relative">
-                <!-- Sculpted Bronze-Gold & Coral Enraged Geometric Boss Illustration -->
-                <div class="relative w-full py-3 flex items-center justify-center min-h-[205px]">
-                    <div class="absolute w-48 h-48 rounded-full border border-[#F0C28A]/15 pointer-events-none"></div>
-                    <div class="absolute w-36 h-36 rounded-full border border-coral/25 border-dashed pointer-events-none"></div>
-
-                    <div id="p2-boss-emblem" class="boss-float relative z-10 flex flex-col items-center justify-center">
-                        <svg class="w-44 h-40" viewBox="0 0 220 190" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <defs>
-                                <linearGradient id="p2Bronze" x1="30" y1="12" x2="190" y2="178" gradientUnits="userSpaceOnUse">
-                                    <stop offset="0%" stop-color="#FDE6C4"/>
-                                    <stop offset="48%" stop-color="#D99B56"/>
-                                    <stop offset="100%" stop-color="#7A4420"/>
-                                </linearGradient>
-                                <linearGradient id="p2Coral" x1="55" y1="20" x2="165" y2="170" gradientUnits="userSpaceOnUse">
-                                    <stop offset="0%" stop-color="#F59478"/>
-                                    <stop offset="52%" stop-color="#E86A4A"/>
-                                    <stop offset="100%" stop-color="#582015"/>
-                                </linearGradient>
-                            </defs>
-                            <ellipse cx="110" cy="176" rx="70" ry="6.5" fill="#E86A4A" fill-opacity="0.22"/>
-                            {% if current_boss.svg_type == 'hydra' %}
-                            <path d="M52 114L94 146H126L168 114" stroke="url(#p2Bronze)" stroke-width="2.2"/>
-                            <polygon points="48,48 76,60 82,98 58,120 32,106 28,72" fill="#2A221E" stroke="url(#p2Bronze)" stroke-width="1.6"/>
-                            <polygon points="172,48 192,72 188,106 162,120 138,98 144,60" fill="#2A221E" stroke="url(#p2Bronze)" stroke-width="1.6"/>
-                            <polygon points="110,16 146,44 152,108 110,152 68,108 74,44" fill="url(#p2Coral)" fill-opacity="0.78" stroke="url(#p2Bronze)" stroke-width="2"/>
-                            <polygon points="110,32 134,54 136,102 110,134 84,102 86,54" fill="#1E1916" stroke="#E86A4A" stroke-width="1.5"/>
-                            <polygon points="90,72 106,80 96,86" fill="#FDE6C4"/>
-                            <polygon points="130,72 114,80 124,86" fill="#FDE6C4"/>
-                            {% elif current_boss.svg_type == 'golem' %}
-                            <polygon points="24,54 50,42 56,102 30,114" fill="#2A221E" stroke="url(#p2Bronze)" stroke-width="1.7"/>
-                            <polygon points="196,54 170,42 164,102 190,114" fill="#2A221E" stroke="url(#p2Bronze)" stroke-width="1.7"/>
-                            <polygon points="74,22 146,22 164,52 152,148 110,166 68,148 56,52" fill="#3B2B23" stroke="url(#p2Bronze)" stroke-width="2"/>
-                            <polygon points="84,38 136,38 146,60 138,136 110,152 82,136 74,60" fill="#1A1512" stroke="#E86A4A" stroke-width="1.6"/>
-                            <rect x="86" y="60" width="48" height="10" fill="url(#p2Coral)" stroke="#FDE6C4" stroke-width="1.2"/>
-                            <polygon points="110,88 130,100 130,124 110,136 90,124 90,100" fill="url(#p2Coral)" fill-opacity="0.45" stroke="#F0C28A" stroke-width="1.6"/>
-                            {% elif current_boss.svg_type == 'titan' %}
-                            <ellipse cx="110" cy="94" rx="84" ry="26" transform="rotate(-18 110 94)" stroke="url(#p2Bronze)" stroke-width="1.5" stroke-dasharray="6 4"/>
-                            <ellipse cx="110" cy="94" rx="84" ry="26" transform="rotate(18 110 94)" stroke="#E86A4A" stroke-width="1.6"/>
-                            <polygon points="110,20 158,64 146,132 110,162 74,132 62,64" fill="#2F2520" stroke="url(#p2Bronze)" stroke-width="2"/>
-                            <polygon points="110,36 142,68 134,122 110,146 86,122 78,68" fill="url(#p2Coral)" fill-opacity="0.45" stroke="#FDE6C4" stroke-width="1.4"/>
-                            <polygon points="88,76 104,82 94,88" fill="#FDE6C4"/>
-                            <polygon points="132,76 116,82 126,88" fill="#FDE6C4"/>
-                            {% elif current_boss.svg_type == 'slime' %}
-                            <polygon points="110,14 120,26 110,36 100,26" fill="url(#p2Bronze)"/>
-                            <polygon points="110,34 158,54 176,104 160,154 110,166 60,154 44,104 62,54" fill="#32241F" stroke="url(#p2Coral)" stroke-width="2"/>
-                            <polygon points="110,64 136,98 110,132 84,98" fill="url(#p2Coral)" fill-opacity="0.45" stroke="url(#p2Bronze)" stroke-width="1.8"/>
-                            <rect x="82" y="92" width="12" height="4" fill="#FDE6C4"/>
-                            <rect x="126" y="92" width="12" height="4" fill="#FDE6C4"/>
-                            {% else %}
-                            <polygon points="60,70 14,38 28,92 54,116" fill="#2C221D" stroke="url(#p2Bronze)" stroke-width="1.7"/>
-                            <polygon points="160,70 206,38 192,92 166,116" fill="#2C221D" stroke="url(#p2Bronze)" stroke-width="1.7"/>
-                            <polygon points="78,44 48,12 92,32" fill="url(#p2Bronze)" stroke="#FDE6C4" stroke-width="1"/>
-                            <polygon points="142,44 172,12 128,32" fill="url(#p2Bronze)" stroke="#FDE6C4" stroke-width="1"/>
-                            <polygon points="110,22 154,50 162,110 110,164 58,110 66,50" fill="url(#p2Coral)" fill-opacity="0.78" stroke="url(#p2Bronze)" stroke-width="2"/>
-                            <polygon points="110,40 140,62 144,106 110,146 76,106 80,62" fill="#1C1613" stroke="#F0C28A" stroke-width="1.5"/>
-                            <polygon points="84,74 104,84 90,90" fill="#FDE6C4"/>
-                            <polygon points="136,74 116,84 130,90" fill="#FDE6C4"/>
-                            <polygon points="110,98 124,116 110,134 96,116" fill="#E86A4A" fill-opacity="0.48" stroke="#FDE6C4" stroke-width="1.4"/>
-                            {% endif %}
+            <!-- Diagonal Pokémon Stage (Boss Top-Right vs Hero Bottom-Left) -->
+            <div class="relative min-h-[250px] flex flex-col justify-between py-1">
+                <!-- Center Projectile FX -->
+                <div class="pointer-events-none absolute inset-0 flex items-center justify-center z-30 overflow-hidden" aria-hidden="true">
+                    <div id="p2-projectile" class="opacity-0 w-14 h-14 flex items-center justify-center">
+                        <svg id="p2-projectile-svg" class="w-12 h-12" viewBox="0 0 64 64" fill="none">
+                            <circle cx="32" cy="32" r="13" fill="#FDE6C4" fill-opacity="0.95"/>
+                            <circle cx="32" cy="32" r="21" stroke="#3B6EF6" stroke-width="3" stroke-dasharray="6 4"/>
                         </svg>
-                        <div class="flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/[0.06] border border-[#F0C28A]/40">
-                            <span class="sb-tag text-[#F0C28A]">ENRAGED CORE</span>
-                            <span class="text-white/30">|</span>
-                            <span class="font-mono text-xs text-[#FAF6F0]">
-                                {% if current_boss.svg_type == 'hydra' %}$\iint${% elif current_boss.svg_type == 'golem' %}$\sum${% elif current_boss.svg_type == 'titan' %}$\infty${% elif current_boss.svg_type == 'slime' %}$\lim${% else %}$\partial${% endif %}
-                            </span>
+                    </div>
+                </div>
+
+                <!-- Boss Top-Right -->
+                <div class="flex justify-end pr-2 relative z-10">
+                    <div class="flex flex-col items-center">
+                        <div class="relative flex items-center justify-center">
+                            <div id="p2-boss-emblem" class="boss-float relative z-10 {% if p2_hp <= 0 %}boss-defeated{% endif %}">
+                                <svg class="w-36 h-32" viewBox="0 0 220 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <defs>
+                                        <linearGradient id="p2Bronze" x1="30" y1="12" x2="190" y2="178" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#FDE6C4"/><stop offset="48%" stop-color="#D99B56"/><stop offset="100%" stop-color="#7A4420"/>
+                                        </linearGradient>
+                                        <linearGradient id="p2Coral" x1="55" y1="20" x2="165" y2="170" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#F59478"/><stop offset="52%" stop-color="#E86A4A"/><stop offset="100%" stop-color="#582015"/>
+                                        </linearGradient>
+                                    </defs>
+                                    {% if current_boss.svg_type == 'hydra' %}
+                                    <path d="M52 114L94 146H126L168 114" stroke="url(#p2Bronze)" stroke-width="2.2"/>
+                                    <polygon points="48,48 76,60 82,98 58,120 32,106 28,72" fill="#2A221E" stroke="url(#p2Bronze)" stroke-width="1.6"/>
+                                    <polygon points="172,48 192,72 188,106 162,120 138,98 144,60" fill="#2A221E" stroke="url(#p2Bronze)" stroke-width="1.6"/>
+                                    <polygon points="110,16 146,44 152,108 110,152 68,108 74,44" fill="url(#p2Coral)" fill-opacity="0.78" stroke="url(#p2Bronze)" stroke-width="2"/>
+                                    <polygon points="90,72 106,80 96,86" fill="#FDE6C4"/>
+                                    <polygon points="130,72 114,80 124,86" fill="#FDE6C4"/>
+                                    {% elif current_boss.svg_type == 'golem' %}
+                                    <polygon points="74,22 146,22 164,52 152,148 110,166 68,148 56,52" fill="#3B2B23" stroke="url(#p2Bronze)" stroke-width="2"/>
+                                    <polygon points="84,38 136,38 146,60 138,136 110,152 82,136 74,60" fill="#1A1512" stroke="#E86A4A" stroke-width="1.6"/>
+                                    <rect x="86" y="60" width="48" height="10" fill="url(#p2Coral)" stroke="#FDE6C4" stroke-width="1.2"/>
+                                    {% elif current_boss.svg_type == 'titan' %}
+                                    <ellipse cx="110" cy="94" rx="84" ry="26" transform="rotate(-18 110 94)" stroke="url(#p2Bronze)" stroke-width="1.5" stroke-dasharray="6 4"/>
+                                    <ellipse cx="110" cy="94" rx="84" ry="26" transform="rotate(18 110 94)" stroke="#E86A4A" stroke-width="1.6"/>
+                                    <polygon points="110,20 158,64 146,132 110,162 74,132 62,64" fill="#2F2520" stroke="url(#p2Bronze)" stroke-width="2"/>
+                                    <polygon points="88,76 104,82 94,88" fill="#FDE6C4"/>
+                                    <polygon points="132,76 116,82 126,88" fill="#FDE6C4"/>
+                                    {% elif current_boss.svg_type == 'slime' %}
+                                    <polygon points="110,34 158,54 176,104 160,154 110,166 60,154 44,104 62,54" fill="#32241F" stroke="url(#p2Coral)" stroke-width="2"/>
+                                    <polygon points="110,64 136,98 110,132 84,98" fill="url(#p2Coral)" fill-opacity="0.45" stroke="url(#p2Bronze)" stroke-width="1.8"/>
+                                    <rect x="82" y="92" width="12" height="4" fill="#FDE6C4"/>
+                                    <rect x="126" y="92" width="12" height="4" fill="#FDE6C4"/>
+                                    {% else %}
+                                    <polygon points="60,70 14,38 28,92 54,116" fill="#2C221D" stroke="url(#p2Bronze)" stroke-width="1.7"/>
+                                    <polygon points="160,70 206,38 192,92 166,116" fill="#2C221D" stroke="url(#p2Bronze)" stroke-width="1.7"/>
+                                    <polygon points="78,44 48,12 92,32" fill="url(#p2Bronze)" stroke="#FDE6C4" stroke-width="1"/>
+                                    <polygon points="142,44 172,12 128,32" fill="url(#p2Bronze)" stroke="#FDE6C4" stroke-width="1"/>
+                                    <polygon points="110,22 154,50 162,110 110,164 58,110 66,50" fill="url(#p2Coral)" fill-opacity="0.78" stroke="url(#p2Bronze)" stroke-width="2"/>
+                                    <polygon points="84,74 104,84 90,90" fill="#FDE6C4"/>
+                                    <polygon points="136,74 116,84 130,90" fill="#FDE6C4"/>
+                                    {% endif %}
+                                </svg>
+                            </div>
+                            <svg id="p2-boss-slash" class="pointer-events-none absolute inset-0 m-auto w-24 h-24 opacity-0 z-20" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+                                <path d="M18 98L102 18" stroke="#FDE6C4" stroke-width="7" stroke-linecap="round"/>
+                                <path d="M26 104L108 26" stroke="#3B6EF6" stroke-width="3" stroke-linecap="round"/>
+                            </svg>
+                            <span id="p2-dmg-popup"
+                                  class="boss-dmg-popup font-mono text-2xl font-bold text-[#FDE6C4] absolute -top-2 right-0 opacity-0 translate-y-3 pointer-events-none z-30"></span>
                         </div>
-                    </div>
-
-                    <span id="p2-dmg-popup"
-                          class="boss-dmg-popup font-mono text-2xl sm:text-3xl font-bold text-[#FDE6C4] absolute right-3 top-2 opacity-0 translate-y-3 pointer-events-none z-20"></span>
-                </div>
-
-                <div>
-                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[#FAF6F0]">{{ current_boss.name or 'Boss Học Phần' }}</h2>
-                    <p class="sb-tag text-[#FAF6F0]/65 mt-1">LIÊN KẾT CHÍ MẠNG · PHA 2</p>
-                </div>
-
-                <!-- 60fps Smooth Segmented HP Gauge with Trailing Bronze Bar -->
-                <div class="w-full p-4 rounded-2xl bg-white/[0.05] border border-white/15 space-y-2">
-                    <div class="h-4 rounded-full bg-black/45 border border-white/15 relative overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="{{ current_boss.max_hp or 1 }}" aria-valuenow="{{ p2_hp }}">
-                        <div id="p2-hp-trail" class="boss-hp-trail w-full h-full bg-gradient-to-r from-[#D99B56] to-[#FDE6C4] rounded-full absolute inset-0 opacity-85" style="transform: scaleX({{ '%.4f'|format(p2_hp_ratio) }});"></div>
-                        <div id="p2-hp-bar" class="boss-hp-fill w-full h-full bg-gradient-to-r from-[#C84B2C] via-coral to-[#F28B6D] rounded-full relative" style="transform: scaleX({{ '%.4f'|format(p2_hp_ratio) }});"></div>
-                        <div class="hp-segmented-dark absolute inset-0 pointer-events-none"></div>
-                    </div>
-                    <div class="flex items-center justify-between text-[11px]">
-                        <p id="p2-hp-text" class="font-mono text-[#FAF6F0] font-bold">HP {{ p2_hp }} / {{ current_boss.max_hp or 0 }} ({{ p2_hp_pct }}%)</p>
-                        <span class="sb-tag text-coral">60FPS SYNC</span>
+                        <div class="pokemon-platform w-36 h-5 -mt-2"></div>
                     </div>
                 </div>
 
-                <div class="w-full p-4 rounded-2xl bg-white/[0.05] border border-white/15 border-l-4 border-l-[#F0C28A] text-left text-xs text-[#FAF6F0]/90">
-                    <span class="sb-tag text-[#F0C28A] block mb-1">ĐIỂM YẾU CHÍ MẠNG</span>
-                    {{ current_boss.weakness or 'Nối cặp công thức trọng tâm' }}
+                <!-- Hero Bottom-Left -->
+                <div class="flex justify-start pl-2 -mt-6 relative z-10">
+                    <div class="flex flex-col items-center">
+                        <div class="relative flex items-center justify-center">
+                            <div id="p2-hero-avatar" class="hero-idle relative z-10">
+                                <svg class="w-28 h-28" viewBox="0 0 180 175" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <defs>
+                                        <linearGradient id="p2HeroCloak" x1="30" y1="60" x2="140" y2="165" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#3B6EF6"/><stop offset="100%" stop-color="#1E3A8A"/>
+                                        </linearGradient>
+                                        <linearGradient id="p2HeroArmor" x1="55" y1="25" x2="125" y2="135" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#FAF6F0"/><stop offset="100%" stop-color="#D6CEC4"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <path d="M52 78L24 148L72 156L84 96Z" fill="url(#p2HeroCloak)" stroke="#93C5FD" stroke-width="1.5"/>
+                                    <path d="M126 88L162 24L168 34L134 94Z" fill="#FDE6C4" stroke="#D95D39" stroke-width="1.6"/>
+                                    <polygon points="74,66 116,66 124,132 106,154 78,154 64,132" fill="url(#p2HeroArmor)" stroke="#3B6EF6" stroke-width="2"/>
+                                    <path d="M52 86L76 80L78 122L62 136L46 120Z" fill="#1E293B" stroke="#F0C28A" stroke-width="2"/>
+                                    <polygon points="74,34 114,30 124,52 114,68 76,68 66,52" fill="url(#p2HeroArmor)" stroke="#3B6EF6" stroke-width="2"/>
+                                    <polygon points="92,45 120,44 117,54 90,54" fill="#1E1916" stroke="#93C5FD" stroke-width="1.2"/>
+                                    <rect x="104" y="47" width="10" height="3.5" rx="1.5" fill="#60A5FA"/>
+                                </svg>
+                            </div>
+                            <svg id="p2-hero-slash" class="pointer-events-none absolute inset-0 m-auto w-20 h-20 opacity-0 z-20" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+                                <path d="M98 18L20 98" stroke="#EF4444" stroke-width="8" stroke-linecap="round"/>
+                                <path d="M22 26L96 96" stroke="#FCA5A5" stroke-width="4" stroke-linecap="round"/>
+                            </svg>
+                            <span id="p2-hero-dmg-popup"
+                                  class="boss-dmg-popup font-mono text-xl font-bold text-coral absolute -top-2 right-0 opacity-0 translate-y-3 pointer-events-none z-30"></span>
+                        </div>
+                        <div class="pokemon-platform pokemon-platform-hero w-32 h-5 -mt-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Player Status Box (Bottom) -->
+            <div class="p-3.5 rounded-2xl bg-white/[0.07] border border-white/15 space-y-2 relative z-10">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-xs text-[#FAF6F0] truncate">{{ data.user.name }} · LV.<span class="global-level-val">{{ data.user.level }}</span></span>
+                    <div id="p2-player-hearts" class="flex items-center gap-0.5 shrink-0" aria-label="Sinh lực người chơi">
+                        {% for i in range(hero_hearts) %}
+                        <svg class="w-3.5 h-3.5 text-coral fill-current" viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.33-8.55C.78 9.04 2.4 5 6.3 5c2.1 0 3.7 1.15 4.7 2.55C12 6.15 13.6 5 15.7 5c3.9 0 5.52 4.04 3.63 7.45C17 16.65 12 21 12 21z"/></svg>
+                        {% endfor %}
+                        {% for i in range(hero_max_hearts - hero_hearts) %}
+                        <svg class="w-3.5 h-3.5 text-white/15 fill-current" viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.33-8.55C.78 9.04 2.4 5 6.3 5c2.1 0 3.7 1.15 4.7 2.55C12 6.15 13.6 5 15.7 5c3.9 0 5.52 4.04 3.63 7.45C17 16.65 12 21 12 21z"/></svg>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="h-2 rounded-full bg-black/45 border border-white/15 overflow-hidden">
+                    <div id="p2-hero-hp-bar" class="h-full rounded-full transition-all duration-300 {% if hero_hearts <= 1 %}bg-coral{% else %}bg-mint{% endif %}" style="width: {{ hero_hp_pct }}%"></div>
                 </div>
             </div>
         </aside>
 
-        <!-- Right (7/12): Matte Ceramic Server-Verified Concept Matching Matrix -->
+        <!-- RIGHT (7/12): Color-Coded Concept Matching Matrix -->
         <section class="lg:col-span-7 ceramic-card rounded-3xl overflow-hidden">
-            <div class="px-6 py-4 bg-sand/70 border-b border-espresso/[0.08] flex flex-wrap items-center justify-between gap-2">
-                <span class="sb-tag text-terracotta">MA TRẬN NỐI CẶP · CHẤM TRÊN SERVER</span>
-                <span id="match-progress" class="px-3 py-1 rounded-full bg-mint/[0.12] text-mint font-mono text-xs font-bold">Đã xác thực: {{ p2_matched|length }} / 4 cặp</span>
+            <div class="px-5 sm:px-6 py-4 bg-sand/70 border-b border-espresso/[0.08] flex flex-wrap items-center justify-between gap-2">
+                <h1 class="font-serif text-lg sm:text-xl font-bold text-espresso">
+                    {% if phase2_is_custom %}Nối khái niệm với giải thích tương ứng{% else %}Nối hàm số với đạo hàm tương ứng{% endif %}
+                </h1>
+                <span id="match-progress" class="px-3 py-1 rounded-full bg-mint/[0.12] text-mint font-mono text-xs font-bold">Đã khớp: {{ p2_matched|length }} / 4</span>
             </div>
 
-            <div class="p-6 sm:p-7 space-y-6">
-                <div>
-                    <h1 class="font-serif text-2xl sm:text-3xl font-bold text-espresso">
-                        {% if phase2_is_custom %}Nối mỗi khái niệm với giải thích tương ứng{% else %}Nối mỗi hàm số với đạo hàm của nó{% endif %}
-                    </h1>
-                    <p class="text-xs sm:text-[13px] text-stone mt-1 leading-relaxed">
-                        {% if phase2_is_custom %}Chọn 1 khái niệm ở cột A rồi chọn giải thích tương ứng ở cột B để tạo liên kết, sau đó nhấn <strong class="text-terracotta">Tung đòn chí mạng</strong>.{% else %}Chọn 1 hàm số ở cột A rồi chọn đạo hàm tương ứng ở cột B để tạo liên kết, sau đó nhấn <strong class="text-terracotta">Tung đòn chí mạng</strong>.{% endif %}
-                    </p>
-                </div>
+            <div class="p-5 sm:p-6 space-y-5">
+                <p class="text-xs text-stone leading-relaxed">
+                    Chọn 1 ô ở <strong class="text-espresso">Cột A</strong> rồi chọn ô tương ứng ở <strong class="text-espresso">Cột B</strong>. Mỗi cặp nối có <strong class="text-espresso">một màu riêng biệt</strong> ở cả hai bên để dễ phân biệt.
+                </p>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 items-start">
-                    <div class="space-y-3" id="left-col">
-                        <p class="sb-tag text-stone">CỘT A · KHÁI NIỆM NGUỒN</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                    <div class="space-y-2.5" id="left-col">
+                        <p class="sb-tag text-stone">CỘT A</p>
                         {% for pair in phase2_pairs %}
                         <button type="button" onclick="pickLeft({{ pair.id }})" id="left-{{ pair.id }}"
-                                class="ceramic-pressable w-full p-4 rounded-2xl bg-sand/60 border border-espresso/10 hover:border-terracotta font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 shadow-ceramic">
+                                class="ceramic-pressable w-full p-3.5 rounded-2xl bg-sand/60 border border-espresso/10 hover:border-terracotta font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 shadow-ceramic">
                             <span class="rich-math-text min-w-0 break-words overflow-x-auto flex-1">{{ pair.left }}</span>
-                            <span id="status-l-{{ pair.id }}" class="font-mono text-[11px] text-stone shrink-0">CHỌN</span>
+                            <span id="status-l-{{ pair.id }}" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full text-stone shrink-0">CHỌN</span>
                         </button>
                         {% endfor %}
                     </div>
 
-                    <div class="space-y-3" id="right-col">
-                        <p class="sb-tag text-stone">CỘT B · BIỂU THỨC ĐÍCH</p>
+                    <div class="space-y-2.5" id="right-col">
+                        <p class="sb-tag text-stone">CỘT B</p>
                         {% for ridx in phase2_right_order %}
                         {% set pair = phase2_pairs[ridx] %}
                         <button type="button" onclick="pickRightSlot({{ loop.index0 }})" id="right-slot-{{ loop.index0 }}"
-                                class="ceramic-pressable w-full p-4 rounded-2xl bg-sand/60 border border-espresso/10 hover:border-terracotta font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 shadow-ceramic">
+                                class="ceramic-pressable w-full p-3.5 rounded-2xl bg-sand/60 border border-espresso/10 hover:border-terracotta font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 shadow-ceramic">
                             <span class="rich-math-text min-w-0 break-words overflow-x-auto flex-1">{{ pair.right }}</span>
-                            <span id="status-r-slot-{{ loop.index0 }}" class="font-mono text-[11px] text-stone shrink-0">NỐI</span>
+                            <span id="status-r-slot-{{ loop.index0 }}" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full text-stone shrink-0">NỐI</span>
                         </button>
                         {% endfor %}
                     </div>
@@ -216,8 +225,8 @@
                 {{ ai_error_box(box_id="p2-error-box", title_id="p2-error-title", msg_id="p2-error-msg", retry_onclick="") }}
 
                 <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-espresso/[0.08]">
-                    <span id="p2-combo" class="text-xs font-semibold text-stone">Chờ gửi cặp ghép lên Server xác thực</span>
-                    <button type="button" id="p2-strike-btn" onclick="unleashStrike()" class="btn-primary px-6 py-3 rounded-full text-xs sm:text-sm">
+                    <span id="p2-combo" class="text-xs font-medium text-stone">Chọn 1 mục ở Cột A rồi nối với Cột B</span>
+                    <button type="button" id="p2-strike-btn" onclick="unleashStrike()" class="btn-primary px-6 py-2.5 rounded-full text-xs sm:text-sm">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
                         <span>Tung đòn chí mạng</span>
                     </button>
@@ -230,6 +239,43 @@
 <script>
 const BOSS_ID = {{ (current_boss.id or 'dragon') | tojson }};
 const RIGHT_SLOT_ORDER = {{ phase2_right_order | tojson }};
+
+/* 4 Distinct, Easy-to-Read High-Contrast Pair Colors (Same color on both ends of each pair) */
+const PAIR_COLORS = [
+    {
+        name: 'CẶP 1',
+        border: '#0D9488',
+        bg: 'rgba(13, 148, 136, 0.13)',
+        bgPending: 'rgba(13, 148, 136, 0.08)',
+        badgeBg: '#0D9488',
+        badgeText: '#FFFFFF'
+    },
+    {
+        name: 'CẶP 2',
+        border: '#2563EB',
+        bg: 'rgba(37, 99, 235, 0.12)',
+        bgPending: 'rgba(37, 99, 235, 0.07)',
+        badgeBg: '#2563EB',
+        badgeText: '#FFFFFF'
+    },
+    {
+        name: 'CẶP 3',
+        border: '#D97706',
+        bg: 'rgba(217, 119, 6, 0.15)',
+        bgPending: 'rgba(217, 119, 6, 0.09)',
+        badgeBg: '#B45309',
+        badgeText: '#FFFFFF'
+    },
+    {
+        name: 'CẶP 4',
+        border: '#E11D48',
+        bg: 'rgba(225, 29, 72, 0.12)',
+        bgPending: 'rgba(225, 29, 72, 0.07)',
+        badgeBg: '#BE123C',
+        badgeText: '#FFFFFF'
+    }
+];
+
 let activeLeft = null;
 let verifiedSet = new Set({{ (current_boss.phase2_matched or []) | tojson }});
 let pendingPairs = {};
@@ -237,10 +283,19 @@ let p2Busy = false;
 let p2HpRaf = null;
 let p2DisplayedHp = {{ current_boss.hp or 0 }};
 let p2DmgTimer = null;
+let p2HeroDmgTimer = null;
+
+function playP2OneShot(el, cls, ms) {
+    if (!el) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), ms);
+}
 
 function buildHeartSvg(active) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', active ? 'w-3.5 h-3.5 text-coral fill-current' : 'w-3.5 h-3.5 text-espresso/15 fill-current');
+    svg.setAttribute('class', active ? 'w-3.5 h-3.5 text-coral fill-current' : 'w-3.5 h-3.5 text-white/15 fill-current');
     svg.setAttribute('viewBox', '0 0 24 24');
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', 'M12 21s-7-4.35-9.33-8.55C.78 9.04 2.4 5 6.3 5c2.1 0 3.7 1.15 4.7 2.55C12 6.15 13.6 5 15.7 5c3.9 0 5.52 4.04 3.63 7.45C17 16.65 12 21 12 21z');
@@ -251,19 +306,25 @@ function buildHeartSvg(active) {
 function renderP2Hearts(user) {
     if (!user) return;
     const heartsEl = document.getElementById('p2-player-hearts');
+    const hearts = Math.max(0, Number(user.hearts) || 0);
+    const maxHearts = Math.max(hearts, Number(user.max_hearts) || 5);
     if (heartsEl) {
         heartsEl.textContent = '';
-        const hearts = Math.max(0, Number(user.hearts) || 0);
-        const maxHearts = Math.max(hearts, Number(user.max_hearts) || 5);
         for (let i = 0; i < hearts; i++) heartsEl.appendChild(buildHeartSvg(true));
         for (let i = hearts; i < maxHearts; i++) heartsEl.appendChild(buildHeartSvg(false));
         const revBtn = document.getElementById('p2-btn-revive');
         if (revBtn) revBtn.classList.toggle('hidden', hearts > 0);
     }
+    const hpBar = document.getElementById('p2-hero-hp-bar');
+    if (hpBar) {
+        const pct = Math.max(0, Math.min(100, Math.round((hearts / Math.max(1, maxHearts)) * 100)));
+        hpBar.style.width = `${pct}%`;
+        hpBar.classList.toggle('bg-coral', hearts <= 1);
+        hpBar.classList.toggle('bg-mint', hearts > 1);
+    }
     if (user.inventory) {
-        document.getElementById('p2-heal').textContent = user.inventory.heal;
-        document.getElementById('p2-fifty').textContent = user.inventory.fifty;
-        document.getElementById('p2-skip').textContent = user.inventory.skip;
+        const hEl = document.getElementById('p2-heal');
+        if (hEl) hEl.textContent = user.inventory.heal;
     }
 }
 
@@ -275,12 +336,69 @@ function triggerP2DmgPopup(label, isHit) {
     popup.classList.remove('boss-dmg-active');
     void popup.offsetWidth;
     popup.className = isHit
-        ? 'boss-dmg-popup boss-dmg-active font-mono text-2xl sm:text-3xl font-bold text-[#FDE6C4] absolute right-3 top-2 pointer-events-none z-20'
-        : 'boss-dmg-popup boss-dmg-active font-mono text-xl sm:text-2xl font-bold text-coral absolute right-3 top-2 pointer-events-none z-20';
+        ? 'boss-dmg-popup boss-dmg-active font-mono text-2xl font-bold text-[#FDE6C4] absolute -top-2 right-0 pointer-events-none z-30'
+        : 'boss-dmg-popup boss-dmg-active font-mono text-xl font-bold text-coral absolute -top-2 right-0 pointer-events-none z-30';
     p2DmgTimer = setTimeout(() => {
         popup.classList.remove('boss-dmg-active');
         popup.classList.add('opacity-0', 'translate-y-3');
     }, 900);
+}
+
+function triggerP2HeroDmgPopup(label) {
+    const popup = document.getElementById('p2-hero-dmg-popup');
+    if (!popup) return;
+    if (p2HeroDmgTimer) clearTimeout(p2HeroDmgTimer);
+    popup.textContent = label;
+    popup.classList.remove('boss-dmg-active');
+    void popup.offsetWidth;
+    popup.className = 'boss-dmg-popup boss-dmg-active font-mono text-xl font-bold text-coral absolute -top-2 right-0 pointer-events-none z-30';
+    p2HeroDmgTimer = setTimeout(() => {
+        popup.classList.remove('boss-dmg-active');
+        popup.classList.add('opacity-0', 'translate-y-3');
+    }, 900);
+}
+
+function playP2HeroStrike(damage) {
+    const hero = document.getElementById('p2-hero-avatar');
+    const boss = document.getElementById('p2-boss-emblem');
+    const slash = document.getElementById('p2-boss-slash');
+    const proj = document.getElementById('p2-projectile');
+    const projSvg = document.getElementById('p2-projectile-svg');
+
+    if (projSvg) {
+        projSvg.innerHTML = '<circle cx="32" cy="32" r="13" fill="#FDE6C4" fill-opacity="0.95"/><circle cx="32" cy="32" r="21" stroke="#3B6EF6" stroke-width="3" stroke-dasharray="6 4"/>';
+    }
+    playP2OneShot(hero, 'hero-attack-lunge', 520);
+    playP2OneShot(proj, 'combat-projectile-hero', 440);
+    setTimeout(() => {
+        playP2OneShot(slash, 'combat-slash-active', 480);
+        playP2OneShot(boss, 'boss-hurt-flash', 540);
+        if (Number(damage) > 0) triggerP2DmgPopup(`-${damage} HP`, true);
+    }, 170);
+}
+
+function playP2BossCounter() {
+    const hero = document.getElementById('p2-hero-avatar');
+    const boss = document.getElementById('p2-boss-emblem');
+    const slash = document.getElementById('p2-hero-slash');
+    const proj = document.getElementById('p2-projectile');
+    const projSvg = document.getElementById('p2-projectile-svg');
+    const stage = document.getElementById('p2-arena-stage');
+
+    if (projSvg) {
+        projSvg.innerHTML = '<circle cx="32" cy="32" r="14" fill="#EF4444" fill-opacity="0.92"/><circle cx="32" cy="32" r="21" stroke="#F59478" stroke-width="3" stroke-dasharray="6 4"/>';
+    }
+    playP2OneShot(boss, 'boss-attack-lunge', 560);
+    playP2OneShot(proj, 'combat-projectile-boss', 460);
+    setTimeout(() => {
+        if (typeof window.triggerDamageScreenFlash === 'function') {
+            window.triggerDamageScreenFlash();
+        }
+        playP2OneShot(slash, 'combat-slash-active', 480);
+        playP2OneShot(hero, 'hero-hit-recoil', 540);
+        playP2OneShot(stage, 'arena-damage-shake', 440);
+        triggerP2HeroDmgPopup('-1 ♥');
+    }, 180);
 }
 
 function updateP2BossHp(boss) {
@@ -293,6 +411,9 @@ function updateP2BossHp(boss) {
     const hpTrail = document.getElementById('p2-hp-trail');
     if (hpBar) hpBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
     if (hpTrail) hpTrail.style.transform = `scaleX(${ratio.toFixed(4)})`;
+
+    const bossEmblem = document.getElementById('p2-boss-emblem');
+    if (bossEmblem) bossEmblem.classList.toggle('boss-defeated', curHp <= 0);
 
     if (p2HpRaf) cancelAnimationFrame(p2HpRaf);
     const startHp = p2DisplayedHp;
@@ -315,7 +436,57 @@ function updateP2BossHp(boss) {
     p2HpRaf = requestAnimationFrame(tick);
 }
 
+function applyPairCardStyle(btn, badgeEl, palette, mode, labelText) {
+    btn.style.backgroundColor = '';
+    btn.style.borderColor = '';
+    btn.style.borderStyle = '';
+    btn.style.borderWidth = '';
+    badgeEl.style.backgroundColor = '';
+    badgeEl.style.color = '';
+
+    if (mode === 'verified' && palette) {
+        btn.className = 'w-full p-3.5 rounded-2xl font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 transition-all';
+        btn.style.backgroundColor = palette.bg;
+        btn.style.borderColor = palette.border;
+        btn.style.borderWidth = '2px';
+        btn.style.borderStyle = 'solid';
+        badgeEl.className = 'font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0';
+        badgeEl.style.backgroundColor = palette.badgeBg;
+        badgeEl.style.color = palette.badgeText;
+        badgeEl.textContent = labelText;
+    } else if (mode === 'pending' && palette) {
+        btn.className = 'ceramic-pressable w-full p-3.5 rounded-2xl font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 transition-all';
+        btn.style.backgroundColor = palette.bgPending;
+        btn.style.borderColor = palette.border;
+        btn.style.borderWidth = '2px';
+        btn.style.borderStyle = 'dashed';
+        badgeEl.className = 'font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0';
+        badgeEl.style.backgroundColor = palette.badgeBg;
+        badgeEl.style.color = palette.badgeText;
+        badgeEl.textContent = labelText;
+    } else if (mode === 'active' && palette) {
+        btn.className = 'ceramic-pressable w-full p-3.5 rounded-2xl bg-ceramic-elevated font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 shadow-ceramic-hover';
+        btn.style.borderColor = palette.border;
+        btn.style.borderWidth = '2px';
+        btn.style.borderStyle = 'solid';
+        badgeEl.className = 'font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0';
+        badgeEl.style.backgroundColor = palette.badgeBg;
+        badgeEl.style.color = palette.badgeText;
+        badgeEl.textContent = labelText;
+    } else {
+        btn.className = 'ceramic-pressable w-full p-3.5 rounded-2xl bg-sand/60 border border-espresso/10 hover:border-terracotta font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 shadow-ceramic';
+        badgeEl.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded-full text-stone shrink-0';
+        badgeEl.textContent = labelText;
+    }
+}
+
 function refreshPairStyles() {
+    // Build reverse lookup: rightId -> leftId for pending pairs
+    const rightToPendingLeft = {};
+    Object.entries(pendingPairs).forEach(([lId, rId]) => {
+        rightToPendingLeft[Number(rId)] = Number(lId);
+    });
+
     [0, 1, 2, 3].forEach(i => {
         const lBtn = document.getElementById('left-' + i);
         const rSlot = RIGHT_SLOT_ORDER.indexOf(i);
@@ -324,46 +495,57 @@ function refreshPairStyles() {
         const sr = document.getElementById('status-r-slot-' + rSlot);
         if (!lBtn || !rBtn || !sl || !sr) return;
 
-        if (verifiedSet.has(i)) {
-            lBtn.className = 'w-full p-4 rounded-2xl bg-mint/10 border-2 border-mint font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0';
-            rBtn.className = 'w-full p-4 rounded-2xl bg-mint/10 border-2 border-mint font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0';
-            sl.textContent = '✓ OK'; sl.className = 'font-mono text-[11px] font-bold text-mint shrink-0';
-            sr.textContent = '✓ KHỚP'; sr.className = 'font-mono text-[11px] font-bold text-mint shrink-0';
-        } else {
-            lBtn.className = (activeLeft === i)
-                ? 'ceramic-pressable w-full p-4 rounded-2xl bg-ceramic-elevated border-2 border-terracotta font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 shadow-ceramic-hover'
-                : (i in pendingPairs
-                    ? 'ceramic-pressable w-full p-4 rounded-2xl bg-cobalt/[0.08] border-2 border-cobalt font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0'
-                    : 'ceramic-pressable w-full p-4 rounded-2xl bg-sand/60 border border-espresso/10 hover:border-terracotta font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 shadow-ceramic');
-            sl.textContent = (i in pendingPairs) ? 'ĐÃ GHÉP' : (activeLeft === i ? 'ĐANG CHỌN' : 'CHỌN');
-            sl.className = (i in pendingPairs)
-                ? 'font-mono text-[11px] font-bold text-cobalt shrink-0'
-                : (activeLeft === i ? 'font-mono text-[11px] font-bold text-terracotta shrink-0' : 'font-mono text-[11px] text-stone shrink-0');
+        const ownColor = PAIR_COLORS[i % PAIR_COLORS.length];
 
-            const isRightPending = Object.values(pendingPairs).includes(i);
-            rBtn.className = isRightPending
-                ? 'ceramic-pressable w-full p-4 rounded-2xl bg-cobalt/[0.08] border-2 border-cobalt font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0'
-                : 'ceramic-pressable w-full p-4 rounded-2xl bg-sand/60 border border-espresso/10 hover:border-terracotta font-semibold text-sm text-espresso text-left flex justify-between items-center gap-3 min-w-0 shadow-ceramic';
-            sr.textContent = isRightPending ? 'ĐÃ GHÉP' : 'NỐI';
-            sr.className = isRightPending ? 'font-mono text-[11px] font-bold text-cobalt shrink-0' : 'font-mono text-[11px] text-stone shrink-0';
+        // Left column styling
+        if (verifiedSet.has(i)) {
+            applyPairCardStyle(lBtn, sl, ownColor, 'verified', `✓ ${ownColor.name}`);
+        } else if (activeLeft === i) {
+            applyPairCardStyle(lBtn, sl, ownColor, 'active', 'ĐANG CHỌN');
+        } else if (i in pendingPairs) {
+            applyPairCardStyle(lBtn, sl, ownColor, 'pending', ownColor.name);
+        } else {
+            applyPairCardStyle(lBtn, sl, null, 'idle', 'CHỌN');
+        }
+
+        // Right column styling (matches the exact color of the Left item it is paired to!)
+        if (verifiedSet.has(i)) {
+            applyPairCardStyle(rBtn, sr, ownColor, 'verified', `✓ ${ownColor.name}`);
+        } else if (i in rightToPendingLeft) {
+            const pairedLeftId = rightToPendingLeft[i];
+            const pairColor = PAIR_COLORS[pairedLeftId % PAIR_COLORS.length];
+            applyPairCardStyle(rBtn, sr, pairColor, 'pending', pairColor.name);
+        } else {
+            applyPairCardStyle(rBtn, sr, null, 'idle', 'NỐI');
         }
     });
-    document.getElementById('match-progress').textContent = `Đã xác thực: ${verifiedSet.size} / 4 cặp`;
+
+    document.getElementById('match-progress').textContent = `Đã khớp: ${verifiedSet.size} / 4`;
     const pendCount = Object.keys(pendingPairs).length;
     document.getElementById('p2-combo').textContent = pendCount > 0
-        ? `Đã ghép ${pendCount} cặp mới — nhấn Tung đòn chí mạng để Server chấm điểm`
-        : 'Chọn 1 mục ở cột A rồi chọn mục tương ứng ở cột B để ghép cặp';
+        ? `Đã nối ${pendCount} cặp — nhấn Tung đòn chí mạng để chấm điểm`
+        : 'Chọn 1 mục ở Cột A rồi nối với mục tương ứng ở Cột B';
 }
 
 function pickLeft(id) {
     if (p2Busy || verifiedSet.has(id)) return;
-    activeLeft = id;
+    if (activeLeft === id) {
+        activeLeft = null;
+    } else {
+        activeLeft = id;
+    }
     refreshPairStyles();
 }
 
 function pickRightSlot(slotIdx) {
     const id = RIGHT_SLOT_ORDER[slotIdx];
     if (id === undefined || p2Busy || activeLeft === null || verifiedSet.has(id)) return;
+    // Remove any previous pending pair that pointed to this right item
+    Object.keys(pendingPairs).forEach(lKey => {
+        if (pendingPairs[lKey] === id) {
+            delete pendingPairs[lKey];
+        }
+    });
     pendingPairs[activeLeft] = id;
     activeLeft = null;
     refreshPairStyles();
@@ -406,16 +588,9 @@ async function unleashStrike() {
             updateGlobalUserStats(data.user);
         }
         if (data.correct) {
-            if (Number(data.damage) > 0) triggerP2DmgPopup(`-${data.damage}`, true);
-            const emblem = document.getElementById('p2-boss-emblem');
-            if (emblem) {
-                emblem.classList.remove('boss-hit-shake');
-                void emblem.offsetWidth;
-                emblem.classList.add('boss-hit-shake');
-                setTimeout(() => emblem.classList.remove('boss-hit-shake'), 450);
-            }
+            playP2HeroStrike(data.damage);
         } else {
-            triggerP2DmgPopup('-1 HP', false);
+            playP2BossCounter();
         }
         pendingPairs = {};
         verifiedSet = new Set(data.phase2_matched || []);

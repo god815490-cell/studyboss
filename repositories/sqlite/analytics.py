@@ -14,7 +14,7 @@ def build_user_dto(raw_row: dict, rank: int) -> dict:
     user["rank"] = rank
     user.update(calculate_level_progress(user.get("total_xp", 0)))
     user["weekly_chest_claimed"] = user.get("last_claimed_week") == current_iso_week_key()
-    user["is_guest"] = user["id"] == "guest"
+    user["is_guest"] = user["id"] == "guest" or str(user["id"]).startswith("guest_")
 
     inv_data = json.loads(user.get("inventory_json") or "{}")
     owned_map = inv_data.get("owned", {})

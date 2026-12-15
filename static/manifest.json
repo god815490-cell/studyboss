@@ -1,0 +1,23 @@
+{
+  "name": "StudyBoss — Pokémon Pixel RPG",
+  "short_name": "StudyBoss",
+  "description": "Ứng dụng ôn tập học thuật AI RPG phong cách Pokémon Pixel — Quiz Bloom, Đấu & Bắt Boss, Flashcard SRS & Giáo sư AI.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#141c12",
+  "theme_color": "#3d2415",
+  "icons": [
+    {
+      "src": "/static/img/monsters/voltchu.png",
+      "sizes": "160x160",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/img/monsters/rayquaza.png",
+      "sizes": "160x160",
+      "type": "image/png"
+    }
+  ]
+}

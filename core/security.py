@@ -75,7 +75,7 @@ _MATH_SEGMENT_RE = re.compile(r"\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\
 _MISSING_BS_CMD_RE = re.compile(
     r"(?<![\\a-zA-Z])(frac(?=\{)|sqrt(?=[\{\[])|int(?=[_\^])|sum(?=[_\^])|lim(?=_)|infty\b|forall\b|mathbb(?=\{)|text(?=\{))"
 )
-_BROKEN_NEWLINE_LATEX_RE = re.compile(r"(\$[^$\n]*?)\n(e\b|eq\b|abla\b|otin\b)([^$\n]*?\$)")
+_BROKEN_NEWLINE_LATEX_RE = re.compile(r"(\$\$?[^$\n]*?)\n(e\b|eq\b|abla\b|otin\b)([^$\n]*?\$\$?)")
 _INLINE_DOLLAR_SPACE_RE = re.compile(
     r"(?<!\\)(?<!\$)(?<!\d)\$(?!\$)([ \t]*)([^$\n]+?)([ \t]*)\$(?!\$)"
 )

@@ -317,13 +317,34 @@ def boss_action_tx(
                 "UPDATE boss_progress SET hp = max_hp, phase2_matched_json = '[]' WHERE account_id = ? AND boss_id = ?",
                 (acc_id, actual_boss_id),
             )
-            msg = f"🔄 Đã triệu hồi lại {boss['name']} với đầy đủ {boss['max_hp']} HP!"
+            cur.execute(
+                "UPDATE accounts SET hearts = max_hearts WHERE id = ?",
+                (acc_id,),
+            )
+            msg = f"🔄 Đã triệu hồi lại {boss['name']} với đầy đủ {boss['max_hp']} HP và hồi đầy Tim!"
             verified_matched_list = []
 
     boss_state = repo.get_bosses_state(acc_id)
+    correct_idx_out = None
+    explanation_out = ""
+    if action == "attack" and question_id is not None:
+        conn_r = repo.get_conn()
+        try:
+            qr = conn_r.cursor().execute(
+                "SELECT correct, explanation FROM questions WHERE account_id = ? AND id = ?",
+                (acc_id, question_id),
+            ).fetchone()
+            if qr:
+                correct_idx_out = int(qr["correct"])
+                explanation_out = qr["explanation"] or ""
+        finally:
+            repo._close_conn(conn_r)
+
     return 200, {
         "ok": True,
         "correct": is_correct,
+        "correct_index": correct_idx_out,
+        "explanation": explanation_out,
         "damage": dmg,
         "hidden_indices": hidden_indices,
         "phase2_matched": verified_matched_list,

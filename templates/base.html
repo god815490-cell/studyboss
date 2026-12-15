@@ -32,7 +32,7 @@
                     throwOnError: false,
                     strict: 'ignore',
                     ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
-                    ignoredClasses: ['katex', 'katex-display', 'katex-html', 'katex-mathml']
+                    ignoredClasses: ['katex', 'katex-display', 'katex-html', 'katex-mathml', 'katex-ignore']
                 });
             } catch (err) {
                 console.warn('KaTeX render warning:', err);
@@ -77,7 +77,11 @@
                     ALLOWED_ATTR: ['class']
                 });
             }
-            return html.replace(/@@SBMATH(\d+)@@/g, (_, idx) => escapeHtmlSafe(mathStash[Number(idx)] || ''));
+            return html.replace(/@@SBMATH(\d+)@@/g, (_, idx) => {
+                const raw = mathStash[Number(idx)] || '';
+                if (raw === '\\$') return '<span class="katex-ignore">$</span>';
+                return escapeHtmlSafe(raw);
+            });
         }
 
         function renderStudyContent(element, rawText) {
@@ -101,7 +105,7 @@
             const opts = Object.assign({}, options);
             const headers = Object.assign({'X-Requested-With': 'StudyBoss-UI'}, opts.headers || {});
             const isFormData = (typeof FormData !== 'undefined') && (opts.body instanceof FormData);
-            const isSlowAiOrUpload = /\/api\/(upload-pdf|ai\/|gauss\/)/.test(String(url || ''));
+            const isSlowAiOrUpload = /\/api\/(upload-pdf|ai\/|gauss\/|realms\/[^/]+\/nodes\/\d+\/summary)/.test(String(url || ''));
             const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : (isSlowAiOrUpload ? 90000 : 45000);
             delete opts.timeoutMs;
 
@@ -164,6 +168,9 @@
 </head>
 <body data-theme="{{ data.user.theme_id or 'night' }}" class="min-h-screen flex flex-col selection:bg-terracotta selection:text-[#FFFDF9] relative">
 
+    <!-- Global Red Screen Damage Flash Overlay (HP Loss Feedback) -->
+    <div id="damage-screen-flash" class="sb-damage-vignette" aria-hidden="true"></div>
+
     {% include "components/toast.html" %}
 
     {% if show_sidebar %}
@@ -171,6 +178,23 @@
     {% endif %}
 
     <main id="app-main" class="flex-1 flex flex-col min-w-0 relative z-10 {% if show_sidebar %}pt-20 sm:pt-24 pb-24 lg:pb-10{% endif %}">
+        {% if show_sidebar and data.user and data.user.is_guest %}
+        <div id="guest-ephemeral-banner" class="max-w-6xl w-full mx-auto px-5 sm:px-8 pt-1 pb-2">
+            <div class="rounded-2xl bg-ceramic/90 border border-terracotta/25 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shadow-ceramic">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-terracotta shrink-0"></span>
+                    <span class="text-espresso">
+                        <strong class="font-semibold">Chế độ Khách (Phiên tạm):</strong> Tiến độ chỉ giữ trong phiên trình duyệt này.
+                    </span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="/login" class="font-semibold text-terracotta hover:underline whitespace-nowrap">Đăng nhập để lưu dài lâu →</a>
+                    <button type="button" onclick="const b=document.getElementById('guest-ephemeral-banner');if(b)b.classList.add('hidden');" aria-label="Ẩn thông báo"
+                            class="w-6 h-6 rounded-full text-stone hover:text-espresso hover:bg-espresso/[0.06] flex items-center justify-center transition-colors">×</button>
+                </div>
+            </div>
+        </div>
+        {% endif %}
         {% block content %}{% endblock %}
     </main>
 
@@ -204,6 +228,7 @@
                 const selector = '.ceramic-card, .ceramic-card-static, .ceramic-stack, .glass-panel, .boss-stage-espresso, .rpg-card, .rpg-card-chamfer';
                 const candidates = Array.from(mainEl.querySelectorAll(selector)).filter((el) => {
                     if (el.offsetParent === null) return false;
+                    if (el.classList.contains('fc-face')) return false;
                     const parentMatch = el.parentElement ? el.parentElement.closest(selector) : null;
                     return !parentMatch || !mainEl.contains(parentMatch);
                 });
@@ -318,6 +343,20 @@
         });
 
         let toastTimer = null;
+        let damageFlashTimer = null;
+        function triggerDamageScreenFlash() {
+            const overlay = document.getElementById('damage-screen-flash');
+            if (!overlay) return;
+            overlay.classList.remove('is-flashing');
+            void overlay.offsetWidth;
+            overlay.classList.add('is-flashing');
+            if (damageFlashTimer) clearTimeout(damageFlashTimer);
+            damageFlashTimer = setTimeout(() => {
+                overlay.classList.remove('is-flashing');
+            }, 640);
+        }
+        window.triggerDamageScreenFlash = triggerDamageScreenFlash;
+
         function showToast(msg, variant = 'gold') {
             const t = document.getElementById('global-toast');
             const txt = document.getElementById('global-toast-text');
@@ -399,9 +438,11 @@
             e.preventDefault();
             try {
                 const full_name = document.getElementById('new-acc-name').value;
+                const emailEl = document.getElementById('new-acc-email');
+                const email = emailEl ? emailEl.value.trim() : '';
                 const password = document.getElementById('new-acc-pass').value;
                 const rpg_class = document.getElementById('new-acc-class').value;
-                const r = await safeApiFetch('/api/account/create', {method: 'POST', json: {full_name, password, rpg_class}});
+                const r = await safeApiFetch('/api/account/create', {method: 'POST', json: {full_name, email, password, rpg_class}});
                 showToast((r.data && r.data.message) || r.error || 'Đã xử lý!', r.ok ? 'success' : 'error');
                 if (r.ok) setTimeout(() => location.reload(), 550);
             } catch (err) {

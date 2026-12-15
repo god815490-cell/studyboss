@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-5 sm:py-7 flex-1 flex flex-col justify-between gap-8 relative overflow-hidden">
+<div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-3 sm:py-4 flex-1 flex flex-col justify-between gap-4 relative overflow-hidden">
     <!-- Ambient Afternoon Sunlight Halo -->
     <div class="pointer-events-none fixed inset-0 z-0" aria-hidden="true"
          style="background: radial-gradient(circle 420px at 50% 44%, rgba(253, 230, 196, 0.52) 0%, rgba(248, 201, 160, 0.20) 48%, transparent 76%);"></div>
@@ -21,9 +21,9 @@
         </a>
 
         <div class="flex items-center gap-2 text-xs">
-            <a href="/dashboard" class="btn-ceramic px-4 py-1.5 rounded-full font-semibold">Vào Sảnh chính</a>
+            <a href="/dashboard" class="btn-ceramic-outline px-4 py-1.5 rounded-full font-semibold">Vào Sảnh chính</a>
             <button type="button" onclick="openSettingsModal('general')" aria-label="Cài đặt"
-                    class="w-8 h-8 rounded-full bg-ceramic border border-espresso/10 hover:border-espresso/25 text-stone hover:text-espresso flex items-center justify-center transition-colors">
+                    class="btn-icon-snap w-8 h-8 rounded-full bg-ceramic border border-espresso/10 hover:border-espresso/25 text-stone hover:text-espresso flex items-center justify-center">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -34,49 +34,52 @@
 
     <!-- Centered Frosted Liquid Glass Auth Card -->
     <section class="w-full max-w-md mx-auto my-auto relative z-10">
-        <div class="glass-panel rounded-[32px] p-7 sm:p-9 shadow-glass-lg space-y-6">
-            <div class="text-center space-y-2 border-b border-espresso/[0.08] pb-5">
-                <div class="w-12 h-12 mx-auto rounded-2xl bg-espresso text-[#FFFDF9] flex items-center justify-center shadow-ceramic mb-2">
+        <div class="glass-panel rounded-[28px] p-5 sm:p-6 shadow-glass-lg space-y-4">
+            <div class="text-center space-y-1.5 border-b border-espresso/[0.08] pb-3.5">
+                <div class="w-10 h-10 mx-auto rounded-2xl bg-espresso text-[#FFFDF9] flex items-center justify-center shadow-ceramic mb-1">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                         <rect x="5" y="11" width="14" height="10" rx="2"/>
                         <path stroke-linecap="round" d="M8 11V7a4 4 0 018 0v4"/>
                     </svg>
                 </div>
-                <p class="sb-tag text-terracotta">CỔNG XÁC THỰC · PHIÊN ĐỘC LẬP</p>
-                <h1 class="font-serif text-3xl sm:text-4xl font-bold text-espresso tracking-tight">Đăng nhập</h1>
+                <p class="sb-tag text-terracotta">TÀI KHOẢN HỌC TẬP CÁ NHÂN</p>
+                <h1 class="font-serif text-2xl sm:text-3xl font-bold text-espresso tracking-tight">Đăng nhập</h1>
                 <p class="text-xs text-stone leading-relaxed">
                     Mật khẩu tài khoản mẫu: <code class="px-2 py-0.5 rounded-full bg-ceramic border border-espresso/[0.12] text-terracotta font-mono font-bold">studyboss123</code>
                 </p>
             </div>
 
-            <form onsubmit="submitLogin(event)" class="ceramic-card-static p-5 sm:p-6 space-y-4">
-                <div class="space-y-1.5">
+            <form onsubmit="submitLogin(event)" class="ceramic-card-static p-4 sm:p-5 space-y-3.5">
+                <div class="space-y-1">
                     <label for="login-email" class="sb-tag text-espresso block">01 · EMAIL TÀI KHOẢN</label>
                     <input id="login-email" type="email"
                            value="{% if not data.user.is_guest and data.user.email != 'guest@studyboss.vn' %}{{ data.user.email }}{% endif %}"
-                           placeholder="{% if data.user.is_guest or data.user.email == 'guest@studyboss.vn' %}VD: peter@studyboss.vn, linh@studyboss.vn{% else %}Nhập email tài khoản (VD: peter@studyboss.vn){% endif %}"
+                           placeholder="VD: peter@studyboss.vn, linh@studyboss.vn"
                            required
-                           class="w-full px-4 py-3 rounded-2xl bg-sand/70 border border-espresso/15 focus:border-cobalt focus:bg-ceramic-elevated text-espresso placeholder:text-stone text-sm font-mono focus:outline-none transition-colors">
+                           class="w-full px-4 py-2.5 rounded-2xl bg-sand/70 border border-espresso/15 focus:border-cobalt focus:bg-ceramic-elevated text-espresso placeholder:text-stone text-sm font-mono focus:outline-none transition-colors">
                     <p class="font-mono text-[10px] text-stone">Mẫu: peter@studyboss.vn · linh@studyboss.vn · minh@studyboss.vn</p>
                 </div>
 
-                <div class="space-y-1.5">
+                <div class="space-y-1">
                     <label for="login-password" class="sb-tag text-espresso block">02 · MẬT KHẨU</label>
                     <input id="login-password" type="password" placeholder="Nhập mật khẩu (mẫu: studyboss123)" required
-                           class="w-full px-4 py-3 rounded-2xl bg-sand/70 border border-espresso/15 focus:border-cobalt focus:bg-ceramic-elevated text-espresso placeholder:text-stone text-sm font-mono focus:outline-none transition-colors">
+                           class="w-full px-4 py-2.5 rounded-2xl bg-sand/70 border border-espresso/15 focus:border-cobalt focus:bg-ceramic-elevated text-espresso placeholder:text-stone text-sm font-mono focus:outline-none transition-colors">
                 </div>
 
                 <p id="login-error-msg" class="hidden p-3 rounded-2xl bg-ceramic border border-coral/45 border-l-4 border-l-coral text-xs font-bold text-coral"></p>
 
                 <div class="flex items-center justify-between text-xs pt-0.5">
-                    <span class="inline-flex items-center gap-1.5 font-mono text-[10px] text-stone">
+                    <span class="inline-flex items-center gap-1.5 text-[11px] text-stone">
                         <span class="w-2 h-2 rounded-full bg-mint"></span>
-                        <span>PBKDF2 · HMAC COOKIE</span>
+                        <span>Lưu tiến độ riêng tư &amp; an toàn</span>
                     </span>
-                    <a href="/onboarding" class="text-terracotta font-semibold hover:text-espresso transition-colors">Cấu hình lối chơi →</a>
+                    <a href="/onboarding" class="btn-editorial-link text-terracotta font-semibold">
+                        <span>Cấu hình lối chơi</span>
+                        <span class="btn-arrow">→</span>
+                    </a>
                 </div>
 
-                <button id="login-submit-btn" type="submit" class="btn-primary group w-full py-3.5 rounded-full text-sm">
+                <button id="login-submit-btn" type="submit" class="btn-ceramic-primary group w-full py-3 rounded-full text-sm">
                     <span id="login-submit-label">Vào cổng thành</span>
                     <svg class="w-4 h-4 transition-transform duration-200 ease-tactile group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
                 </button>
@@ -88,7 +91,7 @@
                 <div class="grid grid-cols-2 gap-2 text-xs">
                     {% for acc in data.accounts[:4] %}
                     <button type="button" data-quick-login="{{ acc.id }}"
-                            class="ceramic-card p-2.5 rounded-2xl hover:border-terracotta flex items-center gap-2.5 text-left">
+                            class="ceramic-card btn-icon-snap p-2.5 rounded-2xl hover:border-terracotta flex items-center gap-2.5 text-left">
                         <span class="w-7 h-7 rounded-full bg-espresso text-[#FFFDF9] text-[11px] font-bold flex items-center justify-center shrink-0">{{ acc.avatar_icon }}</span>
                         <div class="truncate">
                             <p class="font-bold text-espresso truncate">{{ acc.name }}</p>
@@ -102,13 +105,13 @@
 
             <div class="pt-3 border-t border-espresso/[0.08] flex items-center justify-between text-xs text-stone">
                 <span>Chưa có hồ sơ riêng?</span>
-                <button type="button" onclick="openAccountModal()" class="text-terracotta font-bold hover:text-espresso transition-colors">+ Tạo nhân vật mới</button>
+                <button type="button" onclick="openAccountModal()" class="btn-editorial-link text-terracotta font-bold">+ Tạo nhân vật mới</button>
             </div>
         </div>
     </section>
 
-    <footer class="text-center sb-tag text-stone relative z-10">
-        PBKDF2-SHA256 · HMAC SIGNED COOKIE · SQLITE WAL ISOLATION
+    <footer class="text-center text-[11px] text-stone relative z-10">
+        StudyBoss · Lưu trữ tiến độ học tập riêng tư &amp; an toàn trên máy
     </footer>
 </div>
 

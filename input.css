@@ -15,7 +15,7 @@
   font-weight: 700;
   font-display: swap;
   src: url('/static/fonts/Philosopher-Bold.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+2000-206F, U+20AB, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+0370-03FF, U+1EA0-1EF9, U+2000-206F, U+2070-209F, U+20AB, U+20AC, U+2122, U+2190-21FF, U+2200-22FF, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: 'Be Vietnam Pro';
@@ -23,7 +23,7 @@
   font-weight: 400;
   font-display: swap;
   src: url('/static/fonts/BeVietnamPro-Regular.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+2000-206F, U+20AB, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+0370-03FF, U+1EA0-1EF9, U+2000-206F, U+2070-209F, U+20AB, U+20AC, U+2122, U+2190-21FF, U+2200-22FF, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: 'Be Vietnam Pro';
@@ -31,7 +31,7 @@
   font-weight: 500;
   font-display: swap;
   src: url('/static/fonts/BeVietnamPro-Regular.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+2000-206F, U+20AB, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+0370-03FF, U+1EA0-1EF9, U+2000-206F, U+2070-209F, U+20AB, U+20AC, U+2122, U+2190-21FF, U+2200-22FF, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: 'Be Vietnam Pro';
@@ -39,7 +39,7 @@
   font-weight: 600;
   font-display: swap;
   src: url('/static/fonts/BeVietnamPro-SemiBold.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+2000-206F, U+20AB, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+0370-03FF, U+1EA0-1EF9, U+2000-206F, U+2070-209F, U+20AB, U+20AC, U+2122, U+2190-21FF, U+2200-22FF, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: 'Be Vietnam Pro';
@@ -47,15 +47,15 @@
   font-weight: 700;
   font-display: swap;
   src: url('/static/fonts/BeVietnamPro-Bold.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+2000-206F, U+20AB, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+0370-03FF, U+1EA0-1EF9, U+2000-206F, U+2070-209F, U+20AB, U+20AC, U+2122, U+2190-21FF, U+2200-22FF, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: 'JetBrains Mono';
   font-style: normal;
-  font-weight: 700;
+  font-weight: 400 700;
   font-display: swap;
   src: url('/static/fonts/JetBrainsMono-Bold.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+2000-206F, U+20AB, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range: U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+0370-03FF, U+1EA0-1EF9, U+2000-206F, U+2070-209F, U+20AB, U+20AC, U+2122, U+2190-21FF, U+2200-22FF, U+FEFF, U+FFFD;
 }
 
 /* --- Design Tokens: 4 Synchronized Ceramic & Glass Themes (Zero Purple/Neon) --- */
@@ -377,7 +377,7 @@ html.sb-page-entering #app-main {
 
   /* WCAG AA accessible focus ring */
   :focus-visible {
-    outline: 2px solid var(--sb-cobalt);
+    outline: 2px solid #D95D39;
     outline-offset: 2px;
   }
 
@@ -403,14 +403,14 @@ html.sb-page-entering #app-main {
    ========================================================================== */
 .katex {
   font-size: 1.15em;
-  font-weight: 500;
+  font-weight: 400;
   color: inherit;
   text-rendering: optimizeLegibility;
 }
 .katex .text,
 .katex .mord.text {
   font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  font-weight: 500;
+  font-weight: 400;
 }
 .katex-display {
   margin: 0.75rem 0;
@@ -424,8 +424,9 @@ html.sb-page-entering #app-main {
   color: var(--sb-ink);
 }
 .katex-display > .katex {
-  display: inline-block;
-  max-width: 100%;
+  display: block;
+  min-width: max-content;
+  text-align: center;
   white-space: nowrap;
 }
 body[data-theme="void"] .katex-display {
@@ -474,9 +475,9 @@ p:has(.katex) {
 }
 
 .ceramic-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--sb-ceramic-border-hover);
-  box-shadow: var(--sb-ceramic-inset), var(--sb-ceramic-shadow-hover);
+  transform: translateY(-3px);
+  border-color: rgba(217, 93, 57, 0.30);
+  box-shadow: var(--sb-ceramic-inset), 0 18px 34px -16px rgba(92, 67, 46, 0.22);
 }
 
 .ceramic-card-static {
@@ -552,13 +553,14 @@ p:has(.katex) {
 .rpg-btn-chamfer:hover:not(:disabled) {
   background-color: var(--sb-cta-hover);
   color: #FFFDF9;
-  box-shadow: 0 10px 22px -8px rgba(217, 93, 57, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transform: translateY(-2px) scale(1.01);
+  box-shadow: 0 12px 24px -8px rgba(217, 93, 57, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 
 .btn-primary:active:not(:disabled),
 .rpg-btn-gold:active:not(:disabled),
 .rpg-btn-chamfer:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.98);
   box-shadow: 0 3px 10px -4px rgba(217, 93, 57, 0.35);
 }
 
@@ -595,11 +597,13 @@ p:has(.katex) {
   background-color: var(--sb-elevated);
   border-color: var(--sb-terracotta);
   color: var(--sb-accent);
+  transform: translateY(-2px);
+  box-shadow: var(--sb-ceramic-inset), 0 10px 20px -10px rgba(92, 67, 46, 0.24);
 }
 
 .btn-ceramic:active:not(:disabled),
 .rpg-btn-outline:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.98);
 }
 
 .btn-ceramic:disabled,
@@ -608,25 +612,327 @@ p:has(.katex) {
   cursor: not-allowed;
 }
 
+/* ==========================================================================
+   60FPS SUNLIT CERAMIC & EDITORIAL PRECISION BUTTON MICRO-INTERACTIONS
+   GPU-only properties · cubic-bezier(0.22, 1, 0.36, 1) · Zero scale-105/neon
+   ========================================================================== */
+
+/* 1. Primary Ceramic CTA: Espresso (#1F1A17) with rising Terracotta (#D95D39) glaze */
+:where(.btn-ceramic-primary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  border-radius: 10px;
+  border: 1px solid transparent;
+}
+
+.btn-ceramic-primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: #1F1A17;
+  color: #FAF6F0;
+  cursor: pointer;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body[data-theme="void"] .btn-ceramic-primary {
+  border-color: rgba(250, 246, 240, 0.18);
+}
+
+.btn-ceramic-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: #D95D39;
+  transform: translateY(102%);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.btn-ceramic-primary > span,
+.btn-ceramic-primary > svg {
+  position: relative;
+  z-index: 1;
+}
+
+.btn-ceramic-primary:hover:not(:disabled) {
+  color: #FAF6F0;
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 14px -6px rgba(217, 93, 57, 0.45);
+}
+
+.btn-ceramic-primary:hover:not(:disabled)::before {
+  transform: translateY(0);
+}
+
+.btn-ceramic-primary:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 3px 8px -4px rgba(217, 93, 57, 0.38);
+}
+
+/* 2. Matte Ceramic Outline Button: Crisp offset hard shadow & mechanical snap */
+:where(.btn-ceramic-outline) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 10px;
+}
+
+.btn-ceramic-outline {
+  background-color: #FCF9F4;
+  border: 1px solid rgba(31, 26, 23, 0.18);
+  color: #1F1A17;
+  cursor: pointer;
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-ceramic-outline:hover:not(:disabled) {
+  border-color: #1F1A17;
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 2.5px 2.5px 0 rgba(31, 26, 23, 0.16);
+}
+
+.btn-ceramic-outline:active:not(:disabled) {
+  transform: translate(0, 0);
+  box-shadow: none;
+}
+
+.boss-stage-espresso .btn-ceramic-outline,
+body[data-theme="void"] .btn-ceramic-outline {
+  background-color: rgba(250, 246, 240, 0.06);
+  border-color: rgba(250, 246, 240, 0.22);
+  color: #FAF6F0;
+}
+
+.boss-stage-espresso .btn-ceramic-outline:hover:not(:disabled),
+body[data-theme="void"] .btn-ceramic-outline:hover:not(:disabled) {
+  border-color: #FAF6F0;
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 2.5px 2.5px 0 rgba(250, 246, 240, 0.18);
+}
+
+.boss-stage-espresso .btn-ceramic-outline:active:not(:disabled),
+body[data-theme="void"] .btn-ceramic-outline:active:not(:disabled) {
+  transform: translate(0, 0);
+  box-shadow: none;
+}
+
+/* 3. Glazed Ceramic Accent Button: Single oblique porcelain sheen pass */
+:where(.btn-ceramic-accent) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 10px;
+  background-color: #D95D39;
+  border: 1px solid rgba(217, 93, 57, 0.38);
+  color: #FAF6F0;
+  font-weight: 700;
+}
+
+.btn-ceramic-accent {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-ceramic-accent::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 80%
+  );
+  transform: translateX(-140%);
+  transition: none;
+}
+
+.btn-ceramic-accent:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 14px -6px rgba(217, 93, 57, 0.40);
+}
+
+.btn-ceramic-accent:hover:not(:disabled)::after {
+  transform: translateX(140%);
+  transition: transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-ceramic-accent:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* 4. Editorial Precision Link: Left-origin 1.5px terracotta underline + arrow glide */
+:where(.btn-editorial-link) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.btn-editorial-link {
+  position: relative;
+  padding-bottom: 2px;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-editorial-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background-color: #D95D39;
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-editorial-link:hover:not(:disabled),
+.editorial-link-card:hover .btn-editorial-link {
+  color: #D95D39;
+}
+
+.btn-editorial-link:hover:not(:disabled)::after,
+.editorial-link-card:hover .btn-editorial-link::after {
+  transform: scaleX(1);
+}
+
+.btn-editorial-link .btn-arrow,
+.btn-editorial-link .btn-arrow-diag,
+.btn-editorial-link .btn-arrow-left {
+  display: inline-flex;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-editorial-link:hover:not(:disabled) .btn-arrow,
+.editorial-link-card:hover .btn-editorial-link .btn-arrow {
+  transform: translateX(4px);
+}
+
+.btn-editorial-link:hover:not(:disabled) .btn-arrow-diag,
+.editorial-link-card:hover .btn-editorial-link .btn-arrow-diag {
+  transform: translate(2px, -2px);
+}
+
+.btn-editorial-link:hover:not(:disabled) .btn-arrow-left,
+.editorial-link-card:hover .btn-editorial-link .btn-arrow-left {
+  transform: translateX(-4px);
+}
+
+/* 5. Tactile Icon / Sidebar Toggle / Suggestion Chip Snap */
+.btn-icon-snap {
+  cursor: pointer;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-icon-snap:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* Standardized :focus-visible & :disabled states across all 5 button primitives */
+.btn-ceramic-primary:focus-visible,
+.btn-ceramic-outline:focus-visible,
+.btn-ceramic-accent:focus-visible,
+.btn-editorial-link:focus-visible,
+.btn-icon-snap:focus-visible {
+  outline: 2px solid #D95D39;
+  outline-offset: 2px;
+}
+
+.btn-ceramic-primary:disabled,
+.btn-ceramic-outline:disabled,
+.btn-ceramic-accent:disabled,
+.btn-editorial-link:disabled,
+.btn-icon-snap:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.btn-ceramic-primary:disabled::before {
+  transform: translateY(102%) !important;
+  transition: none !important;
+}
+
+.btn-ceramic-accent:disabled::after {
+  transform: translateX(-140%) !important;
+  transition: none !important;
+}
+
+.btn-editorial-link:disabled::after {
+  transform: scaleX(0) !important;
+  transition: none !important;
+}
+
+.btn-editorial-link:disabled .btn-arrow,
+.btn-editorial-link:disabled .btn-arrow-diag,
+.btn-editorial-link:disabled .btn-arrow-left {
+  transform: none !important;
+}
+
 /* Floating Nav Pill Link States */
 .nav-pill-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.42rem;
-  padding: 0.42rem 0.78rem;
+  gap: 0.36rem;
+  padding: 0.4rem 0.68rem;
   border-radius: 9999px;
   font-size: 0.8125rem;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
   color: var(--sb-muted);
   transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
     background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
     color 0.18s ease,
     box-shadow 0.18s ease;
 }
 
 .nav-pill-link:hover {
-  color: var(--sb-ink);
-  background-color: rgba(31, 26, 23, 0.06);
+  color: var(--sb-accent);
+  background-color: rgba(217, 93, 57, 0.10);
+  transform: translateY(-1px);
+}
+
+.nav-pill-link:active {
+  transform: translateY(0px) scale(0.97);
 }
 
 body[data-theme="void"] .nav-pill-link:hover {
@@ -740,6 +1046,156 @@ body:not([data-theme="void"]) .bg-gold.text-night {
   animation: dmgPopBezier 0.88s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* --- Fullscreen Red Damage Vignette Flash (Player HP Loss) --- */
+.sb-damage-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 95;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(220, 38, 38, 0.06) 36%,
+    rgba(220, 38, 38, 0.42) 76%,
+    rgba(185, 28, 28, 0.72) 100%
+  );
+  box-shadow: inset 0 0 72px rgba(220, 38, 38, 0.62);
+  will-change: opacity;
+}
+@keyframes sbDamageScreenFlash {
+  0% { opacity: 0; }
+  14% { opacity: 1; }
+  38% { opacity: 0.75; }
+  62% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+.sb-damage-vignette.is-flashing {
+  animation: sbDamageScreenFlash 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* --- Pokémon-Style 2-Combatant Battle Stage Animations --- */
+.pokemon-platform {
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(240, 194, 138, 0.24) 0%,
+    rgba(232, 106, 74, 0.10) 55%,
+    transparent 76%
+  );
+  border: 1px solid rgba(253, 230, 196, 0.20);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.55);
+}
+.pokemon-platform-hero {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(59, 110, 246, 0.26) 0%,
+    rgba(46, 174, 125, 0.12) 55%,
+    transparent 76%
+  );
+  border: 1px solid rgba(147, 197, 253, 0.24);
+}
+
+@keyframes heroIdleBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+.hero-idle {
+  animation: heroIdleBob 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes bossAttackLunge {
+  0% { transform: translate3d(0, 0, 0) scale(1); filter: brightness(1); }
+  20% { transform: translate3d(14px, -10px, 0) scale(1.04); filter: brightness(1.18) drop-shadow(0 0 14px rgba(232, 106, 74, 0.75)); }
+  45% { transform: translate3d(-44px, 26px, 0) scale(1.08); filter: brightness(1.32) drop-shadow(0 0 22px rgba(220, 38, 38, 0.92)); }
+  72% { transform: translate3d(-12px, 8px, 0) scale(1.02); filter: brightness(1.08); }
+  100% { transform: translate3d(0, 0, 0) scale(1); filter: brightness(1); }
+}
+.boss-attack-lunge {
+  animation: bossAttackLunge 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bossHurtFlash {
+  0% { transform: translate3d(0, 0, 0); filter: brightness(1); }
+  15% { transform: translate3d(16px, -8px, 0); filter: brightness(1.85) drop-shadow(0 0 20px rgba(232, 106, 74, 0.95)); }
+  32% { transform: translate3d(-12px, 4px, 0); filter: brightness(0.75) drop-shadow(0 0 14px rgba(220, 38, 38, 0.85)); }
+  50% { transform: translate3d(10px, -4px, 0); filter: brightness(1.6) drop-shadow(0 0 16px rgba(253, 230, 196, 0.85)); }
+  72% { transform: translate3d(-5px, 2px, 0); filter: brightness(1.08); }
+  100% { transform: translate3d(0, 0, 0); filter: brightness(1); }
+}
+.boss-hurt-flash {
+  animation: bossHurtFlash 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boss-defeated {
+  opacity: 0.32;
+  filter: grayscale(0.85);
+  transform: translateY(14px) rotate(6deg);
+  transition: opacity 0.45s ease, filter 0.45s ease, transform 0.45s ease;
+}
+
+@keyframes heroAttackLunge {
+  0% { transform: translate3d(0, 0, 0) scale(1); filter: brightness(1); }
+  18% { transform: translate3d(-10px, 6px, 0) scale(0.97); }
+  46% { transform: translate3d(44px, -24px, 0) scale(1.08); filter: brightness(1.25) drop-shadow(0 0 18px rgba(59, 110, 246, 0.8)); }
+  74% { transform: translate3d(12px, -6px, 0) scale(1.02); }
+  100% { transform: translate3d(0, 0, 0) scale(1); filter: brightness(1); }
+}
+.hero-attack-lunge {
+  animation: heroAttackLunge 0.50s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes heroHitRecoil {
+  0% { transform: translate3d(0, 0, 0); filter: brightness(1); }
+  18% { transform: translate3d(-16px, 8px, 0); filter: brightness(1.4) drop-shadow(0 0 18px rgba(220, 38, 38, 0.95)); }
+  38% { transform: translate3d(10px, -4px, 0); filter: brightness(0.75) drop-shadow(0 0 12px rgba(220, 38, 38, 0.8)); }
+  62% { transform: translate3d(-8px, 3px, 0); filter: brightness(1.25) drop-shadow(0 0 14px rgba(220, 38, 38, 0.7)); }
+  100% { transform: translate3d(0, 0, 0); filter: brightness(1); }
+}
+.hero-hit-recoil {
+  animation: heroHitRecoil 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes arenaDamageShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  18% { transform: translate3d(-7px, 3px, 0); }
+  38% { transform: translate3d(7px, -3px, 0); }
+  58% { transform: translate3d(-5px, 2px, 0); }
+  78% { transform: translate3d(4px, -1px, 0); }
+}
+.arena-damage-shake {
+  animation: arenaDamageShake 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes combatSlashBurst {
+  0% { opacity: 0; transform: scale(0.45) rotate(-18deg); }
+  28% { opacity: 1; transform: scale(1.12) rotate(0deg); }
+  65% { opacity: 0.9; transform: scale(1.04) rotate(4deg); }
+  100% { opacity: 0; transform: scale(1.25) rotate(8deg); }
+}
+.combat-slash-active {
+  animation: combatSlashBurst 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes projectileToBoss {
+  0% { opacity: 0; transform: translate3d(-70px, 55px, 0) scale(0.6); }
+  20% { opacity: 1; transform: translate3d(-35px, 28px, 0) scale(1.05); }
+  85% { opacity: 1; transform: translate3d(62px, -48px, 0) scale(1.15); }
+  100% { opacity: 0; transform: translate3d(82px, -62px, 0) scale(1.4); }
+}
+.combat-projectile-hero {
+  animation: projectileToBoss 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes projectileToHero {
+  0% { opacity: 0; transform: translate3d(70px, -55px, 0) scale(0.6); }
+  20% { opacity: 1; transform: translate3d(35px, -28px, 0) scale(1.05); }
+  85% { opacity: 1; transform: translate3d(-62px, 48px, 0) scale(1.15); }
+  100% { opacity: 0; transform: translate3d(-82px, 62px, 0) scale(1.4); }
+}
+.combat-projectile-boss {
+  animation: projectileToHero 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 /* --- Segmented Ceramic HP / Progress Overlay --- */
 .hp-segmented {
   background-image: repeating-linear-gradient(
@@ -787,6 +1243,28 @@ body[data-theme="void"] .hp-segmented {
   position: relative;
   padding-bottom: 26px;
 }
+.fc-deck-shadow {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  bottom: 14px;
+  height: 36px;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, rgba(62, 44, 29, 0.20) 0%, rgba(62, 44, 29, 0.06) 52%, transparent 76%);
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, opacity;
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.34s ease;
+}
+body[data-theme="void"] .fc-deck-shadow {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.18) 54%, transparent 78%);
+}
+.fc-deck-stack.is-flipping .fc-deck-shadow {
+  transform: translate3d(0, 8px, 0) scale(1.06, 0.85);
+  opacity: 0.58;
+}
 .fc-deck-layer-2,
 .fc-deck-layer-3 {
   position: absolute;
@@ -796,7 +1274,7 @@ body[data-theme="void"] .hp-segmented {
   pointer-events: none;
   will-change: transform, opacity;
   transition:
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.28s ease;
 }
 .fc-deck-layer-2 {
@@ -824,18 +1302,92 @@ body[data-theme="void"] .hp-segmented {
 .fc-deck-stack:hover .fc-deck-layer-3 {
   transform: translate3d(0, 6px, 0) scale(0.944);
 }
+.fc-deck-stack.is-flipping .fc-deck-layer-2 {
+  transform: translate3d(0, 5px, 0) scale(0.962);
+}
+.fc-deck-stack.is-flipping .fc-deck-layer-3 {
+  transform: translate3d(0, 8px, 0) scale(0.930);
+}
 .fc-deck-stack.is-dealing .fc-deck-layer-2 {
-  transform: translate3d(0, -4px, 0) scale(0.985);
+  transform: translate3d(0, -10px, 0) scale(0.992);
 }
 .fc-deck-stack.is-dealing .fc-deck-layer-3 {
-  transform: translate3d(0, -3px, 0) scale(0.958);
+  transform: translate3d(0, -6px, 0) scale(0.964);
 }
 
 .fc-perspective {
   position: relative;
   z-index: 2;
-  perspective: 1400px;
+  perspective: 1100px;
+  perspective-origin: 50% 46%;
 }
+
+/* Outer deal/swipe wrapper: 60fps card-to-card fly-out & rise-in */
+.fc-deal-wrap {
+  width: 100%;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  will-change: transform, opacity;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.20s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fc-deal-wrap.is-exiting-left {
+  transform: translate3d(-52px, -10px, 0) rotateZ(-3.5deg) scale(0.955);
+  opacity: 0;
+}
+.fc-deal-wrap.is-exiting-right {
+  transform: translate3d(52px, -10px, 0) rotateZ(3.5deg) scale(0.955);
+  opacity: 0;
+}
+.fc-deal-wrap.is-entering-from-deck {
+  transform: translate3d(0, 16px, 0) scale(0.962);
+  opacity: 0;
+  transition: none !important;
+}
+.fc-deal-wrap.is-instant {
+  transition: none !important;
+}
+
+/* Mid-flip physical lift arc (GPU-composited translate3d + scale) */
+@keyframes fcFlipArc {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  42% {
+    transform: translate3d(0, -15px, 34px) scale(1.032);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+.fc-lift-wrap {
+  width: 100%;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  will-change: transform;
+}
+.fc-lift-wrap.is-arc-a {
+  animation: fcFlipArc 0.62s cubic-bezier(0.28, 0.9, 0.34, 1) both;
+}
+.fc-lift-wrap.is-arc-b {
+  animation: fcFlipArc 0.62s cubic-bezier(0.28, 0.9, 0.34, 1) both;
+}
+
+/* Subtle interactive 3D pointer tilt wrapper (separate from flip axis) */
+.fc-tilt-wrap {
+  width: 100%;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  will-change: transform;
+  transform: rotateX(var(--fc-tilt-x, 0deg)) rotateY(var(--fc-tilt-y, 0deg));
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fc-tilt-wrap.is-tilting {
+  transition: transform 0.08s linear;
+}
+
+/* Core 3D Card Flipper: spring-weighted 180deg Y rotation at 60fps */
 .fc-flip-inner {
   position: relative;
   width: 100%;
@@ -843,20 +1395,69 @@ body[data-theme="void"] .hp-segmented {
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
   will-change: transform;
-  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: rotateY(0deg);
+  transition: transform 0.62s cubic-bezier(0.32, 1.16, 0.48, 1);
 }
 .fc-flip-inner.is-flipped {
   transform: rotateY(180deg);
 }
+.fc-flip-inner.is-instant {
+  transition: none !important;
+}
+
 .fc-face {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  transform: rotateY(0deg) translateZ(0.1px);
+  transform: rotateY(0deg) translateZ(1px);
 }
 .fc-face-back {
-  transform: rotateY(180deg) translateZ(0.1px);
+  transform: rotateY(180deg) translateZ(1px);
+}
+
+/* Specular ceramic light sheen sweeping across card during 3D flip (GPU-only) */
+.fc-face::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 34%,
+    rgba(255, 253, 249, 0.34) 48%,
+    rgba(253, 230, 196, 0.16) 54%,
+    transparent 66%
+  );
+  opacity: 0;
+  transform: translate3d(-75%, 0, 0);
+  will-change: transform, opacity;
+}
+body[data-theme="void"] .fc-face::after {
+  background: linear-gradient(
+    112deg,
+    transparent 34%,
+    rgba(255, 248, 240, 0.12) 49%,
+    rgba(237, 139, 104, 0.09) 55%,
+    transparent 66%
+  );
+}
+@keyframes fcSheenSweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-72%, 0, 0);
+  }
+  28% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(72%, 0, 0);
+  }
+}
+.fc-deck-stack.is-flipping .fc-face::after {
+  animation: fcSheenSweep 0.60s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* --- Ceramic Node Graph Grid --- */
@@ -985,6 +1586,7 @@ body[data-theme="void"] .sb-tactical-grid {
 
 /* --- Spring Pressable Card / Interactive Option --- */
 .ceramic-pressable {
+  cursor: pointer;
   transition:
     transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
@@ -992,10 +1594,12 @@ body[data-theme="void"] .sb-tactical-grid {
     background-color 0.18s ease;
 }
 .ceramic-pressable:hover:not(:disabled) {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
+  box-shadow: 0 14px 26px -12px rgba(92, 67, 46, 0.22), 0 0 0 1px rgba(217, 93, 57, 0.26);
 }
 .ceramic-pressable:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(0px) scale(0.985);
+  box-shadow: 0 4px 10px -6px rgba(92, 67, 46, 0.18);
 }
 
 /* --- Split AI Studio: 60fps 2-Column Sync Highlight & Pulse --- */
@@ -1083,6 +1687,19 @@ body[data-theme="void"] .gauss-tree-branch {
   .boss-float,
   .boss-hit-shake,
   .boss-dmg-active,
+  .sb-damage-vignette.is-flashing,
+  .hero-idle,
+  .boss-attack-lunge,
+  .boss-hurt-flash,
+  .hero-attack-lunge,
+  .hero-hit-recoil,
+  .arena-damage-shake,
+  .combat-slash-active,
+  .combat-projectile-hero,
+  .combat-projectile-boss,
+  .fc-lift-wrap.is-arc-a,
+  .fc-lift-wrap.is-arc-b,
+  .fc-deck-stack.is-flipping .fc-face::after,
   html.sb-page-entering #app-main {
     animation: none !important;
   }
@@ -1097,18 +1714,54 @@ body[data-theme="void"] .gauss-tree-branch {
   .rpg-btn-chamfer,
   .btn-ceramic,
   .rpg-btn-outline,
+  .btn-ceramic-primary,
+  .btn-ceramic-primary::before,
+  .btn-ceramic-outline,
+  .btn-ceramic-accent,
+  .btn-ceramic-accent::after,
+  .btn-editorial-link,
+  .btn-editorial-link::after,
+  .btn-editorial-link .btn-arrow,
+  .btn-editorial-link .btn-arrow-diag,
+  .btn-editorial-link .btn-arrow-left,
+  .btn-icon-snap,
   .boss-hp-fill,
   .boss-hp-trail,
   .hero-card-float-a,
   .hero-card-float-b,
   .fc-flip-inner,
+  .fc-deal-wrap,
+  .fc-tilt-wrap,
+  .fc-deck-shadow,
   .fc-deck-layer-2,
   .fc-deck-layer-3,
   .quiz-reveal-panel {
     transition: none !important;
   }
+  .btn-ceramic-primary::before,
+  .btn-ceramic-accent::after {
+    display: none !important;
+  }
+  .btn-ceramic-primary:hover:not(:disabled) {
+    background-color: #D95D39;
+    transform: none !important;
+  }
   .ceramic-card:hover,
   .ceramic-pressable:hover,
+  .btn-ceramic-primary:active:not(:disabled),
+  .btn-ceramic-outline:hover:not(:disabled),
+  .btn-ceramic-outline:active:not(:disabled),
+  .boss-stage-espresso .btn-ceramic-outline:hover:not(:disabled),
+  body[data-theme="void"] .btn-ceramic-outline:hover:not(:disabled),
+  .btn-ceramic-accent:hover:not(:disabled),
+  .btn-ceramic-accent:active:not(:disabled),
+  .btn-editorial-link:hover:not(:disabled) .btn-arrow,
+  .btn-editorial-link:hover:not(:disabled) .btn-arrow-diag,
+  .btn-editorial-link:hover:not(:disabled) .btn-arrow-left,
+  .editorial-link-card:hover .btn-editorial-link .btn-arrow,
+  .editorial-link-card:hover .btn-editorial-link .btn-arrow-diag,
+  .editorial-link-card:hover .btn-editorial-link .btn-arrow-left,
+  .btn-icon-snap:active:not(:disabled),
   .ceramic-stack:hover .ceramic-stack-back-1,
   .ceramic-stack:hover .ceramic-stack-back-2,
   .hero-stack-3d:hover .hero-card-float-a,

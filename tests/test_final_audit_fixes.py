@@ -174,3 +174,62 @@ class TestP1HardeningRegressions:
             assert any("idx_accounts_email_lower" in step for step in plan)
         finally:
             repo._close_conn(conn)
+
+
+class TestEphemeralGuestMode:
+    def test_unauthenticated_browser_gets_ephemeral_session_isolated_and_cleared_on_close(self, audit_client):
+        _, repo, _ = audit_client
+        sample_doc = (
+            "Đại số tuyến tính được định nghĩa là nhánh toán học nghiên cứu về không gian vector và ánh xạ tuyến tính.\n"
+            "Ma trận khả nghịch được gọi là ma trận vuông có định thức khác không và tồn tại ma trận nghịch đảo.\n"
+            "Giá trị riêng là đại lượng vô hướng thỏa mãn phương trình đặc trưng của biến đổi tuyến tính.\n"
+            "Hệ phương trình tuyến tính bao gồm nhiều phương trình bậc nhất với nhiều ẩn số liên kết nhau.\n"
+            "Định thức của ma trận chính là giá trị đặc trưng phản ánh tỷ lệ biến đổi thể tích không gian.\n"
+        )
+
+        # Trình duyệt A chưa đăng nhập -> nhận cookie phiên tạm (KHÔNG có Max-Age/Expires)
+        with TestClient(main.app, base_url="http://127.0.0.1:8000") as browser_a, \
+             TestClient(main.app, base_url="http://127.0.0.1:8000") as browser_b:
+            r_a0 = browser_a.get("/dashboard")
+            assert r_a0.status_code == 200
+            set_cookie_a = r_a0.headers.get("set-cookie", "")
+            assert "studyboss_guest_session=" in set_cookie_a
+            assert "Max-Age=" not in set_cookie_a and "Expires=" not in set_cookie_a
+
+            # Trình duyệt A tải tài liệu lên trong phiên tạm
+            r_up = browser_a.post(
+                "/api/upload-pdf",
+                files={"file": ("Dai_So_Tam.txt", sample_doc.encode("utf-8"), "text/plain")},
+            )
+            assert r_up.status_code == 200
+            assert "Dai So Tam" in browser_a.get("/dashboard").text
+
+            # Trình duyệt B (khách khác chưa đăng nhập) hoàn toàn tách biệt, không thấy file của A
+            assert "Dai So Tam" not in browser_b.get("/dashboard").text
+
+            # Khách tạm không xuất hiện trên bảng xếp hạng công khai
+            lb_ids = [p["id"] for p in repo.get_full_state("peter")["leaderboard"]]
+            assert all(not pid.startswith("guest_") for pid in lb_ids)
+
+            # Khi đóng trình duyệt A (tạo phiên trình duyệt mới không còn session cookie) -> quay lại trạng thái sạch
+            with TestClient(main.app, base_url="http://127.0.0.1:8000") as browser_a_reopened:
+                assert "Dai So Tam" not in browser_a_reopened.get("/dashboard").text
+
+            # Khi đăng nhập tài khoản thật -> dữ liệu lưu bền vững vào SQLite & phiên tạm bị dọn
+            r_login = browser_a.post(
+                "/api/login",
+                json={"email": "peter@studyboss.vn", "password": "studyboss123"},
+            )
+            assert r_login.status_code == 200
+            assert "studyboss_session=" in r_login.headers.get("set-cookie", "")
+            assert "Max-Age=" in r_login.headers.get("set-cookie", "")
+
+        # Dọn sạch phiên tạm khi tắt server -> không còn bản ghi guest_* trong DB, tài khoản thật vẫn nguyên vẹn
+        repo.cleanup_ephemeral_guests()
+        conn = repo.get_conn()
+        try:
+            ephemeral_left = conn.execute("SELECT COUNT(*) FROM accounts WHERE id LIKE 'guest_%'").fetchone()[0]
+            assert ephemeral_left == 0
+            assert conn.execute("SELECT 1 FROM accounts WHERE id = 'peter'").fetchone() is not None
+        finally:
+            repo._close_conn(conn)

@@ -2,7 +2,8 @@
 
 import asyncio
 import re
-from fastapi import APIRouter, File, Request, UploadFile
+from typing import Optional
+from fastapi import APIRouter, Body, File, Request, UploadFile
 from fastapi.responses import JSONResponse
 
 from dependencies import (
@@ -14,6 +15,7 @@ from dependencies import (
     upload_rate_limiter,
 )
 from schemas.requests import (
+    ChapterSummaryRequest,
     GaussAskRequest,
     GaussConversationUpdateRequest,
     GaussFollowupSplitRequest,
@@ -85,12 +87,47 @@ async def api_upload_pdf(request: Request, file: UploadFile = File(...)):
 
     try:
         ai_result = await asyncio.to_thread(
-            study_service.analyze_document, clean_name, extract_meta["full_text"], extract_meta["total_pages"]
+            study_service.analyze_document,
+            clean_name,
+            extract_meta["full_text"],
+            extract_meta["total_pages"],
+            extract_meta.get("chapters"),
         )
     except ValueError as err:
         return JSONResponse({"ok": False, "message": f"⚠️ {str(err)}"}, status_code=422)
 
     new_realm = await asyncio.to_thread(study_service.save_uploaded_realm, acc_id, clean_name, extract_meta, ai_result)
+
+    # Tự động sinh đủ 4 Boss theo 4 bậc Bloom (Thường -> Hiếm -> Sử Thi -> Huyền Thoại), random ngoại hình từ 15 loài
+    def _seed_realm_bosses():
+        import random
+        from dependencies import get_repo
+        repo = get_repo()
+        rid = new_realm["id"]
+        short_title = clean_name[:26]
+        common_pick = random.choice([("slime", "Slime", "#34d399"), ("cyber_owl", "Cú Mèo", "#06b6d4"), ("crystal_beetle", "Bọ Pha Lê", "#ec4899")])
+        rare_pick = random.choice([("dragon", "Rồng", "#ff4d6d"), ("phoenix", "Phượng Hoàng", "#f97316"), ("frost_wolf", "Sói Băng", "#38bdf8"), ("sphinx", "Nhân Sư", "#eab308"), ("golem", "Golem", "#60a5fa")])
+        epic_pick = random.choice([("hydra", "Hydra", "#f5c542"), ("kraken", "Kraken", "#0ea5e9"), ("shadow_knight", "Kỵ Sĩ", "#6366f1"), ("thunder_griffin", "Điểu Sư", "#facc15"), ("magma_tortoise", "Rùa Dung Nham", "#ef4444")])
+        legend_pick = random.choice([("titan", "Titan", "#8b5cf6"), ("void_serpent", "Xà Vương", "#a855f7")])
+        templates = [
+            (f"{common_pick[0]}_{rid}", f"{common_pick[1]} {short_title}", f"Boss Thường · {short_title}", 650, common_pick[0], common_pick[2], 180, 90),
+            (f"{rare_pick[0]}_{rid}", f"{rare_pick[1]} {short_title}", f"Boss Hiếm · {short_title}", 950, rare_pick[0], rare_pick[2], 260, 130),
+            (f"{epic_pick[0]}_{rid}", f"{epic_pick[1]} {short_title}", f"Boss Sử Thi · {short_title}", 1200, epic_pick[0], epic_pick[2], 350, 175),
+            (f"{legend_pick[0]}_{rid}", f"{legend_pick[1]} {short_title}", f"Boss Huyền Thoại · {short_title}", 1500, legend_pick[0], legend_pick[2], 500, 250),
+        ]
+        with repo.atomic_transaction() as (conn, cur):
+            for bid, bname, label, mhp, svg_t, col, rxp, rgold in templates:
+                cur.execute(
+                    """
+                    INSERT OR IGNORE INTO boss_progress
+                    (account_id, boss_id, name, chapter_label, realm_id, hp, max_hp, weakness, quote,
+                     svg_type, accent_color, reward_xp, reward_gold, defeated, phase2_matched_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, '[]')
+                    """,
+                    (acc_id, bid, bname, label, rid, mhp, mhp, f"Ôn kỹ kiến thức {short_title}", f"Hãy chứng minh ngươi đã nắm vững {short_title}!", svg_t, col, rxp, rgold),
+                )
+
+    await asyncio.to_thread(_seed_realm_bosses)
 
     trunc_note = ""
     if extract_meta["was_truncated"]:
@@ -131,6 +168,37 @@ async def api_ai_regenerate_realm(request: Request, payload: RegenerateRealmRequ
         "message": f"🤖 {realm['ai_source']}: Đã cập nhật Tóm tắt, {len(realm['quiz_bank'])} Quiz & {len(realm['flashcards'])} Flashcard mới!{warn}",
         "realm": realm,
     })
+
+
+@router.post("/api/realms/{realm_id}/nodes/{node_id}/summary")
+async def api_generate_chapter_summary(
+    request: Request,
+    realm_id: str,
+    node_id: int,
+    payload: Optional[ChapterSummaryRequest] = Body(default=None),
+):
+    acc_id = await asyncio.to_thread(get_active_acc_id, request)
+    client_ip = request.client.host if request.client else "local"
+    if not ai_rate_limiter.check(f"ai:{acc_id}:{client_ip}"):
+        return JSONResponse(
+            {"ok": False, "message": "⏳ Quá nhiều yêu cầu AI (tối đa 15 lần/phút). Vui lòng đợi ít giây!"},
+            status_code=429,
+        )
+
+    force_refresh = bool(payload.force_refresh) if payload else False
+    result = await asyncio.to_thread(
+        study_service.generate_chapter_summary,
+        realm_id,
+        node_id,
+        acc_id,
+        force_refresh,
+    )
+    if result is None:
+        return JSONResponse(
+            {"ok": False, "message": "Không tìm thấy chương học này trong tài khoản của bạn."},
+            status_code=404,
+        )
+    return JSONResponse({"ok": True, "summary": result, **result})
 
 
 @router.post("/api/gauss/ask")

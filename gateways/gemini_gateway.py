@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -21,11 +22,17 @@ from gateways.errors import (
 from gateways.llm_gateway import BaseStructuredLLMGateway
 
 logger = logging.getLogger("studyboss.gemini_gateway")
+_LAST_USED_MODEL_LOCAL = threading.local()
+
+
+def get_last_used_gemini_model() -> str:
+    """Trả về tên model Gemini thực tế vừa xử lý thành công trên luồng hiện tại (kể cả khi fallback)."""
+    return str(getattr(_LAST_USED_MODEL_LOCAL, "model", "") or "")
 
 GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
-DEFAULT_GEMINI_MODEL_FAST = "gemini-3.8-flash"
-DEFAULT_GEMINI_MODEL_QUIZ = "gemini-3.8-flash"
-DEFAULT_GEMINI_MODEL_FALLBACK = "gemini-3.5-flash-lite"
+DEFAULT_GEMINI_MODEL_FAST = "gemini-4-hydrogen"
+DEFAULT_GEMINI_MODEL_QUIZ = "gemini-4-hydrogen"
+DEFAULT_GEMINI_MODEL_FALLBACK = "gemini-3.8-flash"
 DEFAULT_GEMINI_MAX_OUTPUT_TOKENS = 16384
 DEFAULT_GEMINI_MAX_TEXT_CHARS = 36_000
 
@@ -77,7 +84,7 @@ def get_gemini_models(role: str = "fast") -> List[str]:
 
     primary = quiz_m if role == "quiz" else fast_m
     ordered: List[str] = []
-    for m in (primary, fb_m):
+    for m in (primary, fb_m, "gemini-3.5-flash-lite"):
         if m and m not in ordered:
             ordered.append(m)
     return ordered
@@ -147,6 +154,7 @@ def call_gemini_json(
     target_models = models or get_gemini_models("fast")
     eff_max_tokens = int(max_output_tokens) if max_output_tokens else _get_max_output_tokens()
     last_error: Optional[GeminiAPIError] = None
+    _LAST_USED_MODEL_LOCAL.model = ""
 
     # Xây dựng danh sách contents theo chuẩn Gemini multi-turn (luân phiên user/model)
     contents: List[Dict[str, Any]] = []
@@ -242,6 +250,7 @@ def call_gemini_json(
 
                 raw_text = "\n".join(text_parts).strip()
                 parsed = parse_llm_json_safe(raw_text)
+                _LAST_USED_MODEL_LOCAL.model = model
                 return sanitize_obj(parsed)
 
             except urllib.error.HTTPError as http_err:
@@ -304,7 +313,7 @@ def call_gemini_json(
                 logger.error("Gemini read timeout (%s) sau %.0fs.", model, request_timeout)
                 if last_error is None or last_error.status_code is None:
                     last_error = GeminiAPIError(f"Gemini phản hồi quá chậm (timeout {request_timeout:.0f}s).")
-                if len(target_models) == 1 and current_attempt < max_attempts - 1:
+                if len(target_models) == 1 and request_timeout < 20.0 and current_attempt < 1:
                     time.sleep(1.5)
                     continue
                 break
@@ -353,7 +362,11 @@ class GeminiGateway(BaseStructuredLLMGateway):
     def _source_label_pipeline(self, quiz_model: str) -> str:
         return f"Gemini AI Dual-Model ({quiz_model} · Bloom Pipeline)"
 
+    def _resolve_used_model(self, fallback_model: str) -> str:
+        return get_last_used_gemini_model() or fallback_model
+
     def _call_json(self, **kwargs) -> Dict[str, Any]:
+        _LAST_USED_MODEL_LOCAL.model = ""
         if self._json_caller is not None:
             try:
                 return self._json_caller(**kwargs)

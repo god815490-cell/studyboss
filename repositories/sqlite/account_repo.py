@@ -73,6 +73,55 @@ def create_account_tx(
     }, acc_id
 
 
+def create_ephemeral_guest_tx(repo) -> str:
+    """Tạo phiên Khách tạm thời (id dạng guest_<hex>) tách biệt hoàn toàn, sẽ bị xóa khi đóng trình duyệt / tắt server."""
+    guest_id = f"guest_{uuid.uuid4().hex[:10]}"
+    default_inv = json.dumps({
+        "owned": {"heal": 3, "fifty": 4, "skip": 2, "freeze": 1, "av_knight": 1, "th_night": 1, "th_sunset": 1, "fr_gold": 1},
+        "equipped": {"avatar": "av_knight", "theme": "th_night", "frame": "fr_gold"},
+    })
+    prog = calculate_level_progress(total_xp_from_level(5, 450))
+    with repo.atomic_transaction() as (conn, cur):
+        cur.execute(
+            """
+            INSERT INTO accounts (
+                id, name, full_name, title, email, password_hash, is_admin, avatar_icon,
+                theme_id, frame_id, level, xp, xp_next, total_xp, streak, gold, freeze_count,
+                hearts, max_hearts, goal, daily_minutes, reminder_time, rpg_class,
+                last_claimed_week, raid_damage, last_quest_reset_date, active_mine_id,
+                inventory_json, last_active_date, last_freeze_date
+            ) VALUES (?,?,?,?,?,?,0,'🎓','night','frame_gold',?,?,?,?,3,950,1,5,5,'high_score',15,'20:30','Chiến binh','',3200,'',0,?,'','')
+            """,
+            (
+                guest_id,
+                "Học viên",
+                "Học viên Trải nghiệm (Phiên tạm)",
+                "Tân Binh Học Thuật",
+                f"{guest_id}@ephemeral.studyboss.local",
+                "!",
+                prog["level"],
+                prog["current_level_xp"],
+                prog["xp_next"],
+                prog["total_xp"],
+                default_inv,
+            ),
+        )
+        seed_account_world(cur, guest_id, "Học viên", is_starter_hero=True)
+    return guest_id
+
+
+def cleanup_ephemeral_guests_tx(repo, guest_id: Optional[str] = None) -> int:
+    """Xóa sạch phiên Khách tạm thời (ON DELETE CASCADE toàn bộ PDF/quiz/chat tạm) khỏi SQLite."""
+    with repo.atomic_transaction() as (conn, cur):
+        if guest_id:
+            if not str(guest_id).startswith("guest_"):
+                return 0
+            cur.execute("DELETE FROM accounts WHERE id = ?", (guest_id,))
+            return int(cur.rowcount or 0)
+        cur.execute("DELETE FROM accounts WHERE id LIKE 'guest_%'")
+        return int(cur.rowcount or 0)
+
+
 def update_onboarding_tx(
     repo, acc_id: str, goal: str, daily_minutes: int, reminder_time: str, rpg_class: str
 ) -> dict:

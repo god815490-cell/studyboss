@@ -4,10 +4,10 @@
     ('map', 'Bản đồ', '/map'),
     ('boss', 'Đánh Boss', '/boss'),
     ('flashcard', 'Flashcard', '/flashcard'),
-    ('gauss', 'Gia sư AI', '/gauss'),
-    ('calendar', 'Lịch học', '/calendar')
+    ('gauss', 'Gia sư AI', '/gauss')
 ] %}
 {% set more_nav = [
+    ('calendar', 'Lịch học', '/calendar'),
     ('stats', 'Sổ tay chiến tích', '/stats'),
     ('shop', 'Cửa hàng phép thuật', '/shop'),
     ('arena', 'Đấu trường & Xếp hạng', '/arena'),
@@ -17,7 +17,7 @@
     ('onboarding', 'Thời gian & Lối chơi', '/onboarding'),
     ('landing', 'Trang giới thiệu', '/landing')
 ] %}
-{% set is_more_active = active_page in ['stats', 'shop', 'arena', 'quests', 'raid', 'adaptive', 'onboarding', 'landing'] %}
+{% set is_more_active = active_page in ['calendar', 'stats', 'shop', 'arena', 'quests', 'raid', 'adaptive', 'onboarding', 'landing'] %}
 
 <!-- Floating Top Glass Pill -->
 <header id="app-floating-nav" class="fixed top-3.5 inset-x-0 z-40 px-3 sm:px-5 pointer-events-none flex justify-center">
@@ -74,7 +74,9 @@
                         {% for id, label, url in more_nav %}
                         <a href="{{ url }}"
                            class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors {% if active_page == id %}bg-espresso text-[#FFFDF9]{% else %}text-espresso hover:bg-espresso/[0.06]{% endif %}">
-                            {% if id == 'stats' %}
+                            {% if id == 'calendar' %}
+                            <svg class="w-3.5 h-3.5 shrink-0 opacity-80" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path stroke-linecap="round" d="M16 3v4M8 3v4M3 10h18"/></svg>
+                            {% elif id == 'stats' %}
                             <svg class="w-3.5 h-3.5 shrink-0 opacity-80" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20h16M7 16v-5m5 5V6m5 10v-8"/></svg>
                             {% elif id == 'shop' %}
                             <svg class="w-3.5 h-3.5 shrink-0 opacity-80" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 5-7 13L5 8l7-5zM5 8h14"/></svg>
@@ -102,19 +104,8 @@
         <!-- Divider -->
         <span class="hidden lg:block w-px h-5 bg-espresso/10 shrink-0" aria-hidden="true"></span>
 
-        <!-- Quick Status Bar (Level · XP · Gold) & Compact User/Tools Menu -->
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <!-- Level + Mini Cobalt XP Bar -->
-            <button type="button" data-nav-popover-root onclick="toggleNavPopover('nav-user-menu')" title="Tiến độ Cấp độ &amp; XP"
-                    class="hidden sm:inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-ceramic border border-espresso/[0.08] hover:border-cobalt/50 transition-colors">
-                <span class="font-mono text-[11px] font-bold text-espresso leading-none">
-                    LV.<span class="global-level-val">{{ data.user.level }}</span>
-                </span>
-                <span class="w-10 h-1.5 rounded-full bg-espresso/10 overflow-hidden block">
-                    <span class="global-xp-bar block h-full bg-cobalt rounded-full transition-all duration-300" style="width: {{ data.user.xp_percent }}%"></span>
-                </span>
-            </button>
-
+        <!-- Quick Status Bar (Compact Gold + Profile Menu) -->
+        <div class="flex items-center gap-1.5 shrink-0">
             <!-- Gold Pill (Opens Math Gold Mine) -->
             <button type="button" onclick="openGoldMineModal()" title="Mỏ Vàng Toán Học: Giải 1 câu nhận +60 Xu"
                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ceramic border border-espresso/[0.08] hover:border-terracotta/60 text-espresso hover:text-gold transition-colors">
@@ -123,23 +114,14 @@
                     <path stroke-linecap="round" d="M12 8v8m-2-5.2c0-.9.9-1.3 2-1.3s2 .4 2 1.3-.9 1.3-2 1.3-2 .4-2 1.3.9 1.3 2 1.3 2-.4 2-1.3"/>
                 </svg>
                 <span class="font-mono text-[11px] font-bold leading-none"><span class="global-gold-val">{{ data.user.gold }}</span></span>
-                <span class="font-mono text-[9px] text-stone hidden sm:inline">XU</span>
             </button>
 
-            <!-- Compact Settings Shortcut (Desktop) -->
-            <button type="button" onclick="openSettingsModal('general')" title="Cài đặt, Thời gian học &amp; Giao diện" aria-label="Cài đặt"
-                    class="hidden md:inline-flex w-8 h-8 rounded-full bg-ceramic border border-espresso/[0.08] hover:border-espresso/25 text-stone hover:text-espresso items-center justify-center transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                </svg>
-            </button>
-
-            <!-- Compact Account / Profile Menu -->
+            <!-- Compact Account / Profile Menu (includes Level, XP, Settings) -->
             <div class="relative" data-nav-popover-root>
-                <button type="button" id="nav-profile-trigger" onclick="toggleNavPopover('nav-user-menu')" aria-expanded="false" aria-haspopup="true" title="Tài khoản &amp; Công cụ"
+                <button type="button" id="nav-profile-trigger" onclick="toggleNavPopover('nav-user-menu')" aria-expanded="false" aria-haspopup="true" title="Tài khoản, Cấp độ &amp; Cài đặt"
                         class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-ceramic border border-espresso/[0.08] hover:border-espresso/25 transition-colors">
                     <span id="sidebar-avatar-badge" class="w-7 h-7 rounded-full bg-espresso text-[#FFFDF9] font-bold text-[11px] flex items-center justify-center shrink-0 {{ data.user.frame_id }}">{{ data.user.avatar }}</span>
+                    <span class="hidden sm:inline font-mono text-[11px] font-bold text-espresso">LV.<span class="global-level-val">{{ data.user.level }}</span></span>
                     <svg class="w-3 h-3 text-stone" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/>
                     </svg>

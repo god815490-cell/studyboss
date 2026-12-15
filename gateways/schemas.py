@@ -55,7 +55,7 @@ class QuizQuestion(BaseModel):
             val = int(v)
         except Exception:
             val = 1
-        return max(1, min(10, val))
+        return max(1, min(25, val))
 
     @field_validator("difficulty", mode="before")
     @classmethod
@@ -219,6 +219,15 @@ class RealmNode(BaseModel):
     fc_count: int = 12
     accuracy: int = 0
     quote: str = "Nắm vững kiến thức cốt lõi để vượt qua thử thách của chương này."
+    page_start: int = 1
+    page_end: int = 1
+    chapter_summary: str = ""
+    concepts: List[Dict[str, Any]] = Field(default_factory=list)
+    formulas: List[Dict[str, Any]] = Field(default_factory=list)
+    key_points: List[str] = Field(default_factory=list)
+    pitfalls: List[str] = Field(default_factory=list)
+    summary_citations: List[str] = Field(default_factory=list)
+    summary_source: str = ""
 
     @field_validator("status", mode="before")
     @classmethod
@@ -232,6 +241,20 @@ class RealmNode(BaseModel):
     def normalize_quote(cls, v: Any) -> str:
         s = str(v or "").strip()
         return safe_truncate_latex(s, 400) if s else "Nắm vững kiến thức cốt lõi để vượt qua thử thách của chương này."
+
+    @field_validator("page_start", "page_end", mode="before")
+    @classmethod
+    def normalize_page_bounds(cls, v: Any) -> int:
+        try:
+            return max(1, int(v))
+        except Exception:
+            return 1
+
+    @model_validator(mode="after")
+    def ensure_page_order(self):
+        if self.page_end < self.page_start:
+            self.page_end = self.page_start
+        return self
 
 
 class BossModelInfo(BaseModel):
@@ -282,7 +305,7 @@ class AIAnalysisResult(BaseModel):
     symbol: str = r"$\Omega$"
     summary: str = "Tài liệu học tập đã được hệ thống phân tích cấu trúc."
     boss: BossModelInfo = Field(default_factory=BossModelInfo)
-    nodes: List[RealmNode]
+    nodes: List[RealmNode] = Field(..., min_length=1, max_length=25)
     quiz_bank: List[QuizQuestion]
     flashcards: List[FlashcardItem]
     ai_source: str = "AI Engine"
@@ -306,38 +329,17 @@ class AIAnalysisResult(BaseModel):
 
     @field_validator("nodes", mode="before")
     @classmethod
-    def ensure_four_nodes(cls, v: Any) -> List[Any]:
+    def validate_dynamic_nodes(cls, v: Any) -> List[Any]:
         if not isinstance(v, list) or len(v) == 0:
             raise ValueError("Danh sách chương (nodes) không được rỗng.")
-        nodes_list = list(v)
-        default_templates = [
-            ("Khởi nguồn Lý thuyết", "ẢI 1 · NỀN TẢNG", "slime", "Slime Khởi Nguyên", "current"),
-            ("Định lý & Công thức", "ẢI 2 · SA MẠC LÝ THUYẾT", "dragon", "Rồng Học Thuật", "locked"),
-            ("Phân tích & Vận dụng", "ẢI 3 · ĐẦM LẦY THỰC HÀNH", "hydra", "Hydra Biến Đổi", "locked"),
-            ("Lâu đài Tổng ôn Cuối kỳ", "ẢI 4 · TỔNG ÔN CUỐI KỲ", "titan", "Titan Tổng Hợp", "boss_locked"),
-        ]
-        while len(nodes_list) < 4:
-            idx = len(nodes_list)
-            t_name, t_area, t_bid, t_bname, t_status = default_templates[idx]
-            nodes_list.append({
-                "num": idx + 1,
-                "name": t_name,
-                "area": t_area,
-                "boss_id": t_bid,
-                "boss_name": t_bname,
-                "status": t_status,
-                "quiz_count": 15 + idx * 5,
-                "fc_count": 12 + idx * 2,
-                "accuracy": 0,
-                "quote": f"Chinh phục {t_name} để mở khóa chặng tiếp theo trên bản đồ.",
-            })
+        nodes_list = [dict(item) if isinstance(item, dict) else item for item in v[:25]]
         for i, item in enumerate(nodes_list):
             if isinstance(item, dict):
                 item["num"] = i + 1
         if all(isinstance(x, dict) and x.get("status") not in ("current", "done", "boss_done") for x in nodes_list):
             if isinstance(nodes_list[0], dict):
                 nodes_list[0]["status"] = "current"
-        return nodes_list[:10]
+        return nodes_list
 
     @field_validator("quiz_bank", mode="before")
     @classmethod
@@ -386,6 +388,34 @@ def validate_ai_analysis(raw_data: Any) -> Dict[str, Any]:
         res["boss"]["quote"] = normalize_math_text(res["boss"].get("quote", ""))
         for node in res.get("nodes", []):
             node["quote"] = normalize_math_text(node.get("quote", ""))
+            if node.get("chapter_summary"):
+                node["chapter_summary"] = normalize_math_text(node.get("chapter_summary", ""))
+            if isinstance(node.get("concepts"), list):
+                norm_concepts = []
+                for item in node["concepts"]:
+                    if isinstance(item, dict) and str(item.get("term") or "").strip():
+                        norm_concepts.append({
+                            "term": normalize_math_text(str(item.get("term") or "").strip()),
+                            "definition": normalize_math_text(str(item.get("definition") or "").strip()),
+                            "citation": str(item.get("citation") or "").strip(),
+                        })
+                node["concepts"] = norm_concepts
+            if isinstance(node.get("formulas"), list):
+                norm_formulas = []
+                for item in node["formulas"]:
+                    if isinstance(item, dict) and str(item.get("expression") or "").strip():
+                        norm_formulas.append({
+                            "name": normalize_math_text(str(item.get("name") or "").strip()),
+                            "expression": normalize_math_text(str(item.get("expression") or "").strip()),
+                            "variables": normalize_math_text(str(item.get("variables") or "").strip()),
+                            "note": normalize_math_text(str(item.get("note") or "").strip()),
+                            "citation": str(item.get("citation") or "").strip(),
+                        })
+                node["formulas"] = norm_formulas
+            if isinstance(node.get("key_points"), list):
+                node["key_points"] = [normalize_math_text(str(kp)) for kp in node["key_points"] if str(kp).strip()]
+            if isinstance(node.get("pitfalls"), list):
+                node["pitfalls"] = [normalize_math_text(str(pf)) for pf in node["pitfalls"] if str(pf).strip()]
         for fc in res.get("flashcards", []):
             fc["front"] = normalize_math_text(fc.get("front", ""))
             fc["prompt"] = normalize_math_text(fc.get("prompt", ""))
@@ -1096,3 +1126,206 @@ def normalize_smart_turn_result(
         "ai_source": fu_exp["ai_source"],
         "ai_warning": fu_exp["ai_warning"],
     }
+
+
+CHAPTER_SUMMARY_SCHEMA: Dict[str, Any] = {
+    "type": "OBJECT",
+    "properties": {
+        "overview": {"type": "STRING"},
+        "detailed_summary": {"type": "STRING"},
+        "concepts": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "term": {"type": "STRING"},
+                    "definition": {"type": "STRING"},
+                    "citation": {"type": "STRING"},
+                },
+                "required": ["term", "definition"],
+            },
+        },
+        "formulas": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "name": {"type": "STRING"},
+                    "expression": {"type": "STRING"},
+                    "variables": {"type": "STRING"},
+                    "note": {"type": "STRING"},
+                    "citation": {"type": "STRING"},
+                },
+                "required": ["name", "expression"],
+            },
+        },
+        "key_points": {"type": "ARRAY", "items": {"type": "STRING"}},
+        "pitfalls": {"type": "ARRAY", "items": {"type": "STRING"}},
+        "citations": {"type": "ARRAY", "items": {"type": "STRING"}},
+    },
+    "required": ["overview", "detailed_summary", "concepts", "formulas", "key_points", "pitfalls", "citations"],
+}
+
+
+def _normalize_single_citation(raw_cite: Any, allowed_set: set[int]) -> str:
+    c_str = str(raw_cite or "").strip()
+    if not c_str:
+        return ""
+    m_pg = re.search(r"(\d+)", c_str)
+    if m_pg:
+        pg = int(m_pg.group(1))
+        if allowed_set and pg not in allowed_set:
+            return ""
+        return f"[Trang {pg}]"
+    return c_str[:60]
+
+
+def _ensure_formula_math_wrap(expr: str) -> str:
+    s = normalize_math_text(str(expr or "").strip())
+    if not s:
+        return ""
+    if "$" in s:
+        return s
+    # Nếu là biểu thức toán/LaTeX thuần chưa bọc $, bọc trong $$...$$ để hiển thị rõ nét bằng KaTeX
+    if "\\" in s or any(op in s for op in ("=", "^", "_", "∫", "∑", "√", "≤", "≥", "→")):
+        return f"$${s}$$"
+    return s
+
+
+def normalize_chapter_summary_result(
+    raw: Any,
+    *,
+    chapter_title: str,
+    page_start: int = 1,
+    page_end: int = 1,
+    allowed_pages: Optional[List[int]] = None,
+    summary_source: str = "AI Engine",
+    ai_warning: str = "",
+) -> Dict[str, Any]:
+    """Chuẩn hóa kết quả tóm tắt chương từ AI / Offline fallback, chuẩn hóa LaTeX & lọc trích dẫn thật."""
+    data = raw if isinstance(raw, dict) else {}
+    p_start = max(1, int(page_start or 1))
+    p_end = max(p_start, int(page_end or p_start))
+
+    overview = normalize_math_text(str(data.get("overview") or "").strip())
+    detailed = normalize_math_text(str(data.get("detailed_summary") or data.get("chapter_summary") or "").strip())
+    if not overview and detailed:
+        first_line = detailed.split("\n", 1)[0].strip()
+        overview = safe_truncate_latex(first_line, 260)
+    if not detailed and overview:
+        detailed = overview
+    if not overview:
+        overview = f"Tổng quan trọng tâm chương « {chapter_title} » (Trang {p_start}–{p_end})."
+    if not detailed:
+        detailed = overview
+
+    allowed_set = {max(1, int(p)) for p in (allowed_pages or [])}
+
+    raw_concepts = data.get("concepts")
+    concepts: List[Dict[str, str]] = []
+    seen_terms: set[str] = set()
+    if isinstance(raw_concepts, list):
+        for item in raw_concepts:
+            if not isinstance(item, dict):
+                continue
+            term = normalize_math_text(str(item.get("term") or item.get("name") or "").strip(" -•*:\t"))
+            definition = normalize_math_text(str(item.get("definition") or item.get("meaning") or "").strip(" -•*\t"))
+            if not term or not definition:
+                continue
+            key = term.casefold()
+            if key in seen_terms:
+                continue
+            seen_terms.add(key)
+            concepts.append({
+                "term": safe_truncate_latex(term, 140),
+                "definition": safe_truncate_latex(definition, 460),
+                "citation": _normalize_single_citation(item.get("citation"), allowed_set),
+            })
+            if len(concepts) >= 10:
+                break
+
+    raw_formulas = data.get("formulas")
+    formulas: List[Dict[str, str]] = []
+    seen_exprs: set[str] = set()
+    if isinstance(raw_formulas, list):
+        for item in raw_formulas:
+            if not isinstance(item, dict):
+                continue
+            name = normalize_math_text(str(item.get("name") or item.get("title") or "").strip(" -•*:\t"))
+            expr = _ensure_formula_math_wrap(str(item.get("expression") or item.get("formula") or ""))
+            if not expr:
+                continue
+            if not name:
+                name = f"Công thức #{len(formulas) + 1}"
+            key = expr.casefold()
+            if key in seen_exprs:
+                continue
+            seen_exprs.add(key)
+            formulas.append({
+                "name": safe_truncate_latex(name, 140),
+                "expression": safe_truncate_latex(expr, 360),
+                "variables": safe_truncate_latex(normalize_math_text(str(item.get("variables") or "").strip()), 280),
+                "note": safe_truncate_latex(normalize_math_text(str(item.get("note") or "").strip()), 260),
+                "citation": _normalize_single_citation(item.get("citation"), allowed_set),
+            })
+            if len(formulas) >= 10:
+                break
+
+    raw_kps = data.get("key_points")
+    key_points: List[str] = []
+    if isinstance(raw_kps, list):
+        for kp in raw_kps:
+            s = normalize_math_text(str(kp or "").strip(" -•*\t"))
+            if s and s not in key_points:
+                key_points.append(s)
+            if len(key_points) >= 6:
+                break
+
+    raw_pitfalls = data.get("pitfalls")
+    pitfalls: List[str] = []
+    if isinstance(raw_pitfalls, list):
+        for pf in raw_pitfalls:
+            s = normalize_math_text(str(pf or "").strip(" -•*\t"))
+            if s and s not in pitfalls:
+                pitfalls.append(s)
+            if len(pitfalls) >= 2:
+                break
+    if not pitfalls:
+        pitfalls = [
+            f"Tránh nhầm lẫn điều kiện áp dụng hoặc định nghĩa gần nghĩa trong chương « {chapter_title} »."
+        ]
+
+    raw_cites = data.get("citations")
+    citations: List[str] = []
+    seen_cites = set()
+    if isinstance(raw_cites, list):
+        for c in raw_cites:
+            label = _normalize_single_citation(c, allowed_set)
+            if not label:
+                continue
+            if label not in seen_cites:
+                seen_cites.add(label)
+                citations.append(label)
+            if len(citations) >= 8:
+                break
+
+    if not citations:
+        if allowed_set:
+            for pg in sorted(allowed_set)[:4]:
+                citations.append(f"[Trang {pg}]")
+        else:
+            citations.append(f"[Trang {p_start}]" if p_start == p_end else f"[Trang {p_start}–{p_end}]")
+
+    return sanitize_obj({
+        "overview": overview,
+        "detailed_summary": detailed,
+        "concepts": concepts,
+        "formulas": formulas,
+        "key_points": key_points,
+        "pitfalls": pitfalls,
+        "citations": citations,
+        "page_start": p_start,
+        "page_end": p_end,
+        "summary_source": str(summary_source or "AI Engine"),
+        "ai_warning": str(ai_warning or ""),
+    })

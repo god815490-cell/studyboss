@@ -66,6 +66,10 @@ class TestNormalizeMathText:
         assert fixed == r"Kết quả là $\frac{1}{2}$"
         assert check_latex_balanced(fixed) is True
 
+        # Vá \neq / \nabla bị gãy dòng bên trong cả khối display $$...$$
+        broken_disp = "$$x \neq 0$$".replace(r"\n", "\n")
+        assert normalize_math_text(broken_disp) == r"$$x \neq 0$$"
+
     def test_validate_ai_analysis_and_prompts_enforce_latex_hygiene(self):
         dirty_payload = {
             "symbol": r"$\Omega$",
@@ -216,3 +220,17 @@ class TestOfflineFontsAndFrontendMathContract:
         assert "overflow-x:auto" in tw_css
         assert "Be Vietnam Pro" in tw_css
         assert "unicode-range:" in tw_css
+        assert "u+2190-21ff" in tw_css.lower()
+        assert "u+22??" in tw_css.lower() or "u+2200-22ff" in tw_css.lower()
+        assert "katex-ignore" in base_html
+
+        # Kiểm tra các bản vá UI Gauss & Chapter Summary (ai_warning, abort guard, Dark Mode tokens)
+        gauss_html = (ROOT_DIR / "templates" / "gauss.html").read_text(encoding="utf-8")
+        assert "gauss-ai-warning-banner" in gauss_html
+        assert "smartTurnAbortedByUser" in gauss_html
+        assert 'onclick="submitSmartTurn(event)"' not in gauss_html
+
+        cs_html = (ROOT_DIR / "templates" / "chapter_summary.html").read_text(encoding="utf-8")
+        assert "bg-[#FCF9F4]" not in cs_html
+        assert "bg-[#FBF3EB]" not in cs_html
+        assert "text-[#1F1A17]" not in cs_html

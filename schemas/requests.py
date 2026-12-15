@@ -73,6 +73,10 @@ class RegenerateRealmRequest(StrictRequest):
     topic: str = Field(default="", max_length=500)
 
 
+class ChapterSummaryRequest(StrictRequest):
+    force_refresh: bool = False
+
+
 class GaussAskRequest(StrictRequest):
     question: str = Field(..., min_length=1, max_length=1000)
     realm_id: str = Field(default="", max_length=80)
@@ -189,7 +193,7 @@ class QuestClaimRequest(StrictRequest):
 
 class MapUnlockRequest(StrictRequest):
     realm_id: str = Field(default="giai-tich-1", min_length=1, max_length=80)
-    node_num: int = Field(..., ge=1, le=20)
+    node_num: int = Field(..., ge=1, le=25)
 
 
 class ThemeRequest(StrictRequest):

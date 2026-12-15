@@ -22,6 +22,53 @@ from repositories.sqlite.tutor_queries import (
 )
 
 
+def _safe_json_list(raw: Any) -> List[str]:
+    if isinstance(raw, list):
+        return [str(x).strip() for x in raw if str(x).strip()]
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+        if isinstance(parsed, list):
+            return [str(x).strip() for x in parsed if str(x).strip()]
+    except Exception:
+        pass
+    return []
+
+
+def _safe_json_object_list(raw: Any) -> List[Dict[str, Any]]:
+    if isinstance(raw, list):
+        return [dict(x) for x in raw if isinstance(x, dict)]
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+        if isinstance(parsed, list):
+            return [dict(x) for x in parsed if isinstance(x, dict)]
+    except Exception:
+        pass
+    return []
+
+
+def format_node_row(nd: dict) -> dict:
+    """Chuẩn hóa 1 bản ghi `realm_nodes` gồm đầy đủ dải trang & tóm tắt chương."""
+    row = dict(nd)
+    p_start = max(1, int(row.get("page_start") or 1))
+    p_end = max(p_start, int(row.get("page_end") or p_start))
+    row["page_start"] = p_start
+    row["page_end"] = p_end
+    row["chapter_overview"] = str(row.get("chapter_overview") or "").strip()
+    row["chapter_summary"] = str(row.get("chapter_summary") or "").strip()
+    row["concepts"] = _safe_json_object_list(row.get("concepts_json"))
+    row["formulas"] = _safe_json_object_list(row.get("formulas_json"))
+    row["key_points"] = _safe_json_list(row.get("key_points_json"))
+    row["pitfalls"] = _safe_json_list(row.get("pitfalls_json"))
+    row["summary_citations"] = _safe_json_list(row.get("summary_citations_json"))
+    row["summary_source"] = str(row.get("summary_source") or "").strip()
+    row["summary_updated_at"] = str(row.get("summary_updated_at") or "").strip()
+    return row
+
+
 def _format_question_row(qd: dict, include_answers: bool = False) -> dict:
     conf_level = qd.get("confidence_level") or "high"
     item: Dict[str, Any] = {
@@ -105,7 +152,7 @@ def query_user_summary(conn: sqlite3.Connection, acc_id: str) -> Optional[Dict[s
         return None
     raw = dict(row)
     rank_row = conn.execute(
-        "SELECT COUNT(*) + 1 AS rnk FROM accounts WHERE total_xp > ?",
+        "SELECT COUNT(*) + 1 AS rnk FROM accounts WHERE id NOT LIKE 'guest_%' AND total_xp > ?",
         (int(raw.get("total_xp") or 0),),
     ).fetchone()
     rank = int(rank_row["rnk"]) if rank_row else 1
@@ -113,7 +160,7 @@ def query_user_summary(conn: sqlite3.Connection, acc_id: str) -> Optional[Dict[s
 
 
 def query_public_leaderboard(conn: sqlite3.Connection) -> List[Dict[str, Any]]:
-    rows = [dict(r) for r in conn.execute("SELECT * FROM accounts ORDER BY total_xp DESC").fetchall()]
+    rows = [dict(r) for r in conn.execute("SELECT * FROM accounts WHERE id NOT LIKE 'guest_%' ORDER BY total_xp DESC").fetchall()]
     return [public_leaderboard_dto(a, idx + 1) for idx, a in enumerate(rows)]
 
 
@@ -166,7 +213,7 @@ def query_realm_detail(
     r = dict(r_row)
     today_str = datetime.date.today().isoformat()
     nodes = [
-        dict(n)
+        format_node_row(dict(n))
         for n in conn.execute(
             "SELECT * FROM realm_nodes WHERE account_id = ? AND realm_id = ? ORDER BY num ASC",
             (acc_id, realm_id),
@@ -246,17 +293,26 @@ def query_shop_items(conn: sqlite3.Connection, owned_map: dict, equipped_map: di
 
 def query_full_state(conn: sqlite3.Connection, acc_id: str = "guest", include_answers: bool = False) -> Dict[str, Any]:
     cur = conn.cursor()
-    raw_accounts = [dict(r) for r in cur.execute("SELECT * FROM accounts ORDER BY total_xp DESC").fetchall()]
+    raw_accounts = [
+        dict(r)
+        for r in cur.execute(
+            "SELECT * FROM accounts WHERE id NOT LIKE 'guest_%' OR id = ? ORDER BY total_xp DESC",
+            (acc_id,),
+        ).fetchall()
+    ]
 
     public_leaderboard = []
     active_raw = None
     active_rank = 1
-    for idx, a in enumerate(raw_accounts):
-        rank = idx + 1
-        public_leaderboard.append(public_leaderboard_dto(a, rank))
+    lb_rank = 0
+    for a in raw_accounts:
+        is_ephemeral = str(a["id"]).startswith("guest_")
+        if not is_ephemeral:
+            lb_rank += 1
+            public_leaderboard.append(public_leaderboard_dto(a, lb_rank))
         if a["id"] == acc_id:
             active_raw = a
-            active_rank = rank
+            active_rank = lb_rank if not is_ephemeral else lb_rank + 1
 
     if active_raw is None:
         active_raw = next((a for a in raw_accounts if a["id"] == "guest"), raw_accounts[0])
@@ -280,7 +336,7 @@ def query_full_state(conn: sqlite3.Connection, acc_id: str = "guest", include_an
     ]
     nodes_by_realm = collections.defaultdict(list)
     for n in cur.execute("SELECT * FROM realm_nodes WHERE account_id = ? ORDER BY num ASC", (actual_id,)).fetchall():
-        nd = dict(n)
+        nd = format_node_row(dict(n))
         nodes_by_realm[nd["realm_id"]].append(nd)
 
     today_str = datetime.date.today().isoformat()

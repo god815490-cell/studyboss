@@ -1,134 +1,157 @@
 {% extends "base.html" %}
 {% from "components/ai_states.html" import ai_empty_state, ai_error_box, realm_switcher %}
 {% block content %}
-<div class="max-w-4xl w-full mx-auto px-5 sm:px-6 py-4 sm:py-7 space-y-6">
-    <!-- Minimal Focused Frosted Glass Top Bar -->
-    <header class="sb-floating-nav glass-panel rounded-full px-3.5 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-3 shadow-pill">
-        <div class="flex items-center gap-3 min-w-0">
+<div class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-5">
+    <!-- Clean Minimal Top Bar -->
+    <header class="sb-floating-nav glass-panel rounded-full px-3.5 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2.5 shadow-pill">
+        <div class="flex items-center gap-2.5 min-w-0">
             <a href="/realm?id={{ active_realm.id }}"
-               class="btn-ceramic px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0">
+               class="btn-ceramic-outline px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
                 <span>Thoát</span>
             </a>
-            <div class="min-w-0">
-                <p class="sb-tag text-stone leading-none">LUYỆN QUIZ TẬP TRUNG</p>
-                <p class="text-xs sm:text-sm text-espresso font-bold truncate mt-0.5">{{ active_realm.name }}</p>
-            </div>
+            <p class="text-xs sm:text-sm text-espresso font-bold truncate">{{ active_realm.name }}</p>
         </div>
 
         <div class="flex items-center gap-2">
-            {{ realm_switcher(data.realms, active_realm.id, "/quiz", "realm_id") }}
-            <button type="button" onclick="openSettingsModal('general')" aria-label="Cài đặt"
-                    class="w-8 h-8 rounded-full bg-ceramic border border-espresso/10 hover:border-espresso/25 text-stone hover:text-espresso flex items-center justify-center transition-colors shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                </svg>
+            <button id="btn-open-review" type="button" onclick="openQuizSummary()"
+                    class="hidden btn-ceramic-outline px-3 py-1.5 rounded-full text-xs font-semibold text-cobalt border-cobalt/35">
+                Xem điểm &amp; giải thích
             </button>
+            {{ realm_switcher(data.realms, active_realm.id, "/quiz", "realm_id") }}
         </div>
     </header>
-
-    <!-- Serene Progress Ring + Telemetry Strip -->
-    <div class="flex items-center justify-between gap-4 px-1">
-        <div class="flex items-center gap-3 flex-1 min-w-0">
-            <div class="relative w-9 h-9 shrink-0 flex items-center justify-center">
-                <svg class="w-9 h-9 -rotate-90" viewBox="0 0 36 36">
-                    <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(31,26,23,0.09)" stroke-width="2.5"/>
-                    <circle id="quiz-ring-arc" cx="18" cy="18" r="14" fill="none" stroke="#3B6EF6" stroke-width="2.5" stroke-linecap="round"
-                            class="sb-ring-arc"
-                            stroke-dasharray="87.96" stroke-dashoffset="70.37"/>
-                </svg>
-                <span id="quiz-ring-pct" class="absolute font-mono text-[9px] font-bold text-cobalt">20%</span>
-            </div>
-            <div class="flex-1 h-1.5 rounded-full bg-espresso/[0.08] overflow-hidden">
-                <div id="quiz-progress-bar" class="h-full bg-cobalt rounded-full w-[20%] transition-all duration-300 ease-tactile"></div>
-            </div>
-        </div>
-        <div class="flex items-center gap-2 font-mono text-xs shrink-0">
-            <span class="px-3 py-1 rounded-full bg-ceramic border border-espresso/[0.08] text-espresso font-bold shadow-ceramic">
-                <span class="global-gold-val text-terracotta">{{ data.user.gold }}</span> XU
-            </span>
-            <span id="quiz-counter" class="px-3 py-1 rounded-full bg-espresso text-[#FFFDF9] font-bold">
-                1 / {{ active_quiz_bank|length }}
-            </span>
-        </div>
-    </div>
 
     {% if not active_quiz_bank or active_quiz_bank|length == 0 %}
         {{ ai_empty_state(
             title="Chưa có câu hỏi Quiz cho học phần này",
-            desc="Hãy tải giáo trình PDF/DOCX/TXT tại Sảnh chính để AI tự động sinh ngân hàng câu hỏi KaTeX kèm trích dẫn trang.",
+            desc="Hãy tải giáo trình PDF/DOCX/TXT tại Sảnh chính để AI tự động sinh ngân hàng câu hỏi.",
             cta_href="/dashboard",
             cta_label="Về Sảnh chính tải giáo trình"
         ) }}
         <button id="next-question-btn" type="button" disabled class="hidden">Câu tiếp</button>
     {% else %}
-    <!-- Main Centered Matte Ceramic Question Stage -->
-    <section class="ceramic-card-static rounded-[28px] overflow-hidden" id="quiz-card">
-        <!-- Metadata & AI Confidence Strip -->
-        <div class="px-6 sm:px-9 py-4 bg-sand/60 border-b border-espresso/[0.08] flex flex-wrap items-center justify-between gap-2.5">
-            <div class="flex flex-wrap items-center gap-2">
-                <span id="quiz-chapter" class="px-2.5 py-0.5 rounded-full sb-tag bg-ceramic text-espresso border border-espresso/10"></span>
-                <span id="quiz-diff-pill" class="px-2.5 py-0.5 rounded-full sb-tag bg-ceramic text-terracotta border border-terracotta/30">★ 3/5</span>
-                <span id="quiz-bloom-pill" class="px-2.5 py-0.5 rounded-full sb-tag bg-ceramic text-stone border border-espresso/10">Thông hiểu</span>
-                <span id="quiz-confidence-pill" class="px-2.5 py-0.5 rounded-full sb-tag bg-mint/[0.12] text-mint border border-mint/30">ĐỘ TIN CẬY: CAO</span>
+
+    <!-- ACTIVE QUIZ STAGE -->
+    <div id="quiz-active-stage" class="space-y-5">
+        <!-- Single Clean Progress Bar & Score Counter -->
+        <div class="flex items-center gap-3 px-1">
+            <div class="flex-1 h-2 rounded-full bg-espresso/[0.08] overflow-hidden">
+                <div id="quiz-progress-bar" class="h-full bg-cobalt rounded-full w-[10%] transition-all duration-300 ease-tactile"></div>
             </div>
-            <div class="flex items-center gap-3">
-                <span class="hidden sm:inline-flex items-center gap-1 sb-tag text-stone">
-                    <span>PHÍM TẮT</span>
-                    <kbd class="px-1.5 py-0.5 rounded-md bg-ceramic border border-espresso/[0.12] text-espresso font-mono text-[9px]">1–4</kbd>
-                    <kbd class="px-1.5 py-0.5 rounded-md bg-ceramic border border-espresso/[0.12] text-espresso font-mono text-[9px]">ENTER</kbd>
+            <div class="flex items-center gap-2 font-mono text-xs shrink-0">
+                <span id="quiz-live-score" class="px-2.5 py-1 rounded-full bg-mint/[0.12] text-mint font-bold">Đúng: 0</span>
+                <span id="quiz-counter" class="px-2.5 py-1 rounded-full bg-espresso text-[#FFFDF9] font-bold">
+                    1 / {{ active_quiz_bank|length }}
                 </span>
-                <span id="quiz-combo" class="px-2.5 py-0.5 rounded-full bg-cobalt/[0.12] text-cobalt font-mono text-xs font-bold">COMBO ×{{ data.adaptive.streak_correct }}</span>
             </div>
         </div>
 
-        <!-- Question Statement & 4 Tactile Shortcut Options -->
-        <div class="p-6 sm:p-10 space-y-8">
-            <div class="py-1">
-                <h1 id="quiz-question" class="rich-math-text text-xl sm:text-[26px] font-bold text-espresso leading-[1.6] min-w-0 break-words overflow-x-auto max-w-full"></h1>
+        <!-- Clean Question Card -->
+        <section class="ceramic-card-static rounded-[24px] overflow-hidden" id="quiz-card">
+            <div class="px-5 sm:px-7 py-3 bg-sand/60 border-b border-espresso/[0.08] flex items-center justify-between gap-2">
+                <span id="quiz-chapter" class="text-xs font-semibold text-stone truncate"></span>
+                <span id="quiz-combo" class="px-2.5 py-0.5 rounded-full bg-cobalt/[0.12] text-cobalt font-mono text-xs font-bold shrink-0">COMBO ×{{ data.adaptive.streak_correct }}</span>
             </div>
 
-            <div id="quiz-options" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            <div class="p-5 sm:p-7 space-y-5">
+                <h1 id="quiz-question" class="rich-math-text text-lg sm:text-[22px] font-bold text-espresso leading-[1.55] min-w-0 break-words overflow-x-auto max-w-full"></h1>
+                <div id="quiz-options" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                {{ ai_error_box(
+                    box_id="quiz-error-box",
+                    title_id="quiz-error-title",
+                    msg_id="quiz-error-msg",
+                    retry_onclick=""
+                ) }}
+            </div>
+        </section>
 
-            <!-- Inline Error State -->
-            {{ ai_error_box(
-                box_id="quiz-error-box",
-                title_id="quiz-error-title",
-                msg_id="quiz-error-msg",
-                retry_onclick=""
-            ) }}
-        </div>
-    </section>
+        <!-- Immediate Feedback & Explanation Panel -->
+        <section id="quiz-feedback"
+                 class="glass-panel quiz-reveal-panel rounded-[22px] p-4 sm:p-5 border-l-4 border-l-espresso/20 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div class="min-w-0 flex-1 space-y-2">
+                <p id="feedback-title" class="font-semibold text-stone text-xs sm:text-sm">Chọn một đáp án để chấm điểm và xem giải thích.</p>
+                <p id="feedback-desc" class="rich-math-text text-xs sm:text-[13.5px] text-stone leading-relaxed whitespace-pre-line break-words overflow-x-auto"></p>
+                <div id="feedback-citation-wrap" class="hidden pt-2 border-t border-espresso/[0.08] space-y-1.5">
+                    <span id="feedback-page-tag" class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full sb-tag bg-espresso text-[#FFFDF9]"></span>
+                    <p id="feedback-source" class="text-xs text-espresso/85 bg-ceramic/80 rounded-xl p-2.5 border border-espresso/[0.08] border-l-4 border-l-terracotta leading-relaxed whitespace-pre-line break-words overflow-x-auto"></p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 sm:pt-0.5">
+                <a id="ask-gauss-current" href="/gauss?realm_id={{ active_realm.id }}"
+                   class="btn-ceramic-outline px-3.5 py-2 rounded-full text-xs font-semibold">
+                    Hỏi AI
+                </a>
+                <button id="next-question-btn" type="button" onclick="nextQuestion()" disabled
+                        class="btn-ceramic-primary group px-5 py-2 rounded-full text-xs">
+                    <span id="next-btn-label">Câu tiếp</span>
+                    <svg class="w-3.5 h-3.5 transition-transform duration-200 ease-tactile group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+                </button>
+            </div>
+        </section>
+    </div>
 
-    <!-- Progressive Disclosure Explanation & [Trang X] Citation Frosted Glass Panel -->
-    <section id="quiz-feedback"
-             class="glass-panel quiz-reveal-panel rounded-[26px] p-5 sm:p-7 border-l-4 border-l-espresso/20 flex flex-col sm:flex-row sm:items-start justify-between gap-5">
-        <div class="min-w-0 flex-1 space-y-3">
-            <p id="feedback-title" class="font-semibold text-stone text-xs sm:text-sm">Chọn đáp án [A–D] hoặc bấm phím [1–4] để chấm điểm và mở giải thích.</p>
-            <div id="feedback-disclosure-body" class="space-y-3">
-                <p id="feedback-desc" class="rich-math-text text-xs sm:text-[13px] text-stone leading-relaxed whitespace-pre-line break-words overflow-x-auto">Câu hỏi được chấm 100% trên Server cho học phần <strong class="text-espresso">{{ active_realm.name }}</strong>.</p>
-                <!-- AI Source & Page Citation Block (Revealed on Answer) -->
-                <div id="feedback-citation-wrap" class="hidden pt-3 border-t border-espresso/[0.08] space-y-2.5">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span id="feedback-page-tag" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full sb-tag bg-espresso text-[#FFFDF9]"></span>
-                        <span id="feedback-ai-source" class="hidden px-2.5 py-1 rounded-full sb-tag bg-cobalt/10 border border-cobalt/25 text-cobalt"></span>
+    <!-- QUIZ SCORE SUMMARY & FULL EXPLANATION REVIEW SCREEN -->
+    <section id="quiz-summary-view" class="hidden space-y-5">
+        <!-- Score Overview Card -->
+        <div class="ceramic-card-static rounded-[26px] p-6 sm:p-7 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-espresso/[0.08] pb-5">
+                <div class="space-y-1">
+                    <p class="sb-tag text-terracotta">KẾT QUẢ BÀI LÀM QUIZ</p>
+                    <h2 id="summary-headline" class="font-serif text-2xl sm:text-3xl font-bold text-espresso">Tổng kết điểm &amp; giải thích</h2>
+                    <p id="summary-subtext" class="text-xs sm:text-sm text-stone"></p>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="px-5 py-3 rounded-2xl bg-sand/70 border border-espresso/10 text-center">
+                        <p class="text-[11px] text-stone font-semibold">Điểm số</p>
+                        <p id="summary-score-ratio" class="font-mono text-2xl font-bold text-espresso mt-0.5">0 / 0</p>
                     </div>
-                    <p id="feedback-source" class="text-xs text-espresso/85 bg-ceramic/80 rounded-xl p-3 border border-espresso/[0.08] border-l-4 border-l-terracotta leading-relaxed whitespace-pre-line break-words overflow-x-auto"></p>
+                    <div class="px-5 py-3 rounded-2xl bg-cobalt/[0.10] border border-cobalt/25 text-center">
+                        <p class="text-[11px] text-cobalt font-semibold">Chính xác</p>
+                        <p id="summary-accuracy" class="font-mono text-2xl font-bold text-cobalt mt-0.5">0%</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Session Rewards & Actions -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2 text-xs font-mono font-bold">
+                    <span class="px-3 py-1.5 rounded-full bg-mint/[0.12] text-mint">+<span id="summary-xp">0</span> XP</span>
+                    <span class="px-3 py-1.5 rounded-full bg-terracotta/[0.12] text-terracotta">+<span id="summary-gold">0</span> XU</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-resume-quiz" onclick="resumeQuizFromSummary()"
+                            class="hidden btn-ceramic-outline px-4 py-2 rounded-full text-xs font-semibold">
+                        ← Làm tiếp
+                    </button>
+                    <button type="button" onclick="restartQuizSession()"
+                            class="btn-ceramic-outline px-4 py-2 rounded-full text-xs font-semibold">
+                        ↻ Làm lại Quiz
+                    </button>
+                    <a href="/boss?realm_id={{ active_realm.id }}"
+                       class="btn-ceramic-primary px-5 py-2 rounded-full text-xs">
+                        <span>Vào đánh Boss →</span>
+                    </a>
                 </div>
             </div>
         </div>
-        <div class="flex items-center gap-2.5 shrink-0 sm:pt-0.5">
-            <a id="ask-gauss-current" href="/gauss?realm_id={{ active_realm.id }}"
-               class="btn-ceramic px-4 py-2.5 rounded-full text-xs font-semibold">
-                Hỏi AI Gauss
-            </a>
-            <button id="next-question-btn" type="button" onclick="nextQuestion()" disabled
-                    class="btn-primary group px-5 py-2.5 rounded-full text-xs">
-                <span>Câu tiếp</span>
-                <svg class="w-3.5 h-3.5 transition-transform duration-200 ease-tactile group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
-            </button>
+
+        <!-- Filter Bar for Question Review -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+            <h3 class="font-serif text-lg font-bold text-espresso">Xem lại câu hỏi &amp; lời giải chi tiết</h3>
+            <div class="flex items-center gap-1.5 text-xs font-semibold">
+                <button type="button" id="filter-all" onclick="setReviewFilter('all')"
+                        class="px-3 py-1.5 rounded-full bg-espresso text-[#FFFDF9]">Tất cả (<span id="cnt-all">0</span>)</button>
+                <button type="button" id="filter-wrong" onclick="setReviewFilter('wrong')"
+                        class="px-3 py-1.5 rounded-full bg-ceramic border border-espresso/10 text-coral hover:border-coral">Câu sai (<span id="cnt-wrong">0</span>)</button>
+                <button type="button" id="filter-correct" onclick="setReviewFilter('correct')"
+                        class="px-3 py-1.5 rounded-full bg-ceramic border border-espresso/10 text-mint hover:border-mint">Câu đúng (<span id="cnt-correct">0</span>)</button>
+            </div>
         </div>
+
+        <!-- Detailed Question-by-Question Review List -->
+        <div id="quiz-review-list" class="space-y-3.5"></div>
     </section>
     {% endif %}
 </div>
@@ -137,17 +160,19 @@
 const QUIZ_BANK = {{ active_quiz_bank | tojson }};
 const ACTIVE_REALM_ID = {{ active_realm.id | tojson }};
 const ACTIVE_REALM_NAME = {{ active_realm.name | tojson }};
-const QUIZ_RING_C = 87.96;
 let currentIdx = 0;
 let combo = {{ data.adaptive.streak_correct }};
 let answered = false;
 let answerPending = false;
 let renderVersion = 0;
+let sessionResults = [];
+let reviewFilter = 'all';
+let viewingSummary = false;
 
 function setFeedbackBorder(state) {
     const fb = document.getElementById('quiz-feedback');
     if (!fb) return;
-    const base = 'glass-panel quiz-reveal-panel rounded-[26px] p-5 sm:p-7 border-l-4 flex flex-col sm:flex-row sm:items-start justify-between gap-5';
+    const base = 'glass-panel quiz-reveal-panel rounded-[22px] p-4 sm:p-5 border-l-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4';
     if (state === 'correct') {
         fb.className = `${base} border-l-mint`;
     } else if (state === 'wrong') {
@@ -165,38 +190,23 @@ function setOptionsInteractive(enabled) {
     });
 }
 
-function applyConfidencePill(level, score) {
-    const pill = document.getElementById('quiz-confidence-pill');
-    if (!pill) return;
-    const lv = String(level || 'high').toLowerCase();
-    const pct = (typeof score === 'number' && !isNaN(score)) ? ` · ${Math.round(score * 100)}%` : '';
-    if (lv === 'low') {
-        pill.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-coral/[0.12] text-coral border border-coral/35';
-        pill.textContent = `AI DRAFT · CẦN KIỂM CHỨNG${pct}`;
-    } else if (lv === 'medium') {
-        pill.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-terracotta/[0.12] text-gold border border-terracotta/35';
-        pill.textContent = `ĐỘ TIN CẬY: TRUNG BÌNH${pct}`;
-    } else {
-        pill.className = 'px-2.5 py-0.5 rounded-full sb-tag bg-mint/[0.12] text-mint border border-mint/30';
-        pill.textContent = `ĐỘ TIN CẬY: CAO${pct}`;
-    }
-}
-
-function updateQuizProgressRing(pct) {
-    const arc = document.getElementById('quiz-ring-arc');
-    const lbl = document.getElementById('quiz-ring-pct');
-    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
-    if (arc) {
-        arc.setAttribute('stroke-dashoffset', (QUIZ_RING_C * (1 - clamped / 100)).toFixed(2));
-    }
-    if (lbl) lbl.textContent = `${clamped}%`;
+function updateLiveScoreBadge() {
+    const correctCnt = sessionResults.filter(x => x.isCorrect).length;
+    const el = document.getElementById('quiz-live-score');
+    if (el) el.textContent = `Đúng: ${correctCnt}`;
+    const openBtn = document.getElementById('btn-open-review');
+    if (openBtn) openBtn.classList.toggle('hidden', sessionResults.length === 0 || viewingSummary);
 }
 
 function renderQuestion() {
     if (!QUIZ_BANK || QUIZ_BANK.length === 0) return;
 
     const nextBtn = document.getElementById('next-question-btn');
+    const nextLbl = document.getElementById('next-btn-label');
     if (nextBtn) nextBtn.disabled = true;
+    if (nextLbl) {
+        nextLbl.textContent = (currentIdx >= QUIZ_BANK.length - 1) ? 'Xem kết quả' : 'Câu tiếp';
+    }
     const errBox = document.getElementById('quiz-error-box');
     if (errBox) errBox.classList.add('hidden');
     setFeedbackBorder('neutral');
@@ -205,32 +215,19 @@ function renderQuestion() {
     answerPending = false;
     renderVersion += 1;
 
-    document.getElementById('feedback-title').textContent = 'Chọn đáp án [A–D] hoặc bấm phím [1–4] để chấm điểm và xem giải thích.';
+    document.getElementById('feedback-title').textContent = 'Chọn đáp án [A–D] hoặc phím [1–4] để chấm điểm và xem giải thích.';
     document.getElementById('feedback-title').className = 'font-semibold text-stone text-xs sm:text-sm';
-    document.getElementById('feedback-desc').textContent = `Câu hỏi được chấm điểm an toàn 100% trên Server cho học phần ${ACTIVE_REALM_NAME}.`;
+    document.getElementById('feedback-desc').textContent = '';
     const citeWrap = document.getElementById('feedback-citation-wrap');
     if (citeWrap) citeWrap.classList.add('hidden');
 
     const q = QUIZ_BANK[currentIdx];
-    const bloomMap = {
-        remember: 'Nhận biết',
-        understand: 'Thông hiểu',
-        apply: 'Vận dụng',
-        analyze_trap: 'Bẫy tư duy'
-    };
-    const diffPill = document.getElementById('quiz-diff-pill');
-    if (diffPill) diffPill.textContent = `★ ĐỘ KHÓ ${Number(q.difficulty || 3)}/5`;
-    const bloomPill = document.getElementById('quiz-bloom-pill');
-    if (bloomPill) bloomPill.textContent = bloomMap[q.bloom_level] || 'Thông hiểu';
-    applyConfidencePill(q.confidence_level || q.confidence_band, q.confidence_score);
-
     const pct = ((currentIdx + 1) / QUIZ_BANK.length) * 100;
     document.getElementById('ask-gauss-current').href =
         `/gauss?realm_id=${encodeURIComponent(ACTIVE_REALM_ID)}&question_id=${encodeURIComponent(q.id)}`;
     document.getElementById('quiz-counter').textContent = `${currentIdx + 1} / ${QUIZ_BANK.length}`;
     document.getElementById('quiz-progress-bar').style.width = `${pct}%`;
-    updateQuizProgressRing(pct);
-    document.getElementById('quiz-chapter').textContent = q.chapter;
+    document.getElementById('quiz-chapter').textContent = q.chapter || ACTIVE_REALM_NAME;
     window.renderStudyContent(document.getElementById('quiz-question'), q.question);
 
     const labels = ['A', 'B', 'C', 'D'];
@@ -241,27 +238,23 @@ function renderQuestion() {
         const btn = document.createElement('button');
         btn.id = `opt-${idx}`;
         btn.type = 'button';
-        btn.className = 'ceramic-card group p-4 sm:p-5 rounded-2xl bg-sand/45 hover:bg-ceramic-elevated flex items-start gap-3.5 text-left min-w-0';
+        btn.className = 'ceramic-card btn-icon-snap group p-4 rounded-2xl bg-sand/45 hover:bg-ceramic-elevated flex items-start gap-3 text-left min-w-0';
         btn.onclick = () => selectAnswer(idx);
 
         const badgeSpan = document.createElement('span');
         badgeSpan.id = `badge-${idx}`;
-        badgeSpan.className = 'w-8 h-8 rounded-xl bg-ceramic border border-espresso/[0.12] group-hover:bg-espresso group-hover:text-[#FFFDF9] group-hover:border-espresso text-espresso font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 transition-colors';
+        badgeSpan.className = 'w-7 h-7 rounded-xl bg-ceramic border border-espresso/[0.12] group-hover:bg-espresso group-hover:text-[#FFFDF9] group-hover:border-espresso text-espresso font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 transition-colors';
         badgeSpan.textContent = labels[idx];
 
         const optSpan = document.createElement('span');
         optSpan.className = 'rich-math-text font-medium text-[15px] text-espresso leading-relaxed min-w-0 break-words overflow-x-auto flex-1';
         window.renderStudyContent(optSpan, opt);
 
-        const keyHint = document.createElement('kbd');
-        keyHint.className = 'hidden sm:inline-flex items-center justify-center min-w-[24px] h-6 px-1.5 rounded-lg bg-ceramic border border-espresso/[0.12] font-mono text-[10px] font-bold text-stone shrink-0 mt-1 shadow-ceramic';
-        keyHint.textContent = `${idx + 1}`;
-
         btn.appendChild(badgeSpan);
         btn.appendChild(optSpan);
-        btn.appendChild(keyHint);
         container.appendChild(btn);
     });
+    updateLiveScoreBadge();
     window.renderStudyMath(document.getElementById('quiz-card'));
 }
 
@@ -313,29 +306,50 @@ async function selectAnswer(idx) {
         const nextBtn = document.getElementById('next-question-btn');
         if (nextBtn) nextBtn.disabled = false;
 
-        const isCorrect = data.correct;
+        const isCorrect = Boolean(data.correct);
         const chosenBtn = document.getElementById(`opt-${idx}`);
         const correctBtn = document.getElementById(`opt-${data.correct_index}`);
         const chosenBadge = document.getElementById(`badge-${idx}`);
         const correctBadge = document.getElementById(`badge-${data.correct_index}`);
 
         if (correctBtn && correctBadge) {
-            correctBtn.className = 'p-4 sm:p-5 rounded-2xl bg-mint/10 border-2 border-mint flex items-start gap-3.5 text-left min-w-0 opacity-100';
-            correctBadge.className = 'w-8 h-8 rounded-xl bg-mint text-[#FFFDF9] font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5';
+            correctBtn.className = 'p-4 rounded-2xl bg-mint/10 border-2 border-mint flex items-start gap-3 text-left min-w-0 opacity-100';
+            correctBadge.className = 'w-7 h-7 rounded-xl bg-mint text-[#FFFDF9] font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5';
         }
 
         if (!isCorrect && chosenBtn && chosenBadge) {
-            chosenBtn.className = 'p-4 sm:p-5 rounded-2xl bg-coral/10 border-2 border-coral flex items-start gap-3.5 text-left min-w-0 opacity-100';
-            chosenBadge.className = 'w-8 h-8 rounded-xl bg-coral text-[#FFFDF9] font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5';
+            chosenBtn.className = 'p-4 rounded-2xl bg-coral/10 border-2 border-coral flex items-start gap-3 text-left min-w-0 opacity-100';
+            chosenBadge.className = 'w-7 h-7 rounded-xl bg-coral text-[#FFFDF9] font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5';
             combo = 0;
         } else if (isCorrect) {
             combo += 1;
         }
 
         document.getElementById('quiz-combo').textContent = `COMBO ×${combo}`;
-        if (data.confidence_band || data.confidence_level) {
-            applyConfidencePill(data.confidence_level || data.confidence_band, data.confidence_score);
+
+        // Save to session results for Score Summary & Full Explanation Review
+        const rec = {
+            order: currentIdx + 1,
+            id: q.id,
+            chapter: q.chapter || ACTIVE_REALM_NAME,
+            question: q.question,
+            options: q.options,
+            selectedIndex: idx,
+            correctIndex: Number(data.correct_index),
+            isCorrect,
+            explanation: data.explanation || 'Chưa có lời giải chi tiết cho câu hỏi này.',
+            sourcePage: Number(data.source_page) || 0,
+            sourceExcerpt: data.source_excerpt || '',
+            xpGain: Number(data.xp_gain) || 0,
+            goldGain: Number(data.gold_gain) || 0
+        };
+        const existingPos = sessionResults.findIndex(item => item.id === q.id);
+        if (existingPos >= 0) {
+            sessionResults[existingPos] = rec;
+        } else {
+            sessionResults.push(rec);
         }
+        updateLiveScoreBadge();
 
         const fbTitle = document.getElementById('feedback-title');
         const fbDesc = document.getElementById('feedback-desc');
@@ -343,10 +357,10 @@ async function selectAnswer(idx) {
             setFeedbackBorder('correct');
             if (data.rescued_from_dungeon) {
                 fbTitle.textContent = `Giải cứu Hầm ngục thành công! (+${data.xp_gain} XP · +${data.gold_gain} XU)`;
-                showToast('Đã giải cứu 1 câu khỏi Hầm ngục (+1 tiến độ nhiệm vụ)!', 'success');
+                showToast('Đã giải cứu 1 câu khỏi Hầm ngục!', 'success');
             } else if (data.already_rewarded) {
-                fbTitle.textContent = '✓ Chính xác! (Câu này bạn đã nhận thưởng trước đó — chế độ ôn tập)';
-                showToast('Chính xác! (Ôn tập)', 'success');
+                fbTitle.textContent = '✓ Chính xác! (Chế độ ôn tập)';
+                showToast('Chính xác!', 'success');
             } else {
                 fbTitle.textContent = `✓ Chính xác! +${data.xp_gain} XP · +${data.gold_gain} XU`;
                 showToast(`+${data.xp_gain} XP · +${data.gold_gain} XU!`, 'success');
@@ -355,39 +369,28 @@ async function selectAnswer(idx) {
             updateGlobalUserStats(data.user);
         } else {
             setFeedbackBorder('wrong');
-            fbTitle.textContent = '✕ Chưa chính xác! Đã lưu vào Hầm ngục để ôn lại.';
+            fbTitle.textContent = '✕ Chưa chính xác — xem giải thích bên dưới:';
             fbTitle.className = 'font-bold text-coral text-sm';
         }
         fbDesc.className = 'rich-math-text text-xs sm:text-[13.5px] text-espresso leading-relaxed whitespace-pre-line break-words overflow-x-auto';
-        window.renderStudyContent(fbDesc, data.explanation);
+        window.renderStudyContent(fbDesc, rec.explanation);
 
         const citeWrap = document.getElementById('feedback-citation-wrap');
         const pageTag = document.getElementById('feedback-page-tag');
-        const aiSrcTag = document.getElementById('feedback-ai-source');
         const fbSource = document.getElementById('feedback-source');
-
         let hasCite = false;
         if (pageTag) {
-            if (data.source_page && Number(data.source_page) > 0) {
-                pageTag.textContent = `[Trang ${data.source_page}]`;
+            if (rec.sourcePage > 0) {
+                pageTag.textContent = `Trang ${rec.sourcePage}`;
                 pageTag.classList.remove('hidden');
                 hasCite = true;
             } else {
                 pageTag.classList.add('hidden');
             }
         }
-        if (aiSrcTag) {
-            if (data.ai_source) {
-                aiSrcTag.textContent = `NGUỒN AI: ${data.ai_source}`;
-                aiSrcTag.classList.remove('hidden');
-                hasCite = true;
-            } else {
-                aiSrcTag.classList.add('hidden');
-            }
-        }
         if (fbSource) {
-            if (data.source_excerpt) {
-                window.renderStudyContent(fbSource, `Trích dẫn gốc: « ${data.source_excerpt} »`);
+            if (rec.sourceExcerpt) {
+                window.renderStudyContent(fbSource, `Trích dẫn: « ${rec.sourceExcerpt} »`);
                 fbSource.classList.remove('hidden');
                 hasCite = true;
             } else {
@@ -413,12 +416,216 @@ function nextQuestion() {
         currentIdx += 1;
         renderQuestion();
     } else {
-        window.location.href = '/boss?realm_id=' + encodeURIComponent(ACTIVE_REALM_ID);
+        openQuizSummary();
     }
+}
+
+function openQuizSummary() {
+    viewingSummary = true;
+    const activeStage = document.getElementById('quiz-active-stage');
+    const summaryView = document.getElementById('quiz-summary-view');
+    if (activeStage) activeStage.classList.add('hidden');
+    if (summaryView) summaryView.classList.remove('hidden');
+
+    const total = sessionResults.length;
+    const correctCnt = sessionResults.filter(x => x.isCorrect).length;
+    const wrongCnt = total - correctCnt;
+    const acc = total > 0 ? Math.round((correctCnt / total) * 100) : 0;
+    const totalXp = sessionResults.reduce((s, x) => s + (x.xpGain || 0), 0);
+    const totalGold = sessionResults.reduce((s, x) => s + (x.goldGain || 0), 0);
+
+    document.getElementById('summary-score-ratio').textContent = `${correctCnt} / ${total}`;
+    document.getElementById('summary-accuracy').textContent = `${acc}%`;
+    document.getElementById('summary-xp').textContent = String(totalXp);
+    document.getElementById('summary-gold').textContent = String(totalGold);
+    document.getElementById('cnt-all').textContent = String(total);
+    document.getElementById('cnt-wrong').textContent = String(wrongCnt);
+    document.getElementById('cnt-correct').textContent = String(correctCnt);
+
+    const headline = document.getElementById('summary-headline');
+    const subtext = document.getElementById('summary-subtext');
+    if (acc >= 80) {
+        headline.textContent = 'Xuất sắc! Bạn đã nắm vững kiến thức';
+        subtext.textContent = `Hoàn thành ${total}/${QUIZ_BANK.length} câu hỏi môn ${ACTIVE_REALM_NAME}.`;
+    } else if (acc >= 50) {
+        headline.textContent = 'Khá tốt! Hãy xem lại các câu chưa đúng';
+        subtext.textContent = `Đọc kỹ giải thích từng câu bên dưới để củng cố trước khi đấu Boss.`;
+    } else {
+        headline.textContent = 'Cần ôn kỹ hơn — xem lại lời giải chi tiết';
+        subtext.textContent = `Tập trung vào ${wrongCnt} câu trả lời sai bên dưới rồi thử lại nhé!`;
+    }
+
+    const resumeBtn = document.getElementById('btn-resume-quiz');
+    if (resumeBtn) {
+        const hasMore = currentIdx < QUIZ_BANK.length - 1 || !answered;
+        resumeBtn.classList.toggle('hidden', !hasMore);
+    }
+
+    updateLiveScoreBadge();
+    setReviewFilter(wrongCnt > 0 ? 'wrong' : 'all');
+}
+
+function resumeQuizFromSummary() {
+    viewingSummary = false;
+    document.getElementById('quiz-summary-view').classList.add('hidden');
+    document.getElementById('quiz-active-stage').classList.remove('hidden');
+    updateLiveScoreBadge();
+}
+
+function restartQuizSession() {
+    viewingSummary = false;
+    sessionResults = [];
+    currentIdx = 0;
+    document.getElementById('quiz-summary-view').classList.add('hidden');
+    document.getElementById('quiz-active-stage').classList.remove('hidden');
+    renderQuestion();
+}
+
+function setReviewFilter(mode) {
+    reviewFilter = mode;
+    const styles = {
+        active: 'px-3 py-1.5 rounded-full bg-espresso text-[#FFFDF9]',
+        idleAll: 'px-3 py-1.5 rounded-full bg-ceramic border border-espresso/10 text-espresso hover:border-espresso',
+        idleWrong: 'px-3 py-1.5 rounded-full bg-ceramic border border-espresso/10 text-coral hover:border-coral',
+        idleCorrect: 'px-3 py-1.5 rounded-full bg-ceramic border border-espresso/10 text-mint hover:border-mint'
+    };
+    document.getElementById('filter-all').className = (mode === 'all') ? styles.active : styles.idleAll;
+    document.getElementById('filter-wrong').className = (mode === 'wrong') ? styles.active : styles.idleWrong;
+    document.getElementById('filter-correct').className = (mode === 'correct') ? styles.active : styles.idleCorrect;
+    renderReviewList();
+}
+
+function renderReviewList() {
+    const listEl = document.getElementById('quiz-review-list');
+    if (!listEl) return;
+    listEl.textContent = '';
+
+    const filtered = sessionResults.filter(item => {
+        if (reviewFilter === 'wrong') return !item.isCorrect;
+        if (reviewFilter === 'correct') return item.isCorrect;
+        return true;
+    });
+
+    if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'ceramic-card-static rounded-2xl p-6 text-center text-sm text-stone';
+        empty.textContent = reviewFilter === 'wrong'
+            ? 'Tuyệt vời! Bạn không có câu nào trả lời sai.'
+            : 'Chưa có câu hỏi nào trong mục này.';
+        listEl.appendChild(empty);
+        return;
+    }
+
+    const labels = ['A', 'B', 'C', 'D'];
+    filtered.forEach(item => {
+        const card = document.createElement('article');
+        card.className = `ceramic-card-static rounded-2xl p-5 border-l-4 space-y-3 ${item.isCorrect ? 'border-l-mint' : 'border-l-coral'}`;
+
+        // Top row: Question number + Chapter + Status badge
+        const topRow = document.createElement('div');
+        topRow.className = 'flex flex-wrap items-center justify-between gap-2 text-xs';
+
+        const metaLeft = document.createElement('div');
+        metaLeft.className = 'flex items-center gap-2';
+        const numBadge = document.createElement('span');
+        numBadge.className = 'px-2.5 py-0.5 rounded-full bg-espresso text-[#FFFDF9] font-mono font-bold';
+        numBadge.textContent = `Câu ${item.order}`;
+        const chapSpan = document.createElement('span');
+        chapSpan.className = 'text-stone font-medium';
+        chapSpan.textContent = item.chapter;
+        metaLeft.appendChild(numBadge);
+        metaLeft.appendChild(chapSpan);
+
+        const statusBadge = document.createElement('span');
+        statusBadge.className = item.isCorrect
+            ? 'px-2.5 py-0.5 rounded-full bg-mint/[0.12] text-mint font-bold'
+            : 'px-2.5 py-0.5 rounded-full bg-coral/[0.12] text-coral font-bold';
+        statusBadge.textContent = item.isCorrect ? '✓ Chính xác' : '✕ Sai';
+
+        topRow.appendChild(metaLeft);
+        topRow.appendChild(statusBadge);
+        card.appendChild(topRow);
+
+        // Question text
+        const qEl = document.createElement('h4');
+        qEl.className = 'rich-math-text text-sm sm:text-base font-bold text-espresso leading-relaxed';
+        window.renderStudyContent(qEl, item.question);
+        card.appendChild(qEl);
+
+        // User answer vs Correct answer
+        const ansWrap = document.createElement('div');
+        ansWrap.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs';
+
+        const userAnsBox = document.createElement('div');
+        userAnsBox.className = item.isCorrect
+            ? 'p-3 rounded-xl bg-mint/[0.08] border border-mint/35'
+            : 'p-3 rounded-xl bg-coral/[0.08] border border-coral/35';
+        const userAnsLbl = document.createElement('p');
+        userAnsLbl.className = item.isCorrect ? 'font-bold text-mint mb-1' : 'font-bold text-coral mb-1';
+        userAnsLbl.textContent = `Bạn đã chọn (${labels[item.selectedIndex] || '?'}):`;
+        const userAnsVal = document.createElement('div');
+        userAnsVal.className = 'rich-math-text text-espresso font-medium';
+        window.renderStudyContent(userAnsVal, item.options[item.selectedIndex] || '');
+        userAnsBox.appendChild(userAnsLbl);
+        userAnsBox.appendChild(userAnsVal);
+        ansWrap.appendChild(userAnsBox);
+
+        if (!item.isCorrect) {
+            const corrAnsBox = document.createElement('div');
+            corrAnsBox.className = 'p-3 rounded-xl bg-mint/[0.08] border border-mint/35';
+            const corrAnsLbl = document.createElement('p');
+            corrAnsLbl.className = 'font-bold text-mint mb-1';
+            corrAnsLbl.textContent = `Đáp án đúng (${labels[item.correctIndex] || '?'}):`;
+            const corrAnsVal = document.createElement('div');
+            corrAnsVal.className = 'rich-math-text text-espresso font-medium';
+            window.renderStudyContent(corrAnsVal, item.options[item.correctIndex] || '');
+            corrAnsBox.appendChild(corrAnsLbl);
+            corrAnsBox.appendChild(corrAnsVal);
+            ansWrap.appendChild(corrAnsBox);
+        }
+        card.appendChild(ansWrap);
+
+        // Explanation box
+        const expBox = document.createElement('div');
+        expBox.className = 'p-3.5 rounded-xl bg-sand/70 border border-espresso/[0.08] space-y-1.5';
+        const expHead = document.createElement('div');
+        expHead.className = 'flex items-center justify-between gap-2';
+        const expTitle = document.createElement('span');
+        expTitle.className = 'text-[11px] font-bold text-terracotta uppercase tracking-wider';
+        expTitle.textContent = 'Giải thích chi tiết';
+        expHead.appendChild(expTitle);
+
+        const askLink = document.createElement('a');
+        askLink.href = `/gauss?realm_id=${encodeURIComponent(ACTIVE_REALM_ID)}&question_id=${encodeURIComponent(item.id)}`;
+        askLink.className = 'text-[11px] font-semibold text-cobalt hover:underline';
+        askLink.textContent = 'Hỏi AI Gauss câu này →';
+        expHead.appendChild(askLink);
+
+        const expText = document.createElement('div');
+        expText.className = 'rich-math-text text-xs sm:text-[13px] text-espresso leading-relaxed';
+        window.renderStudyContent(expText, item.explanation);
+
+        expBox.appendChild(expHead);
+        expBox.appendChild(expText);
+
+        if (item.sourcePage > 0 || item.sourceExcerpt) {
+            const cite = document.createElement('p');
+            cite.className = 'text-[11px] text-stone pt-1 border-t border-espresso/[0.08]';
+            const pgPrefix = item.sourcePage > 0 ? `[Trang ${item.sourcePage}] ` : '';
+            cite.textContent = `${pgPrefix}${item.sourceExcerpt ? '« ' + item.sourceExcerpt + ' »' : ''}`;
+            expBox.appendChild(cite);
+        }
+
+        card.appendChild(expBox);
+        listEl.appendChild(card);
+    });
+
+    window.renderStudyMath(listEl);
 }
 
 /* Keyboard shortcuts: 1-4 / A-D to select option, Enter / ArrowRight for next question */
 document.addEventListener('keydown', (e) => {
+    if (viewingSummary) return;
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     const modals = ['account-modal', 'gold-mine-modal', 'settings-modal'];

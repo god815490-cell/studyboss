@@ -9,14 +9,17 @@ from typing import Any, AsyncIterator, Dict, List, Optional, Tuple
 
 from core.interfaces import AIGateway
 from core.security import sanitize_obj
+from gateways.document_extractor import extract_document_chapters, split_text_to_pages
 from gateways.quiz_quality_gate import audit_quiz_bank, check_latex_balanced, enrich_ai_analysis_metadata
 from gateways.rag_retriever import (
     build_citations_from_chunks,
+    chunk_document_by_pages,
     clean_chat_snippet,
     prepare_tutor_rag_context,
     strip_accents,
 )
 from gateways.schemas import (
+    normalize_chapter_summary_result,
     normalize_smart_turn_result,
     normalize_split_followup_result,
     normalize_split_solve_result,
@@ -113,48 +116,282 @@ def _extract_latex_formulas(text: str) -> List[str]:
     return formulas
 
 
-def _segment_by_chapters(full_text: str) -> Tuple[List[Tuple[int, str, str]], Dict[int, str]]:
+def _segment_by_chapters(
+    full_text: str,
+    chapters: Optional[List[Dict[str, Any]]] = None,
+) -> Tuple[List[Tuple[int, str, str]], Dict[int, str], List[Dict[str, Any]]]:
     """
-    Nhận diện tiêu đề chương/mục trong tài liệu và gán từng câu vào đúng `node_num` (1..4).
+    Phân tách tài liệu theo danh sách chương động (1..20 chương, KHÔNG ép cứng 4).
     Trả về:
       - sentences_with_chap: [(node_num, chapter_title, sentence), ...]
       - chapter_titles: {1: title1, 2: title2, ...}
+      - resolved_chapters: [{"order_index", "num", "title", "page_start", "page_end"}, ...]
     """
-    lines = [ln.strip() for ln in re.split(r"\r?\n+", full_text or "") if ln.strip()]
+    pages = split_text_to_pages(full_text or "")
+    resolved_chapters = list(chapters) if chapters else extract_document_chapters(pages)
+    if not resolved_chapters:
+        resolved_chapters = [{
+            "order_index": 1,
+            "num": 1,
+            "title": "Nội dung trọng tâm",
+            "page_start": 1,
+            "page_end": max((p for p, _ in pages), default=1),
+        }]
+
     chapter_titles: Dict[int, str] = {}
+    for idx, ch in enumerate(resolved_chapters, start=1):
+        ch["order_index"] = idx
+        ch["num"] = idx
+        chapter_titles[idx] = str(ch.get("title") or f"Chương {idx}").strip()
+
+    def _find_chapter_for_page(page_num: int) -> Tuple[int, str]:
+        for ch in resolved_chapters:
+            if int(ch["page_start"]) <= page_num <= int(ch["page_end"]):
+                return int(ch["num"]), chapter_titles[int(ch["num"])]
+        last = resolved_chapters[-1]
+        return int(last["num"]), chapter_titles[int(last["num"])]
+
+    # Khi có nhiều chương nằm trên cùng 1 trang (VD: file TXT ngắn có 7 chương),
+    # nhận diện tiêu đề chương ngay trong luồng dòng để gán chính xác câu vào từng chương.
+    title_lookup = [
+        (int(ch["num"]), chapter_titles[int(ch["num"])], strip_accents(chapter_titles[int(ch["num"])].lower()))
+        for ch in resolved_chapters
+    ]
     blocks: List[Tuple[int, str, str]] = []
     current_node = 1
-    current_title = ""
-    seen_headings = 0
+    current_title = chapter_titles.get(1, "Chương 1")
 
-    for line in lines:
-        m = _HEADING_RE.match(line)
-        if m and len(line) <= 110 and not _LATEX_BLOCK_RE.search(line):
-            seen_headings += 1
-            raw_num = m.group(1)
-            title_part = (m.group(2) or "").strip(" .:-–—")
-            if raw_num and raw_num.isdigit():
-                current_node = max(1, min(4, int(raw_num)))
-            else:
-                current_node = max(1, min(4, seen_headings))
-            current_title = title_part or f"Chương {current_node}"
-            chapter_titles.setdefault(current_node, current_title)
+    for page_num, page_text in pages:
+        page_node, page_title = _find_chapter_for_page(page_num)
+        if page_node > current_node:
+            current_node, current_title = page_node, page_title
+
+        for raw_line in re.split(r"\r?\n+", page_text or ""):
+            line = raw_line.strip()
+            if not line:
+                continue
+            # Kiểm tra xem dòng này có khớp mốc tiêu đề của một chương đã nhận diện không
+            if len(line) <= 120 and not _LATEX_BLOCK_RE.search(line):
+                folded_line = strip_accents(line.lower().lstrip("#").strip())
+                matched_heading = False
+                for c_num, c_title, c_folded in title_lookup:
+                    if c_folded and (folded_line == c_folded or folded_line.startswith(c_folded) or c_folded in folded_line):
+                        current_node, current_title = c_num, c_title
+                        matched_heading = True
+                        break
+                if matched_heading:
+                    continue
+
+            for sent in _split_sentences_safe(line):
+                if 18 <= len(sent) <= 320:
+                    blocks.append((current_node, current_title, sent))
+
+    return blocks, chapter_titles, resolved_chapters
+
+
+_FORMULA_INDICATOR_RE = re.compile(
+    r"(?:=|\\frac|\\int|\\lim|\\sum|\\prod|\\sqrt|\\partial|\\nabla|\\approx|\\leq|\\geq|\\le|\\ge|\\neq|'|\\cdot)"
+)
+_FORMULA_NAME_STRIP_RE = re.compile(
+    r"(?:\b(?:được định nghĩa là|được gọi là|chính là|bao gồm|áp dụng cho|là|có|với|theo)\b|\b(?:công thức|biểu thức|đẳng thức|phương trình|quy tắc)\b)\s*$",
+    re.IGNORECASE,
+)
+
+
+def _extract_concepts_and_formulas_from_sentences(
+    page_sentences: List[Tuple[int, str]],
+    chapter_title: str,
+) -> Tuple[List[Dict[str, str]], List[Dict[str, str]]]:
+    """Trích xuất tự động danh sách Khái niệm (`concepts`) và Công thức (`formulas`) từ câu trong chương."""
+    concepts: List[Dict[str, str]] = []
+    formulas: List[Dict[str, str]] = []
+    seen_terms: set[str] = set()
+    seen_exprs: set[str] = set()
+
+    all_def_kws = STRONG_DEF_KEYWORDS + WEAK_DEF_KEYWORDS
+    strong_set = {k.lower() for k in STRONG_DEF_KEYWORDS}
+
+    for pg, sent in page_sentences:
+        cite = f"[Trang {pg}]"
+
+        # 1. Trích xuất Khái niệm / Định nghĩa
+        if len(concepts) < 8:
+            concept_added = False
+            for kw in all_def_kws:
+                m = re.search(r"\b" + re.escape(kw) + r"\b", sent, re.IGNORECASE)
+                if not m:
+                    continue
+                is_strong = kw.lower() in strong_set
+                left = sent[:m.start()].strip(" -•*:,.–—")
+                right = sent[m.end():].strip(" .,:;-–—")
+                if len(left) >= 2 and len(right) >= 8 and len(left.split()) <= 10:
+                    norm_term = left.casefold()
+                    if (not is_strong and norm_term in NOISY_WEAK_SUBJECTS) or norm_term in seen_terms:
+                        continue
+                    seen_terms.add(norm_term)
+                    concepts.append({
+                        "term": left,
+                        "definition": _clean_answer_statement(right),
+                        "citation": cite,
+                    })
+                    concept_added = True
+                    break
+            if not concept_added and ":" in sent:
+                colon_pos = sent.find(":")
+                if 3 <= colon_pos <= 65:
+                    left = sent[:colon_pos].strip(" -•*:")
+                    right = sent[colon_pos + 1:].strip(" .,:;-–—")
+                    norm_term = left.casefold()
+                    if (
+                        len(left) >= 3
+                        and len(right) >= 10
+                        and len(left.split()) <= 9
+                        and norm_term not in seen_terms
+                        and norm_term not in NOISY_WEAK_SUBJECTS
+                        and not _LATEX_BLOCK_RE.search(left)
+                    ):
+                        seen_terms.add(norm_term)
+                        concepts.append({
+                            "term": left,
+                            "definition": _clean_answer_statement(right),
+                            "citation": cite,
+                        })
+
+        # 2. Trích xuất Công thức toán / LaTeX thực sự (bỏ qua ký hiệu biến đơn lẻ như $x$, $f(x)$)
+        if len(formulas) < 8:
+            for m_tex in _LATEX_BLOCK_RE.finditer(sent):
+                raw_tex = m_tex.group(0).strip()
+                inner = raw_tex.strip("$").strip()
+                if len(inner) < 5 or not _FORMULA_INDICATOR_RE.search(inner):
+                    continue
+                display_expr = f"$${inner}$$"
+                expr_key = re.sub(r"\s+", "", inner).casefold()
+                if expr_key in seen_exprs:
+                    continue
+                seen_exprs.add(expr_key)
+
+                # Lấy tên công thức từ phần văn bản đứng trước biểu thức
+                prefix = sent[:m_tex.start()].strip(" -•*:,;–—")
+                prefix = _LATEX_BLOCK_RE.sub("", prefix).strip(" -•*:,;–—")
+                for _ in range(3):
+                    cleaned_prefix = _FORMULA_NAME_STRIP_RE.sub("", prefix).strip(" -•*:,;–—")
+                    if cleaned_prefix == prefix:
+                        break
+                    prefix = cleaned_prefix
+                if len(prefix) > 75:
+                    prefix = prefix.rsplit(",", 1)[-1].rsplit(".", 1)[-1].strip()
+                formula_name = prefix if 3 <= len(prefix) <= 80 else f"Công thức trọng tâm — {chapter_title}"
+
+                formulas.append({
+                    "name": formula_name,
+                    "expression": display_expr,
+                    "variables": "",
+                    "note": sent if len(sent) <= 220 else "",
+                    "citation": cite,
+                })
+                if len(formulas) >= 8:
+                    break
+
+    return concepts, formulas
+
+
+def build_baseline_chapter_summary(
+    *,
+    chapter_title: str,
+    page_start: int,
+    page_end: int,
+    chunks: List[Dict[str, Any]],
+    chapter_quote: str = "",
+    summary_source: str = "Tóm tắt nền (Trích xuất tự động)",
+) -> Dict[str, Any]:
+    """Tổng hợp nhanh bản tóm tắt nền từ đúng các chunk của chương (0 API call, không bao giờ rỗng)."""
+    p_start = max(1, int(page_start or 1))
+    p_end = max(p_start, int(page_end or p_start))
+
+    scored_sents: List[Tuple[float, int, str]] = []
+    ordered_page_sents: List[Tuple[int, str]] = []
+    allowed_pages: List[int] = []
+    seen_sent = set()
+
+    all_def_kws = STRONG_DEF_KEYWORDS + WEAK_DEF_KEYWORDS
+    kw_re = re.compile(r"\b(" + "|".join(re.escape(k) for k in all_def_kws) + r")\b", re.IGNORECASE)
+    strong_re = re.compile(r"\b(" + "|".join(re.escape(k) for k in STRONG_DEF_KEYWORDS) + r")\b", re.IGNORECASE)
+
+    for ch in chunks or []:
+        pg = max(1, int(ch.get("page_num") or p_start))
+        if pg not in allowed_pages:
+            allowed_pages.append(pg)
+        txt = clean_chat_snippet(str(ch.get("content") or ""))
+        if not txt:
             continue
+        for sent in _split_sentences_safe(txt):
+            if len(sent) < 20 or len(sent) > 360:
+                continue
+            key = sent.casefold()
+            if key in seen_sent:
+                continue
+            seen_sent.add(key)
+            ordered_page_sents.append((pg, sent))
+            score = 1.0
+            if strong_re.search(sent):
+                score += 6.0
+            elif kw_re.search(sent):
+                score += 2.5
+            if _LATEX_BLOCK_RE.search(sent):
+                score += 4.5
+            if ":" in sent[:70]:
+                score += 2.0
+            scored_sents.append((score, pg, sent))
 
-        for sent in _split_sentences_safe(line):
-            if 18 <= len(sent) <= 320:
-                blocks.append((current_node, current_title, sent))
+    concepts, formulas = _extract_concepts_and_formulas_from_sentences(ordered_page_sents, chapter_title)
 
-    # Nếu tài liệu không có tiêu đề chương rõ ràng, phân bổ đều theo vị trí câu vào 4 chương
-    if not chapter_titles and blocks:
-        total = len(blocks)
-        reassigned: List[Tuple[int, str, str]] = []
-        for idx, (_, _, sent) in enumerate(blocks):
-            node_num = min(4, (idx * 4) // max(1, total) + 1)
-            reassigned.append((node_num, f"Phần {node_num}", sent))
-        blocks = reassigned
+    scored_sents.sort(key=lambda item: (-item[0], item[1]))
+    top_items = scored_sents[:6]
 
-    return blocks, chapter_titles
+    if top_items:
+        overview = (
+            f"Chương « {chapter_title} » (Trang {p_start}–{p_end}) tập trung vào các nội dung trọng tâm: "
+            f"{top_items[0][2]}"
+        )
+        detail_lines = [f"- **[Trang {pg}]** {sent}" for _, pg, sent in top_items[:5]]
+        detailed_summary = "\n".join(detail_lines)
+        key_points = [f"{sent} [Trang {pg}]" for _, pg, sent in top_items[:5]]
+        citations = []
+        for _, pg, _ in top_items:
+            lbl = f"[Trang {pg}]"
+            if lbl not in citations:
+                citations.append(lbl)
+    else:
+        fallback_line = (chapter_quote or "").strip() or (
+            f"Nội dung trọng tâm của chương « {chapter_title} » nằm trong khoảng Trang {p_start}–{p_end} của giáo trình."
+        )
+        overview = fallback_line
+        detailed_summary = (
+            f"Trọng tâm chương « {chapter_title} » (Trang {p_start}–{p_end}):\n"
+            f"- {fallback_line}"
+        )
+        key_points = [fallback_line]
+        citations = [f"[Trang {p_start}]" if p_start == p_end else f"[Trang {p_start}–{p_end}]"]
+
+    pitfalls = [
+        f"Chú ý đọc kỹ điều kiện áp dụng, ký hiệu và phân biệt các khái niệm dễ nhầm trong « {chapter_title} »."
+    ]
+    return normalize_chapter_summary_result(
+        {
+            "overview": overview,
+            "detailed_summary": detailed_summary,
+            "concepts": concepts,
+            "formulas": formulas,
+            "key_points": key_points,
+            "pitfalls": pitfalls,
+            "citations": citations,
+        },
+        chapter_title=chapter_title,
+        page_start=p_start,
+        page_end=p_end,
+        allowed_pages=allowed_pages or [p_start],
+        summary_source=summary_source,
+    )
 
 
 def _compute_tfidf_vectors(texts: List[str]) -> Tuple[List[Dict[str, float]], Dict[str, float]]:
@@ -270,8 +507,14 @@ def _normalize_option_length(opt: str, target_len: int) -> str:
 class RuleBasedAIGateway(AIGateway):
     """Offline NLP v2: Heading-aware Chunking + BM25/TF-IDF + Formula/Semantic Distractors + Gauss Retrieval."""
 
-    def analyze_document(self, clean_name: str, full_text: str, pages_count: int) -> Dict[str, Any]:
-        chap_sents, chapter_titles = _segment_by_chapters(full_text)
+    def analyze_document(
+        self,
+        clean_name: str,
+        full_text: str,
+        pages_count: int,
+        chapters: Optional[List[Dict[str, Any]]] = None,
+    ) -> Dict[str, Any]:
+        chap_sents, chapter_titles, resolved_chapters = _segment_by_chapters(full_text, chapters=chapters)
         raw_texts = [item[2] for item in chap_sents]
         tfidf_vecs, idf_map = _compute_tfidf_vectors(raw_texts)
 
@@ -349,8 +592,10 @@ class RuleBasedAIGateway(AIGateway):
                 "Hệ thống không tự bịa câu hỏi mẫu. Vui lòng tải tài liệu đầy đủ hơn hoặc cấu hình biến môi trường GEMINI_API_KEY."
             )
 
-        selected = scored_items[:12]
-        # Sắp xếp lại theo thứ tự chương để bài học mạch lạc từ Chương 1 -> Chương 4
+        # Chọn đa dạng câu hỏi trên nhiều chương (tối đa 24 câu khi tài liệu nhiều chương)
+        max_selected = max(12, min(24, len(resolved_chapters) * 2))
+        selected = scored_items[:max_selected]
+        # Sắp xếp lại theo thứ tự chương để bài học mạch lạc từ Chương 1 -> Chương N
         selected.sort(key=lambda item: (item[2], item[1]))
 
         def_texts = [item[5] for item in selected]
@@ -469,28 +714,68 @@ class RuleBasedAIGateway(AIGateway):
             + "; ".join(p[4] for p in selected[:4]) + "."
         )
 
-        default_node_specs = [
-            (1, f"Nền tảng {clean_name[:14]}", "ẢI 1 · KHÁI NIỆM CỐT LÕI", "slime", f"Slime {clean_name[:10]}", "current"),
-            (2, "Định nghĩa & Cấu trúc", "ẢI 2 · SA MẠC LÝ THUYẾT", "dragon", f"Rồng {clean_name[:10]}", "locked"),
-            (3, "Cơ chế & Công thức", "ẢI 3 · ĐẦM LẦY VẬN DỤNG", "hydra", f"Hydra {clean_name[:10]}", "locked"),
-            (4, "Lâu đài Tổng ôn Cuối kỳ", "ẢI 4 · ĐỈNH CAO ÔN THI", "titan", f"Titan {clean_name[:10]}", "boss_locked"),
+        boss_cycle = [
+            ("slime", "Slime"),
+            ("dragon", "Rồng"),
+            ("hydra", "Hydra"),
+            ("golem", "Golem"),
+            ("titan", "Titan"),
         ]
+        all_chunks = chunk_document_by_pages(full_text)
+        total_chapters = len(resolved_chapters)
         nodes = []
-        for num, fallback_name, area, bid, bname, status in default_node_specs:
-            real_name = chapter_titles.get(num) or fallback_name
-            node_qs = [q for q in quiz_bank if q["node_num"] == num]
-            quote_src = next((p[6] for p in selected if p[2] == num), selected[min(num - 1, len(selected) - 1)][6])
+        for idx_ch, ch_meta in enumerate(resolved_chapters):
+            num = int(ch_meta.get("num") or (idx_ch + 1))
+            p_start = max(1, int(ch_meta.get("page_start") or 1))
+            p_end = max(p_start, int(ch_meta.get("page_end") or p_start))
+            real_name = str(ch_meta.get("title") or chapter_titles.get(num) or f"Chương {num}").strip()
+
+            if idx_ch == 0:
+                bid, bprefix = "slime", "Slime"
+                status = "current"
+            elif idx_ch == total_chapters - 1 and total_chapters >= 2:
+                bid, bprefix = "titan", "Titan"
+                status = "boss_locked"
+            else:
+                bid, bprefix = boss_cycle[idx_ch % len(boss_cycle)]
+                status = "locked"
+
+            bname = f"{bprefix} {clean_name[:12]}"
+            area = f"CHƯƠNG {num} · TR.{p_start}–{p_end}"
+            node_qs = [q for q in quiz_bank if int(q.get("node_num", 1)) == num]
+            ch_chunks = [c for c in all_chunks if p_start <= int(c.get("page_num") or 1) <= p_end]
+            quote_src = next(
+                (p[6] for p in selected if p[2] == num),
+                next((s[2] for s in chap_sents if s[0] == num), selected[min(idx_ch, len(selected) - 1)][6]),
+            )
+            base_sum = build_baseline_chapter_summary(
+                chapter_title=real_name,
+                page_start=p_start,
+                page_end=p_end,
+                chunks=ch_chunks,
+                chapter_quote=quote_src,
+                summary_source="Tóm tắt nền (Trích xuất tự động)",
+            )
             nodes.append({
                 "num": num,
-                "name": real_name[:60],
+                "name": real_name[:75],
                 "area": area,
                 "boss_id": bid,
                 "boss_name": bname,
                 "status": status,
-                "quiz_count": len(node_qs) if node_qs else len(quiz_bank),
+                "quiz_count": len(node_qs) if node_qs else max(1, len(quiz_bank) // max(1, total_chapters)),
                 "fc_count": len(flashcards),
                 "accuracy": 0,
                 "quote": quote_src,
+                "page_start": p_start,
+                "page_end": p_end,
+                "chapter_summary": base_sum["detailed_summary"],
+                "concepts": base_sum["concepts"],
+                "formulas": base_sum["formulas"],
+                "key_points": base_sum["key_points"],
+                "pitfalls": base_sum["pitfalls"],
+                "summary_citations": base_sum["citations"],
+                "summary_source": base_sum["summary_source"],
             })
 
         raw_result = {
@@ -523,6 +808,26 @@ class RuleBasedAIGateway(AIGateway):
         ]
         for coro in asyncio.as_completed(tasks):
             yield await coro
+
+    def summarize_chapter(
+        self,
+        *,
+        realm_name: str,
+        chapter_title: str,
+        page_start: int,
+        page_end: int,
+        chunks: List[Dict[str, Any]],
+        chapter_quote: str = "",
+    ) -> Dict[str, Any]:
+        """Tóm tắt chương Offline Fallback: trích xuất định nghĩa, công thức, ý trọng tâm từ đúng chunk của chương."""
+        return build_baseline_chapter_summary(
+            chapter_title=chapter_title,
+            page_start=page_start,
+            page_end=page_end,
+            chunks=chunks,
+            chapter_quote=chapter_quote,
+            summary_source="Tóm tắt Offline (Trích xuất trọng tâm)",
+        )
 
     @staticmethod
     def _retrieve_from_realm_context(

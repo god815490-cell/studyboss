@@ -10,7 +10,9 @@ from repositories.sqlite.account_repo import (
     calendar_add_tx,
     calendar_delete_tx,
     calendar_toggle_tx,
+    cleanup_ephemeral_guests_tx,
     create_account_tx,
+    create_ephemeral_guest_tx,
     get_account_auth_by_email_sql,
     update_onboarding_tx,
     update_theme_tx,
@@ -86,8 +88,10 @@ from repositories.sqlite.study_repo import (
     append_chat_turn_sql,
     create_realm_bundle_sql,
     delete_realm_sql,
+    get_node_and_chunks_for_summary_sql,
     get_realm_for_regeneration_sql,
     replace_realm_content_sql,
+    update_node_summary_sql,
 )
 
 
@@ -212,6 +216,14 @@ class SqliteDataRepository(SqliteConnectionMixin, StudyRepository):
     ) -> Optional[dict]:
         return append_chat_turn_sql(self, acc_id, realm_id, question, reply, rewardable)
 
+    def get_node_and_chunks_for_summary(self, acc_id: str, realm_id: str, node_id: int) -> Optional[Dict[str, Any]]:
+        return get_node_and_chunks_for_summary_sql(self, acc_id, realm_id, node_id)
+
+    def update_node_summary(
+        self, acc_id: str, realm_id: str, node_id: int, **kwargs: Any
+    ) -> Optional[Dict[str, Any]]:
+        return update_node_summary_sql(self, acc_id, realm_id, node_id, **kwargs)
+
     # ==================== GAUSS STUDIO 3-TIER TREE (SUBJECTS -> TOPICS -> CONVERSATIONS) ====================
 
     def account_owns_realm(self, acc_id: str, realm_id: str) -> bool:
@@ -224,37 +236,21 @@ class SqliteDataRepository(SqliteConnectionMixin, StudyRepository):
         return list_gauss_topics_sql(self, acc_id)
 
     def create_gauss_topic(
-        self,
-        acc_id: str,
-        name: str,
-        accent_color: Optional[str] = None,
-        realm_id: Optional[str] = None,
-        custom_subject_name: Optional[str] = None,
+        self, acc_id: str, name: str, accent_color: Optional[str] = None,
+        realm_id: Optional[str] = None, custom_subject_name: Optional[str] = None,
     ) -> Dict[str, Any]:
         return create_gauss_topic_sql(
-            self,
-            acc_id,
-            name,
-            accent_color=accent_color,
-            realm_id=realm_id,
-            custom_subject_name=custom_subject_name,
+            self, acc_id, name, accent_color=accent_color,
+            realm_id=realm_id, custom_subject_name=custom_subject_name,
         )
 
     def find_or_create_gauss_topic(
-        self,
-        acc_id: str,
-        suggested_name: str,
-        realm_id: Optional[str] = None,
-        custom_subject_name: Optional[str] = None,
-        accent_color: Optional[str] = None,
+        self, acc_id: str, suggested_name: str, realm_id: Optional[str] = None,
+        custom_subject_name: Optional[str] = None, accent_color: Optional[str] = None,
     ) -> Dict[str, Any]:
         return find_or_create_gauss_topic_sql(
-            self,
-            acc_id,
-            suggested_name,
-            realm_id=realm_id,
-            custom_subject_name=custom_subject_name,
-            accent_color=accent_color,
+            self, acc_id, suggested_name, realm_id=realm_id,
+            custom_subject_name=custom_subject_name, accent_color=accent_color,
         )
 
     def get_gauss_topic(self, acc_id: str, topic_id: str) -> Optional[Dict[str, Any]]:
@@ -378,6 +374,12 @@ class SqliteDataRepository(SqliteConnectionMixin, StudyRepository):
 
     def create_account(self, full_name: str, email: str, password_hash: str, rpg_class: str):
         return create_account_tx(self, full_name, email, password_hash, rpg_class)
+
+    def create_ephemeral_guest(self) -> str:
+        return create_ephemeral_guest_tx(self)
+
+    def cleanup_ephemeral_guests(self, guest_id: Optional[str] = None) -> int:
+        return cleanup_ephemeral_guests_tx(self, guest_id=guest_id)
 
     def update_onboarding(self, acc_id: str, goal: str, daily_minutes: int, reminder_time: str, rpg_class: str) -> dict:
         return update_onboarding_tx(self, acc_id, goal, daily_minutes, reminder_time, rpg_class)
