@@ -178,9 +178,27 @@ window.StudyBossSprites = (() => {
     },
     av_royal: {
       hat: '#f2c138', shirt: '#8f243b', accent: '#ffe17d', pants: '#3e2747',
-      backpack: '#b8324a', style: 'royal', speed: 90
+      backpack: '#b8324a', style: 'royal', speed: 92
+    },
+    av_celestial: {
+      hat: '#67e8f9', shirt: '#38bdf8', accent: '#fde047', pants: '#1e3a8a',
+      backpack: '#0284c7', style: 'celestial', speed: 100
     }
   };
+
+  const HD_CHARACTER_SPRITES = new Set([
+    'av_knight', 'av_trainer', 'av_ninja', 'av_mage',
+    'av_cyber', 'av_dragon', 'av_royal', 'av_celestial',
+    'npc_quiz', 'npc_schedule', 'npc_shop', 'npc_ai'
+  ]);
+
+  function getCharacterSpriteUrl(id) {
+    const key = String(id || 'av_trainer').toLowerCase();
+    if (HD_CHARACTER_SPRITES.has(key)) {
+      return `/static/img/characters/${key}.png?v=hd1`;
+    }
+    return `/static/img/characters/av_trainer.png?v=hd1`;
+  }
 
   function getOutfitPalette(avatarId) {
     return OUTFIT_PALETTES[avatarId] || OUTFIT_PALETTES.av_trainer;
@@ -474,18 +492,7 @@ window.StudyBossSprites = (() => {
 
   function createBattleSpriteDataURL(kind, avatarId = 'av_trainer', isShiny = false) {
     if (kind === 'hero') {
-      const o = getOutfitPalette(avatarId);
-      const pal = {
-        ...HERO_BACK_PAL,
-        R: o.hat || HERO_BACK_PAL.R,
-        B: o.shirt || HERO_BACK_PAL.B,
-        A: o.backpack || HERO_BACK_PAL.A,
-        Y: o.accent || HERO_BACK_PAL.Y,
-        P: o.pants || HERO_BACK_PAL.P
-      };
-      const { cv, ctx } = makeCanvas(24 * 4, 20 * 4);
-      drawMatrix(ctx, HERO_BACK_GRID, pal, 0, 0, 4);
-      return cv.toDataURL();
+      return getCharacterSpriteUrl(avatarId || 'av_trainer');
     }
     const pngKey = resolveMonsterKey(kind);
     if (pngKey) {
@@ -544,11 +551,7 @@ window.StudyBossSprites = (() => {
   }
 
   function createAvatarPreviewDataURL(avatarId) {
-    const { cv, ctx } = makeCanvas(24, 28);
-    drawCharacter(ctx, 12, 24, 'down', 0, getOutfitPalette(avatarId), true);
-    const out = makeCanvas(48, 56);
-    out.ctx.drawImage(cv, 0, 0, 48, 56);
-    return out.cv.toDataURL();
+    return getCharacterSpriteUrl(avatarId);
   }
 
   // =========================================================
@@ -954,6 +957,7 @@ window.StudyBossSprites = (() => {
     drawCharacter,
     drawBossFollower,
     getOutfitPalette,
+    getCharacterSpriteUrl,
     createAvatarPreviewDataURL,
     createBattleSpriteDataURL
   };

@@ -442,7 +442,7 @@ def init_sqlite_schema(repo, force_reset: bool = False) -> None:
             conn.commit()
         else:
             run_safe_migrations(cur)
-            cur.executemany("INSERT OR IGNORE INTO shop_catalog VALUES (?,?,?,?,?,?,?,?)", SHOP_CATALOG_SEED)
+            cur.executemany("INSERT OR REPLACE INTO shop_catalog VALUES (?,?,?,?,?,?,?,?)", SHOP_CATALOG_SEED)
             cur.execute("UPDATE boss_progress SET realm_id = 'vat-ly' WHERE realm_id = 'vat-ly-dai-cuong'")
             acc_rows = cur.execute("SELECT id FROM accounts").fetchall()
             for row in acc_rows:
