@@ -15,7 +15,12 @@ logger = logging.getLogger("studyboss.push")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 _db_path_env = os.environ.get("STUDYBOSS_DB_PATH", "").strip()
-VAPID_FILE = (Path(_db_path_env).resolve().parent / "vapid_keys.json") if _db_path_env else (BASE_DIR / "vapid_keys.json")
+if _db_path_env:
+    VAPID_FILE = Path(_db_path_env).resolve().parent / "vapid_keys.json"
+elif os.environ.get("VERCEL"):
+    VAPID_FILE = Path("/tmp/vapid_keys.json")
+else:
+    VAPID_FILE = BASE_DIR / "vapid_keys.json"
 
 
 def _b64url(data: bytes) -> str:

@@ -14,10 +14,12 @@ DEMO_DEFAULT_PASSWORD = os.environ.get("DEMO_SEED_PASSWORD", "studyboss123")
 
 
 def resolve_db_path() -> str:
-    """Đọc đường dẫn DB từ biến môi trường STUDYBOSS_DB_PATH (mặc định: studyboss.db)."""
+    """Đọc đường dẫn DB từ biến môi trường STUDYBOSS_DB_PATH (mặc định: studyboss.db; Vercel: /tmp/studyboss.db)."""
     env_path = os.environ.get("STUDYBOSS_DB_PATH", "").strip()
     if env_path:
         return env_path
+    if os.environ.get("VERCEL"):
+        return "/tmp/studyboss.db"
     return str(DEFAULT_DB_FILE)
 
 
