@@ -105,6 +105,12 @@ def api_settings_theme(request: Request, payload: ThemeRequest):
     return JSONResponse(data, status_code=status)
 
 
+@router.get("/api/health")
+def api_health():
+    info = get_auth_service().repo.ping_db()
+    return JSONResponse(info, status_code=200 if info.get("ok") else 503)
+
+
 @router.post("/api/settings/reset")
 def api_settings_reset(request: Request):
     acc_id = get_active_acc_id(request)

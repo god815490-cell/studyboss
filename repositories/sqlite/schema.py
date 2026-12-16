@@ -6,13 +6,12 @@ import os
 import secrets
 import sqlite3
 from pathlib import Path
-from typing import Callable, Optional
 
 from core.progression import calculate_level_progress, total_xp_from_level
 from core.security import hash_password
 from repositories.sqlite.connection import DEMO_DEFAULT_PASSWORD, SCHEMA_VERSION
 from repositories.sqlite.gauss_studio_repo import ensure_gauss_studio_schema
-from repositories.sqlite.seed_data import BLOOM_EXTRA_QUESTIONS, DEFAULT_RAID_LOGS, SHOP_CATALOG_SEED, STARTER_BOSSES, seed_account_world
+from repositories.sqlite.seed_data import DEFAULT_RAID_LOGS, SHOP_CATALOG_SEED, seed_account_world
 
 logger = logging.getLogger("studyboss.sqlite_repo")
 
@@ -290,12 +289,6 @@ CREATE INDEX IF NOT EXISTS idx_realm_chunks_acc_realm ON realm_chunks(account_id
 """
 
 
-def _ensure_column(cur: sqlite3.Cursor, table: str, col: str, ddl_type: str) -> None:
-    existing = {r["name"] for r in cur.execute(f"PRAGMA table_info({table})").fetchall()}
-    if col not in existing:
-        cur.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl_type}")
-
-
 def run_safe_migrations(cur: sqlite3.Cursor) -> None:
     """Bổ sung cột & index an toàn trên DB đã tồn tại mà không xóa dữ liệu cũ."""
     migrations = (
@@ -316,21 +309,19 @@ def run_safe_migrations(cur: sqlite3.Cursor) -> None:
         ("chat_messages", "ai_source", "TEXT DEFAULT ''"), ("chat_messages", "confidence_band", "TEXT DEFAULT 'medium'"),
         ("chat_messages", "source_excerpt", "TEXT DEFAULT ''"),
     )
+    cols_cache: dict[str, set[str]] = {}
     for tbl, col, ddl in migrations:
-        _ensure_column(cur, tbl, col, ddl)
+        if tbl not in cols_cache:
+            cols_cache[tbl] = {r["name"] for r in cur.execute(f"PRAGMA table_info({tbl})").fetchall()}
+        if col not in cols_cache[tbl]:
+            cur.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {ddl}")
+            cols_cache[tbl].add(col)
 
     cur.execute(
-        """
-        CREATE TABLE IF NOT EXISTS realm_chunks (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            account_id TEXT NOT NULL,
-            realm_id TEXT NOT NULL,
-            page_num INTEGER NOT NULL DEFAULT 1,
-            chunk_index INTEGER NOT NULL DEFAULT 0,
-            content TEXT NOT NULL,
-            FOREIGN KEY (account_id, realm_id) REFERENCES realms(account_id, id) ON DELETE CASCADE
-        )
-        """
+        "CREATE TABLE IF NOT EXISTS realm_chunks ("
+        "id INTEGER PRIMARY KEY AUTOINCREMENT, account_id TEXT NOT NULL, realm_id TEXT NOT NULL, "
+        "page_num INTEGER NOT NULL DEFAULT 1, chunk_index INTEGER NOT NULL DEFAULT 0, content TEXT NOT NULL, "
+        "FOREIGN KEY (account_id, realm_id) REFERENCES realms(account_id, id) ON DELETE CASCADE)"
     )
     for idx_sql in (
         "CREATE INDEX IF NOT EXISTS idx_accounts_total_xp ON accounts(total_xp DESC)",
@@ -351,32 +342,39 @@ def run_safe_migrations(cur: sqlite3.Cursor) -> None:
 def init_sqlite_schema(repo, force_reset: bool = False) -> None:
     """Khởi tạo hoặc nâng cấp schema SQLite cho SqliteDataRepository."""
     with repo._lock:
+        if not force_reset and getattr(repo, "_schema_initialized", False):
+            return
         if force_reset:
             if repo._is_memory and repo._mem_conn is not None:
                 repo._mem_conn.close()
                 repo._mem_conn = None
-            elif not repo._is_memory:
-                db_p = Path(repo.db_path)
-                if db_p.exists():
-                    db_p.unlink()
-                for suffix in ("-wal", "-shm"):
+            elif not repo._is_memory and not getattr(repo, "_is_turso", False):
+                for suffix in ("", "-wal", "-shm"):
                     aux = Path(repo.db_path + suffix)
                     if aux.exists():
                         aux.unlink()
             repo._cached_session_secret = None
+            repo._schema_initialized = False
 
         conn = repo.get_conn()
-        if not repo._is_memory:
+        is_turso = bool(getattr(repo, "_is_turso", False))
+        if not repo._is_memory and not is_turso:
             conn.execute("PRAGMA journal_mode=WAL;")
             conn.execute("PRAGMA synchronous=NORMAL;")
         cur = conn.cursor()
 
         needs_rebuild = False
+        sync_done = False
         try:
-            row = cur.execute("SELECT value FROM app_meta WHERE key = 'schema_version'").fetchone()
-            guest_ok = cur.execute("SELECT 1 FROM accounts WHERE id = 'guest'").fetchone()
-            if not row or row["value"] != SCHEMA_VERSION or not guest_ok:
+            boot = cur.execute(
+                "SELECT (SELECT value FROM app_meta WHERE key = 'schema_version') AS sv, "
+                "(SELECT value FROM app_meta WHERE key = 'starter_sync_v') AS ssv, "
+                "(SELECT 1 FROM accounts WHERE id = 'guest') AS has_guest"
+            ).fetchone()
+            if not boot or boot["sv"] != SCHEMA_VERSION or not boot["has_guest"]:
                 needs_rebuild = True
+            else:
+                sync_done = boot["ssv"] == "v2_22bosses_8heroes"
         except Exception as exc:
             logger.warning("Không đọc được app_meta.schema_version (%s); tiến hành khởi tạo mới schema.", exc)
             needs_rebuild = True
@@ -388,6 +386,8 @@ def init_sqlite_schema(repo, force_reset: bool = False) -> None:
             if needs_rebuild:
                 logger.info("Khởi tạo cơ sở dữ liệu StudyBoss chuẩn hóa phiên bản %s...", SCHEMA_VERSION)
                 cur.executescript(DDL_SCRIPT)
+                if is_turso:
+                    cur.execute("BEGIN")
                 cur.execute("CREATE INDEX IF NOT EXISTS idx_accounts_email_lower ON accounts(LOWER(email))")
                 cur.execute("CREATE INDEX IF NOT EXISTS idx_activity_acc_type_meta ON activity_logs(account_id, event_type, meta_text)")
 
@@ -424,16 +424,17 @@ def init_sqlite_schema(repo, force_reset: bool = False) -> None:
                 cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
                 cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v2_22bosses_8heroes')")
                 conn.commit()
-            else:
-                sync_row = cur.execute("SELECT value FROM app_meta WHERE key = 'starter_sync_v'").fetchone()
-                if not sync_row or sync_row["value"] != "v2_22bosses_8heroes":
-                    run_safe_migrations(cur)
-                    from repositories.sqlite.starter_content import sync_existing_accounts_starter_content
-                    sync_existing_accounts_starter_content(cur)
-                    cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v2_22bosses_8heroes')")
-                    conn.commit()
+            elif not sync_done:
+                run_safe_migrations(cur)
+                from repositories.sqlite.starter_content import sync_existing_accounts_starter_content
+                sync_existing_accounts_starter_content(cur)
+                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v2_22bosses_8heroes')")
+                conn.commit()
+            elif not is_turso:
+                run_safe_migrations(cur)
+                conn.commit()
+            repo._schema_initialized = True
         finally:
             if hasattr(conn, "end_batch"):
                 conn.end_batch()
-
-        repo._close_conn(conn)
+            repo._close_conn(conn)

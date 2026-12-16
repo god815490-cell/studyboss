@@ -148,10 +148,22 @@ DEFAULT_RAID_LOGS = [
 
 
 def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
-    """Đồng bộ cửa hàng, 22 Boss và bộ câu hỏi Bloom chuẩn cho các tài khoản đã tồn tại."""
+    """Đồng bộ cửa hàng, 22 Boss và bộ câu hỏi Bloom chuẩn cho các tài khoản đã tồn tại (100% FK-safe)."""
+    from repositories.sqlite.seed_data import seed_account_world
+
     cur.executemany("INSERT OR REPLACE INTO shop_catalog VALUES (?,?,?,?,?,?,?,?)", SHOP_CATALOG_SEED)
     cur.execute("UPDATE boss_progress SET realm_id = 'vat-ly' WHERE realm_id = 'vat-ly-dai-cuong'")
-    acc_rows = cur.execute("SELECT id FROM accounts").fetchall()
+    acc_rows = cur.execute("SELECT id, name FROM accounts").fetchall()
+    owned_realms = {(r["account_id"], r["id"]) for r in cur.execute("SELECT account_id, id FROM realms").fetchall()}
+
+    starter_ids = {"guest", "peter", "linh", "minh", "an"}
+    for row in acc_rows:
+        acc_id = row["id"]
+        if acc_id in starter_ids and not any(a == acc_id for a, _ in owned_realms):
+            seed_account_world(cur, acc_id, row["name"] or acc_id, is_starter_hero=(acc_id in ("guest", "peter")))
+            for rid in ("giai-tich-1", "xac-suat", "vat-ly"):
+                owned_realms.add((acc_id, rid))
+
     for row in acc_rows:
         acc_id = row["id"]
         for b in STARTER_BOSSES:
@@ -166,6 +178,8 @@ def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
             )
         for q in BLOOM_EXTRA_QUESTIONS:
             rid, qnum, nnum, chap, diff, bloom, qtxt, opts, corr, expl = q
+            if (acc_id, rid) not in owned_realms:
+                continue
             cur.execute(
                 """
                 INSERT OR IGNORE INTO questions

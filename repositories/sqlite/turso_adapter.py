@@ -1,18 +1,20 @@
 """Pure-Python Turso Cloud SQLite (libSQL Hrana HTTP /v2/pipeline) drop-in adapter.
 
 Tương thích hoàn toàn giao diện sqlite3.Connection / Cursor / Row mà không cần thư viện C mở rộng,
-chạy ổn định 100% trên Vercel Serverless (Python 3.12).
+dùng HTTP/1.1 Keep-Alive connection pool + Pipeline Batching cho tốc độ siêu nhanh trên Vercel Serverless.
 """
 
 import base64
+import http.client
 import json
 import logging
 import os
 import re
 import sqlite3
-import urllib.error
-import urllib.request
+import ssl
+import threading
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from urllib.parse import urlparse
 
 logger = logging.getLogger("studyboss.turso")
 
@@ -20,6 +22,10 @@ _IGNORED_PRAGMA_RE = re.compile(
     r"^\s*PRAGMA\s+(?:journal_mode|busy_timeout|synchronous|wal_checkpoint)\b",
     re.IGNORECASE,
 )
+
+_SSL_CONTEXT = ssl.create_default_context()
+_THREAD_HTTP_POOL = threading.local()
+_BATCH_CHUNK_SIZE = 120
 
 
 def _normalize_pipeline_url(raw_url: str) -> str:
@@ -33,6 +39,36 @@ def _normalize_pipeline_url(raw_url: str) -> str:
     if url.endswith("/v2/pipeline"):
         return url
     return url + "/v2/pipeline"
+
+
+def _get_pooled_http_conn(scheme: str, host: str, port: Optional[int], timeout: float) -> http.client.HTTPConnection:
+    cache: Dict[Tuple[str, str, Optional[int]], http.client.HTTPConnection] = getattr(_THREAD_HTTP_POOL, "conns", None)
+    if cache is None:
+        cache = {}
+        _THREAD_HTTP_POOL.conns = cache
+    key = (scheme, host, port)
+    conn = cache.get(key)
+    if conn is not None:
+        conn.timeout = timeout
+        return conn
+    if scheme == "https":
+        conn = http.client.HTTPSConnection(host, port=port, timeout=timeout, context=_SSL_CONTEXT)
+    else:
+        conn = http.client.HTTPConnection(host, port=port, timeout=timeout)
+    cache[key] = conn
+    return conn
+
+
+def _drop_pooled_http_conn(scheme: str, host: str, port: Optional[int]) -> None:
+    cache = getattr(_THREAD_HTTP_POOL, "conns", None)
+    if not cache:
+        return
+    conn = cache.pop((scheme, host, port), None)
+    if conn is not None:
+        try:
+            conn.close()
+        except Exception:
+            pass
 
 
 def _encode_arg(val: Any) -> Dict[str, Any]:
@@ -159,8 +195,8 @@ class TursoCursor:
         if self._conn._batch_reqs:
             self._conn.flush_batch()
         total_affected = 0
-        for i in range(0, len(reqs), 80):
-            batch_res = self._conn._send_pipeline(reqs[i : i + 80])
+        for i in range(0, len(reqs), _BATCH_CHUNK_SIZE):
+            batch_res = self._conn._send_pipeline(reqs[i : i + _BATCH_CHUNK_SIZE])
             for r in batch_res:
                 total_affected += int(r.get("affected_row_count") or 0)
                 if r.get("last_insert_rowid") is not None:
@@ -189,8 +225,8 @@ class TursoCursor:
             if stmt and not _IGNORED_PRAGMA_RE.match(stmt):
                 statements.append(stmt)
         reqs = [{"type": "execute", "stmt": {"sql": s}} for s in statements]
-        for i in range(0, len(reqs), 40):
-            self._conn._send_pipeline(reqs[i : i + 40])
+        for i in range(0, len(reqs), _BATCH_CHUNK_SIZE):
+            self._conn._send_pipeline(reqs[i : i + _BATCH_CHUNK_SIZE])
         self._rows = []
         self._pos = 0
         return self
@@ -230,9 +266,15 @@ class TursoCursor:
 
 
 class TursoConnection:
-    """Drop-in thay thế sqlite3.Connection giữ phiên Hrana baton cho atomic_transaction."""
+    """Drop-in thay thế sqlite3.Connection giữ phiên Hrana baton + HTTP/1.1 Keep-Alive pool."""
 
-    def __init__(self, database_url: str, auth_token: str, timeout: float = 20.0):
+    def __init__(
+        self,
+        database_url: str,
+        auth_token: str,
+        timeout: float = 10.0,
+        init_pragmas: Optional[Sequence[str]] = None,
+    ):
         self._base_pipeline_url = _normalize_pipeline_url(database_url)
         self._active_url = self._base_pipeline_url
         self._auth_token = (auth_token or "").strip()
@@ -243,13 +285,14 @@ class TursoConnection:
         self._closed = False
         self._batch_mode: bool = False
         self._batch_reqs: List[Dict[str, Any]] = []
+        self._pending_init_sql: List[str] = [s.strip() for s in (init_pragmas or ()) if s and s.strip()]
 
     def begin_batch(self) -> None:
         self._batch_mode = True
 
     def _enqueue_batch(self, req: Dict[str, Any]) -> None:
         self._batch_reqs.append(req)
-        if len(self._batch_reqs) >= 80:
+        if len(self._batch_reqs) >= _BATCH_CHUNK_SIZE:
             self.flush_batch()
 
     def flush_batch(self) -> None:
@@ -257,8 +300,8 @@ class TursoConnection:
             return
         pending = self._batch_reqs
         self._batch_reqs = []
-        for i in range(0, len(pending), 80):
-            self._send_pipeline(pending[i : i + 80])
+        for i in range(0, len(pending), _BATCH_CHUNK_SIZE):
+            self._send_pipeline(pending[i : i + _BATCH_CHUNK_SIZE])
 
     def end_batch(self) -> None:
         try:
@@ -299,43 +342,73 @@ class TursoConnection:
         self._closed = True
         if self._baton:
             try:
-                self._http_post({"baton": self._baton, "requests": [{"type": "close"}]})
+                self._http_post({"baton": self._baton, "requests": [{"type": "close"}]}, timeout=3.0)
             except Exception:
                 pass
             self._baton = None
 
-    def _http_post(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+    def _http_post(self, payload: Dict[str, Any], timeout: Optional[float] = None) -> Dict[str, Any]:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        req = urllib.request.Request(
-            self._active_url,
-            data=body,
-            method="POST",
-            headers={
-                "Authorization": f"Bearer {self._auth_token}",
-                "Content-Type": "application/json",
-            },
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=self._timeout) as resp:
-                return json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            err_body = ""
+        parsed = urlparse(self._active_url)
+        scheme = parsed.scheme or "https"
+        host = parsed.hostname or ""
+        port = parsed.port
+        path = parsed.path or "/v2/pipeline"
+        if parsed.query:
+            path = f"{path}?{parsed.query}"
+        headers = {
+            "Authorization": f"Bearer {self._auth_token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Connection": "keep-alive",
+            "User-Agent": "StudyBoss/3.1",
+        }
+        eff_timeout = float(timeout if timeout is not None else self._timeout)
+
+        last_exc: Optional[Exception] = None
+        for attempt in range(2):
+            conn = _get_pooled_http_conn(scheme, host, port, eff_timeout)
             try:
-                err_body = exc.read().decode("utf-8", errors="ignore")[:300]
-            except Exception:
-                pass
-            raise sqlite3.OperationalError(f"Turso HTTP {exc.code}: {err_body or exc.reason}") from exc
-        except Exception as exc:
-            raise sqlite3.OperationalError(f"Turso connection error: {exc}") from exc
+                conn.request("POST", path, body=body, headers=headers)
+                resp = conn.getresponse()
+                raw = resp.read()
+                if resp.status >= 400:
+                    err_text = raw.decode("utf-8", errors="ignore")[:300]
+                    raise sqlite3.OperationalError(f"Turso HTTP {resp.status}: {err_text or resp.reason}")
+                return json.loads(raw.decode("utf-8"))
+            except sqlite3.OperationalError:
+                raise
+            except (http.client.HTTPException, BrokenPipeError, ConnectionResetError, OSError) as exc:
+                _drop_pooled_http_conn(scheme, host, port)
+                last_exc = exc
+                if attempt == 0:
+                    continue
+                raise sqlite3.OperationalError(f"Turso connection error: {exc}") from exc
+            except Exception as exc:
+                _drop_pooled_http_conn(scheme, host, port)
+                raise sqlite3.OperationalError(f"Turso connection error: {exc}") from exc
+        raise sqlite3.OperationalError(f"Turso connection error: {last_exc}")
 
     def _send_pipeline(self, requests: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        data = self._http_post({"baton": self._baton, "requests": requests})
+        prefix_count = 0
+        send_reqs = requests
+        if self._pending_init_sql:
+            prefix = [{"type": "execute", "stmt": {"sql": s}} for s in self._pending_init_sql]
+            self._pending_init_sql = []
+            prefix_count = len(prefix)
+            send_reqs = prefix + list(requests)
+
+        payload: Dict[str, Any] = {"requests": send_reqs}
+        if self._baton is not None:
+            payload["baton"] = self._baton
+
+        data = self._http_post(payload)
         if data.get("base_url"):
             self._active_url = _normalize_pipeline_url(str(data["base_url"]))
         self._baton = data.get("baton")
 
         outputs: List[Dict[str, Any]] = []
-        for item in data.get("results") or []:
+        for idx, item in enumerate(data.get("results") or []):
             if item.get("type") == "error":
                 err_obj = item.get("error") or {}
                 msg = str(err_obj.get("message") or "Turso SQL error")
@@ -343,6 +416,8 @@ class TursoConnection:
                 if any(k in low for k in ("unique constraint", "foreign key constraint", "not null constraint", "constraint failed")):
                     raise sqlite3.IntegrityError(msg)
                 raise sqlite3.OperationalError(msg)
+            if idx < prefix_count:
+                continue
             resp = item.get("response") or {}
             outputs.append(resp.get("result") or {})
         return outputs

@@ -144,7 +144,8 @@ def get_ephemeral_guest_id(request: Request) -> Optional[str]:
 
 def prepare_ephemeral_guest_if_needed(request: Request) -> Optional[str]:
     """Cấp phiên Khách tạm thời (chỉ khi chưa đăng nhập & truy cập từ trình duyệt thật, không ảnh hưởng TestClient)."""
-    if request.url.path.startswith("/static"):
+    path = request.url.path
+    if path.startswith("/static") or path in ("/api/health", "/sw.js", "/favicon.ico", "/robots.txt"):
         return None
     host = (request.headers.get("host") or "").split(":")[0].strip().lower()
     if host == "testserver":

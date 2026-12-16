@@ -64,7 +64,13 @@ def create_account_tx(
                 rpg_class, default_inv,
             ),
         )
-        seed_account_world(cur, acc_id, short_name, is_starter_hero=False)
+        if hasattr(conn, "begin_batch"):
+            conn.begin_batch()
+        try:
+            seed_account_world(cur, acc_id, short_name, is_starter_hero=False)
+        finally:
+            if hasattr(conn, "end_batch"):
+                conn.end_batch()
 
     return 200, {
         "ok": True,
@@ -106,12 +112,20 @@ def create_ephemeral_guest_tx(repo) -> str:
                 default_inv,
             ),
         )
-        seed_account_world(cur, guest_id, "Học viên", is_starter_hero=True)
+        if hasattr(conn, "begin_batch"):
+            conn.begin_batch()
+        try:
+            seed_account_world(cur, guest_id, "Học viên", is_starter_hero=True)
+        finally:
+            if hasattr(conn, "end_batch"):
+                conn.end_batch()
     return guest_id
 
 
 def cleanup_ephemeral_guests_tx(repo, guest_id: Optional[str] = None) -> int:
     """Xóa sạch phiên Khách tạm thời (ON DELETE CASCADE toàn bộ PDF/quiz/chat tạm) khỏi SQLite."""
+    if guest_id is None and getattr(repo, "_is_turso", False):
+        return 0
     with repo.atomic_transaction() as (conn, cur):
         if guest_id:
             if not str(guest_id).startswith("guest_"):

@@ -5,6 +5,7 @@ import os
 import secrets
 import sqlite3
 import threading
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Optional
@@ -51,11 +52,11 @@ class SqliteConnectionMixin:
         self._lock = threading.RLock()
         self._mem_conn = None
         self._cached_session_secret = None
+        self._schema_initialized = False
 
     def get_conn(self) -> sqlite3.Connection:
         if self._is_turso:
-            conn = TursoConnection(self.db_path, self._turso_token)
-            conn.execute("PRAGMA foreign_keys=ON;")
+            conn = TursoConnection(self.db_path, self._turso_token, init_pragmas=("PRAGMA foreign_keys=ON;",))
             return conn  # type: ignore[return-value]
 
         if self._is_memory:
@@ -128,6 +129,34 @@ class SqliteConnectionMixin:
     def set_app_meta_value(self, key: str, value: str) -> None:
         with self.atomic_transaction() as (_, cur):
             cur.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)", (key, value))
+
+    def ping_db(self) -> dict:
+        t0 = time.monotonic()
+        backend = "turso" if self._is_turso else ("memory" if self._is_memory else "sqlite")
+        conn = None
+        try:
+            conn = self.get_conn()
+            row = conn.execute("SELECT 1 AS ok").fetchone()
+            return {
+                "ok": bool(row and row["ok"] == 1),
+                "backend": backend,
+                "schema_initialized": bool(getattr(self, "_schema_initialized", False)),
+                "latency_ms": round((time.monotonic() - t0) * 1000, 1),
+            }
+        except Exception as exc:
+            return {
+                "ok": False,
+                "backend": backend,
+                "schema_initialized": bool(getattr(self, "_schema_initialized", False)),
+                "latency_ms": round((time.monotonic() - t0) * 1000, 1),
+                "error": str(exc)[:220],
+            }
+        finally:
+            if conn is not None:
+                try:
+                    self._close_conn(conn)
+                except Exception:
+                    pass
 
     def get_session_secret(self) -> str:
         env_sec = os.environ.get("SESSION_SECRET", "").strip()
