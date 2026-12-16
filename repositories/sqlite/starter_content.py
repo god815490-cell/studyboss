@@ -196,14 +196,15 @@ def ensure_vip_test_account(cur: sqlite3.Cursor) -> None:
 
 
 def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
-    """Đồng bộ cửa hàng, 22 Boss, tài khoản Test VIP và bộ câu hỏi Bloom chuẩn cho các tài khoản đã tồn tại (100% FK-safe)."""
-    from repositories.sqlite.seed_data import seed_account_world
+    """Đồng bộ cửa hàng, 22 Boss, tài khoản Test VIP, starter RAG chunks và bộ câu hỏi Bloom chuẩn (100% FK-safe)."""
+    from repositories.sqlite.seed_data import STARTER_REALMS, seed_account_world
 
     cur.executemany("INSERT OR REPLACE INTO shop_catalog VALUES (?,?,?,?,?,?,?,?)", SHOP_CATALOG_SEED)
     ensure_vip_test_account(cur)
     cur.execute("UPDATE boss_progress SET realm_id = 'vat-ly' WHERE realm_id = 'vat-ly-dai-cuong'")
     acc_rows = cur.execute("SELECT id, name FROM accounts").fetchall()
     owned_realms = {(r["account_id"], r["id"]) for r in cur.execute("SELECT account_id, id FROM realms").fetchall()}
+    chunked_realms = {(r["account_id"], r["realm_id"]) for r in cur.execute("SELECT DISTINCT account_id, realm_id FROM realm_chunks").fetchall()}
 
     starter_ids = {"guest", "peter", "linh", "minh", "an"}
     for row in acc_rows:
@@ -212,9 +213,19 @@ def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
             seed_account_world(cur, acc_id, row["name"] or acc_id, is_starter_hero=(acc_id in ("guest", "peter")))
             for rid in ("giai-tich-1", "xac-suat", "vat-ly"):
                 owned_realms.add((acc_id, rid))
+                chunked_realms.add((acc_id, rid))
 
     for row in acc_rows:
         acc_id = row["id"]
+        for sr in STARTER_REALMS:
+            if (acc_id, sr["id"]) in owned_realms and (acc_id, sr["id"]) not in chunked_realms:
+                for n in sr["nodes"]:
+                    ctext = f"{sr['name']} — Chương {n['num']}: {n['name']} ({n['area']}). Trọng tâm: {n['quote']} Tổng quan học phần: {sr['summary']}"
+                    cur.execute(
+                        "INSERT OR IGNORE INTO realm_chunks (account_id, realm_id, page_num, chunk_index, content) VALUES (?, ?, ?, 0, ?)",
+                        (acc_id, sr["id"], max(1, int(n["num"]) * 18), ctext),
+                    )
+                chunked_realms.add((acc_id, sr["id"]))
         for b in STARTER_BOSSES:
             cur.execute(
                 """

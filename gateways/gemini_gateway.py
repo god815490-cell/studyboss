@@ -32,9 +32,12 @@ def get_last_used_gemini_model() -> str:
 GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 DEFAULT_GEMINI_MODEL_FAST = "gemini-4-hydrogen"
 DEFAULT_GEMINI_MODEL_QUIZ = "gemini-4-hydrogen"
-DEFAULT_GEMINI_MODEL_FALLBACK = "gemini-3.8-flash"
+DEFAULT_GEMINI_MODEL_FALLBACK = "gemini-3.5-flash-lite"
 DEFAULT_GEMINI_MAX_OUTPUT_TOKENS = 16384
 DEFAULT_GEMINI_MAX_TEXT_CHARS = 36_000
+_MODEL_COOLDOWN_UNTIL: Dict[str, float] = {}
+_MODEL_COOLDOWN_LOCK = threading.Lock()
+_COOLDOWN_SECONDS = 60.0
 
 _SECRET_TOKEN_RE = re.compile(r"\b(?:AIza[0-9A-Za-z_\-]{10,}|AQ\.[0-9A-Za-z_\-\.]{10,})")
 
@@ -84,7 +87,7 @@ def get_gemini_models(role: str = "fast") -> List[str]:
 
     primary = quiz_m if role == "quiz" else fast_m
     ordered: List[str] = []
-    for m in (primary, fb_m, "gemini-3.5-flash-lite"):
+    for m in (primary, fb_m, "gemini-3.5-flash-lite", "gemini-3.8-flash"):
         if m and m not in ordered:
             ordered.append(m)
     return ordered
@@ -151,7 +154,16 @@ def call_gemini_json(
         raise GeminiAPIError("Chưa cấu hình biến môi trường GEMINI_API_KEY.")
 
     request_timeout = float(timeout) if timeout else get_gemini_timeout()
-    target_models = models or get_gemini_models("fast")
+    raw_target_models = models or get_gemini_models("fast")
+    # Nếu có nhiều model, tạm đẩy model vừa bị 503/timeout trong 60s qua xuống cuối để failover tức thì (<2s)
+    if len(raw_target_models) > 1:
+        now_mono = time.monotonic()
+        with _MODEL_COOLDOWN_LOCK:
+            healthy = [m for m in raw_target_models if _MODEL_COOLDOWN_UNTIL.get(m.removeprefix("models/").strip(), 0.0) <= now_mono]
+            cooling = [m for m in raw_target_models if m not in healthy]
+        target_models = healthy + cooling
+    else:
+        target_models = list(raw_target_models)
     eff_max_tokens = int(max_output_tokens) if max_output_tokens else _get_max_output_tokens()
     last_error: Optional[GeminiAPIError] = None
     _LAST_USED_MODEL_LOCAL.model = ""
@@ -172,8 +184,12 @@ def call_gemini_json(
     else:
         contents.append({"role": "user", "parts": [{"text": prompt}]})
 
-    for raw_model in target_models:
+    on_vercel = bool(os.environ.get("VERCEL"))
+    for idx_m, raw_model in enumerate(target_models):
         model = raw_model.removeprefix("models/").strip()
+        has_fallback_left = idx_m < len(target_models) - 1
+        # Nếu còn model dự phòng nhanh phía sau, giới hạn timeout model chính (7.5s trên Vercel, 12s local) để chuyển dự phòng kịp thời
+        per_model_timeout = min(request_timeout, 7.5 if on_vercel else 14.0) if (has_fallback_left and "lite" not in model.lower()) else request_timeout
         # Gọi trực tiếp Native Gemini endpoint (KHÔNG đính ?key= trên URL, KHÔNG chuyển hướng key AQ. sang Vertex AI)
         url = f"{GEMINI_API_BASE_URL}/{model}:generateContent"
         gen_config: Dict[str, Any] = {
@@ -188,7 +204,7 @@ def call_gemini_json(
             gen_config["thinkingConfig"] = thinking_cfg
 
         dropped_thinking = False
-        max_attempts = 3 if len(target_models) == 1 else 2
+        max_attempts = 3 if len(target_models) == 1 else (1 if (on_vercel and has_fallback_left) else 2)
         attempt = 0
         while attempt < max_attempts:
             payload: Dict[str, Any] = {
@@ -212,7 +228,7 @@ def call_gemini_json(
             current_attempt = attempt
             attempt += 1
             try:
-                with urllib.request.urlopen(req, timeout=request_timeout) as resp:
+                with urllib.request.urlopen(req, timeout=per_model_timeout) as resp:
                     resp_data = json.loads(resp.read().decode("utf-8"))
 
                 feedback = resp_data.get("promptFeedback") or {}
@@ -278,6 +294,9 @@ def call_gemini_json(
                         status_code=status,
                     )
                 if status in (429, 500, 502, 503, 504):
+                    if has_fallback_left:
+                        with _MODEL_COOLDOWN_LOCK:
+                            _MODEL_COOLDOWN_UNTIL[model] = time.monotonic() + _COOLDOWN_SECONDS
                     detail = f" ({google_msg})" if google_msg else ""
                     last_error = GeminiAPIError(
                         f"Gemini API đang quá tải hoặc hết hạn mức tạm thời (HTTP {status}){detail}.",
@@ -310,9 +329,12 @@ def call_gemini_json(
                 break
 
             except TimeoutError:
-                logger.error("Gemini read timeout (%s) sau %.0fs.", model, request_timeout)
+                logger.error("Gemini read timeout (%s) sau %.1fs.", model, per_model_timeout)
+                if has_fallback_left:
+                    with _MODEL_COOLDOWN_LOCK:
+                        _MODEL_COOLDOWN_UNTIL[model] = time.monotonic() + _COOLDOWN_SECONDS
                 if last_error is None or last_error.status_code is None:
-                    last_error = GeminiAPIError(f"Gemini phản hồi quá chậm (timeout {request_timeout:.0f}s).")
+                    last_error = GeminiAPIError(f"Gemini phản hồi quá chậm (timeout {per_model_timeout:.0f}s).")
                 if len(target_models) == 1 and request_timeout < 20.0 and current_attempt < 1:
                     time.sleep(1.5)
                     continue

@@ -167,17 +167,19 @@ def create_realm_bundle_sql(
             ),
         )
 
-        for ch in doc_chunks:
-            cur.execute(
-                """
-                INSERT INTO realm_chunks (account_id, realm_id, page_num, chunk_index, content)
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                (acc_id, realm_id, ch["page_num"], ch["chunk_index"], ch["content"]),
-            )
-
-        _insert_nodes_and_bosses(cur, acc_id, realm_id, clean_name, ai_result)
-        _insert_questions_and_flashcards(cur, acc_id, realm_id, ai_result)
+        if hasattr(conn, "begin_batch"):
+            conn.begin_batch()
+        try:
+            for ch in doc_chunks:
+                cur.execute(
+                    "INSERT INTO realm_chunks (account_id, realm_id, page_num, chunk_index, content) VALUES (?, ?, ?, ?, ?)",
+                    (acc_id, realm_id, ch["page_num"], ch["chunk_index"], ch["content"]),
+                )
+            _insert_nodes_and_bosses(cur, acc_id, realm_id, clean_name, ai_result)
+            _insert_questions_and_flashcards(cur, acc_id, realm_id, ai_result)
+        finally:
+            if hasattr(conn, "end_batch"):
+                conn.end_batch()
 
         reward_account_sql(cur, acc_id, xp_add=120, gold_add=80)
         log_activity(cur, acc_id, "upload", xp_earned=120, gold_earned=80, meta_text=clean_name)
@@ -231,16 +233,18 @@ def replace_realm_content_sql(
                 acc_id, realm_id,
             ),
         )
-        cur.execute(
-            "DELETE FROM boss_progress WHERE account_id = ? AND realm_id = ? AND boss_id LIKE 'boss_%'",
-            (acc_id, realm_id),
-        )
-        cur.execute("DELETE FROM realm_nodes WHERE account_id = ? AND realm_id = ?", (acc_id, realm_id))
-        _insert_nodes_and_bosses(cur, acc_id, realm_id, realm_name, ai_result)
-
-        cur.execute("DELETE FROM questions WHERE account_id = ? AND realm_id = ?", (acc_id, realm_id))
-        cur.execute("DELETE FROM flashcards WHERE account_id = ? AND realm_id = ?", (acc_id, realm_id))
-        _insert_questions_and_flashcards(cur, acc_id, realm_id, ai_result)
+        if hasattr(conn, "begin_batch"):
+            conn.begin_batch()
+        try:
+            cur.execute("DELETE FROM boss_progress WHERE account_id = ? AND realm_id = ? AND boss_id LIKE 'boss_%'", (acc_id, realm_id))
+            cur.execute("DELETE FROM realm_nodes WHERE account_id = ? AND realm_id = ?", (acc_id, realm_id))
+            _insert_nodes_and_bosses(cur, acc_id, realm_id, realm_name, ai_result)
+            cur.execute("DELETE FROM questions WHERE account_id = ? AND realm_id = ?", (acc_id, realm_id))
+            cur.execute("DELETE FROM flashcards WHERE account_id = ? AND realm_id = ?", (acc_id, realm_id))
+            _insert_questions_and_flashcards(cur, acc_id, realm_id, ai_result)
+        finally:
+            if hasattr(conn, "end_batch"):
+                conn.end_batch()
 
     return repo.get_realm_detail(acc_id, realm_id, include_answers=False)
 

@@ -1195,7 +1195,7 @@ class BaseStructuredLLMGateway(LLMGateway):
             prompt=question,
             system_instruction=system_instruction,
             response_schema=response_schema,
-            timeout=25.0,
+            timeout=None,
             models=models,
             temperature=0.3,
             max_output_tokens=2048,
