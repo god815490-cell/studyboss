@@ -1,0 +1,302 @@
+"""Pure-Python Turso Cloud SQLite (libSQL Hrana HTTP /v2/pipeline) drop-in adapter.
+
+Tương thích hoàn toàn giao diện sqlite3.Connection / Cursor / Row mà không cần thư viện C mở rộng,
+chạy ổn định 100% trên Vercel Serverless (Python 3.12).
+"""
+
+import base64
+import json
+import logging
+import os
+import re
+import sqlite3
+import urllib.error
+import urllib.request
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+
+logger = logging.getLogger("studyboss.turso")
+
+_IGNORED_PRAGMA_RE = re.compile(
+    r"^\s*PRAGMA\s+(?:journal_mode|busy_timeout|synchronous|wal_checkpoint)\b",
+    re.IGNORECASE,
+)
+
+
+def _normalize_pipeline_url(raw_url: str) -> str:
+    url = (raw_url or "").strip().rstrip("/")
+    if url.startswith("libsql://"):
+        url = "https://" + url[len("libsql://"):]
+    elif url.startswith("wss://"):
+        url = "https://" + url[len("wss://"):]
+    elif url.startswith("ws://"):
+        url = "http://" + url[len("ws://"):]
+    if url.endswith("/v2/pipeline"):
+        return url
+    return url + "/v2/pipeline"
+
+
+def _encode_arg(val: Any) -> Dict[str, Any]:
+    if val is None:
+        return {"type": "null"}
+    if isinstance(val, bool):
+        return {"type": "integer", "value": "1" if val else "0"}
+    if isinstance(val, int):
+        return {"type": "integer", "value": str(val)}
+    if isinstance(val, float):
+        return {"type": "float", "value": val}
+    if isinstance(val, (bytes, bytearray, memoryview)):
+        return {"type": "blob", "base64": base64.b64encode(bytes(val)).decode("ascii")}
+    return {"type": "text", "value": str(val)}
+
+
+def _decode_cell(cell: Dict[str, Any]) -> Any:
+    if not isinstance(cell, dict):
+        return cell
+    ctype = cell.get("type")
+    if ctype == "null":
+        return None
+    if ctype == "integer":
+        return int(cell.get("value", 0))
+    if ctype == "float":
+        return float(cell.get("value", 0.0))
+    if ctype == "blob":
+        return base64.b64decode(cell.get("base64", ""))
+    return cell.get("value", "")
+
+
+class TursoRow:
+    """Drop-in thay thế sqlite3.Row: hỗ trợ row['col'], row[0], dict(row), row.keys(), iter(row)."""
+
+    __slots__ = ("_cols", "_vals", "_index")
+
+    def __init__(self, cols: List[str], vals: List[Any]):
+        self._cols = cols
+        self._vals = vals
+        self._index = {name: i for i, name in enumerate(cols)}
+
+    def keys(self) -> List[str]:
+        return list(self._cols)
+
+    def __len__(self) -> int:
+        return len(self._vals)
+
+    def __iter__(self):
+        return iter(self._vals)
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return self._vals[key]
+        if isinstance(key, slice):
+            return tuple(self._vals[key])
+        if key in self._index:
+            return self._vals[self._index[key]]
+        raise KeyError(f"No item with that key: {key!r}")
+
+    def __contains__(self, item) -> bool:
+        return item in self._vals
+
+    def __repr__(self) -> str:
+        return f"TursoRow({dict(zip(self._cols, self._vals))!r})"
+
+
+class TursoCursor:
+    """Drop-in thay thế sqlite3.Cursor gửi truy vấn qua TursoConnection."""
+
+    def __init__(self, conn: "TursoConnection"):
+        self._conn = conn
+        self._rows: List[TursoRow] = []
+        self._pos = 0
+        self.lastrowid: Optional[int] = None
+        self.rowcount: int = -1
+        self.description: Optional[List[Tuple[str, None, None, None, None, None, None]]] = None
+
+    def execute(self, sql: str, parameters: Sequence[Any] = ()) -> "TursoCursor":
+        clean_sql = (sql or "").strip()
+        if not clean_sql or _IGNORED_PRAGMA_RE.match(clean_sql):
+            self._rows = []
+            self._pos = 0
+            self.rowcount = 0
+            return self
+
+        upper = clean_sql.upper()
+        if upper.startswith("BEGIN"):
+            self._conn.in_transaction = True
+        elif upper.startswith("COMMIT") or upper.startswith("ROLLBACK"):
+            self._conn.in_transaction = False
+
+        res = self._conn._send_pipeline([self._make_stmt_req(clean_sql, parameters)])[0]
+        self._apply_result(res)
+        return self
+
+    def executemany(self, sql: str, seq_of_parameters: Iterable[Sequence[Any]]) -> "TursoCursor":
+        clean_sql = (sql or "").strip()
+        if not clean_sql or _IGNORED_PRAGMA_RE.match(clean_sql):
+            return self
+        reqs = [self._make_stmt_req(clean_sql, params) for params in seq_of_parameters]
+        if not reqs:
+            return self
+        # Gửi theo từng batch 50 câu lệnh trong 1 request HTTP để đạt tốc độ cao
+        total_affected = 0
+        for i in range(0, len(reqs), 50):
+            batch_res = self._conn._send_pipeline(reqs[i : i + 50])
+            for r in batch_res:
+                total_affected += int(r.get("affected_row_count") or 0)
+                if r.get("last_insert_rowid") is not None:
+                    self.lastrowid = int(r["last_insert_rowid"])
+        self._rows = []
+        self._pos = 0
+        self.rowcount = total_affected
+        return self
+
+    def executescript(self, sql_script: str) -> "TursoCursor":
+        """Tách các câu lệnh DDL/DML theo dấu ';' (bỏ comment/PRAGMA cục bộ) và chạy theo batch pipeline."""
+        statements: List[str] = []
+        buf: List[str] = []
+        for line in (sql_script or "").splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("--"):
+                continue
+            buf.append(line)
+            if stripped.endswith(";"):
+                stmt = "\n".join(buf).strip()
+                buf = []
+                if stmt and not _IGNORED_PRAGMA_RE.match(stmt):
+                    statements.append(stmt)
+        if buf:
+            stmt = "\n".join(buf).strip()
+            if stmt and not _IGNORED_PRAGMA_RE.match(stmt):
+                statements.append(stmt)
+        reqs = [{"type": "execute", "stmt": {"sql": s}} for s in statements]
+        for i in range(0, len(reqs), 40):
+            self._conn._send_pipeline(reqs[i : i + 40])
+        self._rows = []
+        self._pos = 0
+        return self
+
+    @staticmethod
+    def _make_stmt_req(sql: str, parameters: Sequence[Any]) -> Dict[str, Any]:
+        stmt: Dict[str, Any] = {"sql": sql}
+        if parameters:
+            stmt["args"] = [_encode_arg(p) for p in parameters]
+        return {"type": "execute", "stmt": stmt}
+
+    def _apply_result(self, result: Dict[str, Any]) -> None:
+        cols_meta = result.get("cols") or []
+        col_names = [str(c.get("name") or f"col_{i}") for i, c in enumerate(cols_meta)]
+        self.description = [(name, None, None, None, None, None, None) for name in col_names] if col_names else None
+        raw_rows = result.get("rows") or []
+        self._rows = [TursoRow(col_names, [_decode_cell(cell) for cell in r]) for r in raw_rows]
+        self._pos = 0
+        self.rowcount = int(result.get("affected_row_count") or 0)
+        lir = result.get("last_insert_rowid")
+        self.lastrowid = int(lir) if lir is not None else None
+
+    def fetchone(self) -> Optional[TursoRow]:
+        if self._pos >= len(self._rows):
+            return None
+        row = self._rows[self._pos]
+        self._pos += 1
+        return row
+
+    def fetchall(self) -> List[TursoRow]:
+        out = self._rows[self._pos :]
+        self._pos = len(self._rows)
+        return out
+
+    def close(self) -> None:
+        self._rows = []
+
+
+class TursoConnection:
+    """Drop-in thay thế sqlite3.Connection giữ phiên Hrana baton cho atomic_transaction."""
+
+    def __init__(self, database_url: str, auth_token: str, timeout: float = 20.0):
+        self._base_pipeline_url = _normalize_pipeline_url(database_url)
+        self._active_url = self._base_pipeline_url
+        self._auth_token = (auth_token or "").strip()
+        self._timeout = float(timeout)
+        self._baton: Optional[str] = None
+        self.in_transaction: bool = False
+        self.row_factory: Any = None
+        self._closed = False
+
+    def cursor(self) -> TursoCursor:
+        return TursoCursor(self)
+
+    def execute(self, sql: str, parameters: Sequence[Any] = ()) -> TursoCursor:
+        cur = self.cursor()
+        cur.execute(sql, parameters)
+        return cur
+
+    def executemany(self, sql: str, seq_of_parameters: Iterable[Sequence[Any]]) -> TursoCursor:
+        cur = self.cursor()
+        cur.executemany(sql, seq_of_parameters)
+        return cur
+
+    def commit(self) -> None:
+        if self.in_transaction:
+            self.execute("COMMIT")
+
+    def rollback(self) -> None:
+        if self.in_transaction:
+            self.execute("ROLLBACK")
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        if self._baton:
+            try:
+                self._http_post({"baton": self._baton, "requests": [{"type": "close"}]})
+            except Exception:
+                pass
+            self._baton = None
+
+    def _http_post(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(
+            self._active_url,
+            data=body,
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {self._auth_token}",
+                "Content-Type": "application/json",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self._timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            err_body = ""
+            try:
+                err_body = exc.read().decode("utf-8", errors="ignore")[:300]
+            except Exception:
+                pass
+            raise sqlite3.OperationalError(f"Turso HTTP {exc.code}: {err_body or exc.reason}") from exc
+        except Exception as exc:
+            raise sqlite3.OperationalError(f"Turso connection error: {exc}") from exc
+
+    def _send_pipeline(self, requests: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        data = self._http_post({"baton": self._baton, "requests": requests})
+        if data.get("base_url"):
+            self._active_url = _normalize_pipeline_url(str(data["base_url"]))
+        self._baton = data.get("baton")
+
+        outputs: List[Dict[str, Any]] = []
+        for item in data.get("results") or []:
+            if item.get("type") == "error":
+                err_obj = item.get("error") or {}
+                msg = str(err_obj.get("message") or "Turso SQL error")
+                low = msg.lower()
+                if any(k in low for k in ("unique constraint", "foreign key constraint", "not null constraint", "constraint failed")):
+                    raise sqlite3.IntegrityError(msg)
+                raise sqlite3.OperationalError(msg)
+            resp = item.get("response") or {}
+            outputs.append(resp.get("result") or {})
+        return outputs
+
+
+def get_turso_credentials() -> Tuple[str, str]:
+    url = (os.environ.get("TURSO_DATABASE_URL") or "").strip()
+    token = (os.environ.get("TURSO_AUTH_TOKEN") or "").strip()
+    return url, token

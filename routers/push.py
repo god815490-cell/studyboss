@@ -19,7 +19,7 @@ router = APIRouter(tags=["push"])
 def api_push_vapid_key(request: Request):
     acc_id = get_active_acc_id(request)
     repo = get_repo()
-    vapid = ensure_vapid_keys()
+    vapid = ensure_vapid_keys(repo)
     cnt = count_account_subscriptions(repo, acc_id)
     return JSONResponse({
         "ok": True,

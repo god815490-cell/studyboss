@@ -27,8 +27,8 @@ def _b64url(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
 
 
-def ensure_vapid_keys() -> Dict[str, str]:
-    """Load from env vars or file, or generate a persistent EC P-256 VAPID keypair."""
+def ensure_vapid_keys(repo=None) -> Dict[str, str]:
+    """Load VAPID keys from env vars -> Cloud DB app_meta -> local file, or generate & persist to Cloud DB."""
     env_priv = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
     env_pub = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
     if env_priv and env_pub:
@@ -38,10 +38,26 @@ def ensure_vapid_keys() -> Dict[str, str]:
             "subject": os.environ.get("VAPID_SUBJECT", "mailto:studyboss@localhost").strip() or "mailto:studyboss@localhost",
         }
 
+    # Ưu tiên đọc từ app_meta trong DB (dùng chung vĩnh viễn trên Turso Cloud cho mọi container Vercel!)
+    if repo is not None and hasattr(repo, "get_app_meta_value"):
+        raw_db = repo.get_app_meta_value("vapid_keys_json")
+        if raw_db:
+            try:
+                data = json.loads(raw_db)
+                if data.get("private_pem") and data.get("public_b64"):
+                    return data
+            except Exception:
+                pass
+
     if VAPID_FILE.exists():
         try:
             data = json.loads(VAPID_FILE.read_text(encoding="utf-8"))
             if data.get("private_pem") and data.get("public_b64"):
+                if repo is not None and hasattr(repo, "set_app_meta_value"):
+                    try:
+                        repo.set_app_meta_value("vapid_keys_json", json.dumps(data))
+                    except Exception:
+                        pass
                 return data
         except Exception:
             pass
@@ -62,8 +78,16 @@ def ensure_vapid_keys() -> Dict[str, str]:
         "public_b64": public_b64,
         "subject": "mailto:studyboss@localhost",
     }
-    VAPID_FILE.parent.mkdir(parents=True, exist_ok=True)
-    VAPID_FILE.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    if repo is not None and hasattr(repo, "set_app_meta_value"):
+        try:
+            repo.set_app_meta_value("vapid_keys_json", json.dumps(payload))
+        except Exception:
+            pass
+    try:
+        VAPID_FILE.parent.mkdir(parents=True, exist_ok=True)
+        VAPID_FILE.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    except Exception:
+        pass
     return payload
 
 
@@ -101,7 +125,7 @@ def send_push_to_account(
     """Send a real Native Web Push notification to all registered devices of acc_id."""
     from pywebpush import WebPushException, webpush
 
-    vapid = ensure_vapid_keys()
+    vapid = ensure_vapid_keys(repo)
     rows = repo.list_push_subscriptions(acc_id)
 
     if not rows:

@@ -1,4 +1,4 @@
-"""SQLite connection management (WAL mode, busy_timeout, RLock + BEGIN IMMEDIATE)."""
+"""SQLite & Turso Cloud (libSQL) connection management (WAL mode, RLock + BEGIN IMMEDIATE)."""
 
 import hashlib
 import os
@@ -9,26 +9,33 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Optional
 
+from repositories.sqlite.turso_adapter import TursoConnection, get_turso_credentials
+
 DEFAULT_DB_FILE = Path(__file__).resolve().parent.parent.parent / "studyboss.db"
 SCHEMA_VERSION = "3.1_thesis_final"
 DEMO_DEFAULT_PASSWORD = os.environ.get("DEMO_SEED_PASSWORD", "studyboss123")
 
 
 def resolve_db_path() -> str:
-    """Đọc đường dẫn DB từ biến môi trường STUDYBOSS_DB_PATH (mặc định: studyboss.db; Vercel: /tmp/studyboss.db)."""
+    """Ưu tiên STUDYBOSS_DB_PATH (test/local); nếu có TURSO_DATABASE_URL + TOKEN -> dùng Turso Cloud; Vercel không có Turso -> /tmp/studyboss.db."""
     env_path = os.environ.get("STUDYBOSS_DB_PATH", "").strip()
     if env_path:
         return env_path
+    turso_url, turso_token = get_turso_credentials()
+    if turso_url and turso_token:
+        return turso_url
     if os.environ.get("VERCEL"):
         return "/tmp/studyboss.db"
     return str(DEFAULT_DB_FILE)
 
 
 class SqliteConnectionMixin:
-    """Quản lý kết nối SQLite (hỗ trợ cả file DB với WAL mode lẫn ':memory:' cho Unit Test)."""
+    """Quản lý kết nối SQLite cục bộ hoặc Turso Cloud SQLite (libSQL HTTP) hoàn toàn trong suốt."""
 
     db_path: str
     _is_memory: bool
+    _is_turso: bool
+    _turso_token: str
     _lock: threading.RLock
     _mem_conn: Optional[sqlite3.Connection]
     _cached_session_secret: Optional[str]
@@ -36,7 +43,9 @@ class SqliteConnectionMixin:
     def _init_connection_state(self, db_path: Optional[Path | str] = None) -> None:
         self.db_path = str(db_path if db_path is not None else resolve_db_path())
         self._is_memory = self.db_path == ":memory:"
-        if not self._is_memory:
+        self._is_turso = self.db_path.startswith(("libsql://", "https://", "http://"))
+        _, self._turso_token = get_turso_credentials()
+        if not self._is_memory and not self._is_turso:
             parent_dir = Path(self.db_path).resolve().parent
             parent_dir.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
@@ -44,6 +53,11 @@ class SqliteConnectionMixin:
         self._cached_session_secret = None
 
     def get_conn(self) -> sqlite3.Connection:
+        if self._is_turso:
+            conn = TursoConnection(self.db_path, self._turso_token)
+            conn.execute("PRAGMA foreign_keys=ON;")
+            return conn  # type: ignore[return-value]
+
         if self._is_memory:
             if self._mem_conn is None:
                 conn = sqlite3.connect(":memory:", check_same_thread=False, isolation_level=None)
@@ -65,8 +79,8 @@ class SqliteConnectionMixin:
         return conn
 
     def wal_checkpoint_truncate(self) -> None:
-        """Gộp toàn bộ WAL vào file DB chính khi tắt server (bỏ qua nếu dùng :memory:)."""
-        if self._is_memory:
+        """Gộp toàn bộ WAL vào file DB chính khi tắt server (bỏ qua nếu dùng :memory: hoặc Turso Cloud)."""
+        if self._is_memory or self._is_turso:
             return
         with self._lock:
             conn = self.get_conn()
@@ -96,22 +110,33 @@ class SqliteConnectionMixin:
             finally:
                 self._close_conn(conn)
 
+    def get_app_meta_value(self, key: str) -> str:
+        conn = self.get_conn()
+        try:
+            row = conn.execute("SELECT value FROM app_meta WHERE key = ?", (key,)).fetchone()
+            return str(row["value"]) if (row and row["value"]) else ""
+        except Exception:
+            return ""
+        finally:
+            self._close_conn(conn)
+
+    def set_app_meta_value(self, key: str, value: str) -> None:
+        with self.atomic_transaction() as (_, cur):
+            cur.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)", (key, value))
+
     def get_session_secret(self) -> str:
         env_sec = os.environ.get("SESSION_SECRET", "").strip()
         if env_sec:
             return env_sec
-        if os.environ.get("VERCEL"):
-            seed = (os.environ.get("GEMINI_API_KEY", "") or "studyboss-default") + "|studyboss-vercel-session-v1"
-            return hashlib.sha256(seed.encode("utf-8")).hexdigest()
         if self._cached_session_secret:
             return self._cached_session_secret
-        conn = self.get_conn()
-        try:
-            row = conn.execute("SELECT value FROM app_meta WHERE key = 'session_secret'").fetchone()
-            if row and row["value"]:
-                self._cached_session_secret = row["value"]
-                return self._cached_session_secret
-        finally:
-            self._close_conn(conn)
+        val = self.get_app_meta_value("session_secret")
+        if val:
+            self._cached_session_secret = val
+            return self._cached_session_secret
+        if os.environ.get("VERCEL"):
+            seed = (os.environ.get("GEMINI_API_KEY", "") or "studyboss-default") + "|studyboss-vercel-session-v1"
+            self._cached_session_secret = hashlib.sha256(seed.encode("utf-8")).hexdigest()
+            return self._cached_session_secret
         self._cached_session_secret = secrets.token_hex(32)
         return self._cached_session_secret
