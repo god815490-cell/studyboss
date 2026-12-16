@@ -374,7 +374,7 @@ def init_sqlite_schema(repo, force_reset: bool = False) -> None:
             if not boot or boot["sv"] != SCHEMA_VERSION or not boot["has_guest"]:
                 needs_rebuild = True
             else:
-                sync_done = boot["ssv"] == "v3_6shop_mounts"
+                sync_done = boot["ssv"] == "v4_vip_test_account"
         except Exception as exc:
             logger.warning("Không đọc được app_meta.schema_version (%s); tiến hành khởi tạo mới schema.", exc)
             needs_rebuild = True
@@ -420,15 +420,17 @@ def init_sqlite_schema(repo, force_reset: bool = False) -> None:
                 cur.execute("INSERT OR IGNORE INTO raid_state VALUES ('main', 34000, 100000, 'round-1', ?)", (json.dumps(DEFAULT_RAID_LOGS, ensure_ascii=False),))
                 for acc_pair in (("guest", "Học viên", True), ("peter", "Peter", True), ("linh", "Linh", False), ("minh", "Minh", False), ("an", "An", False)):
                     seed_account_world(cur, acc_pair[0], acc_pair[1], is_starter_hero=acc_pair[2])
+                from repositories.sqlite.starter_content import ensure_vip_test_account
+                ensure_vip_test_account(cur)
                 ensure_gauss_studio_schema(cur)
                 cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
-                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v3_6shop_mounts')")
+                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v4_vip_test_account')")
                 conn.commit()
             elif not sync_done:
                 run_safe_migrations(cur)
                 from repositories.sqlite.starter_content import sync_existing_accounts_starter_content
                 sync_existing_accounts_starter_content(cur)
-                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v3_6shop_mounts')")
+                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v4_vip_test_account')")
                 conn.commit()
             elif not is_turso:
                 run_safe_migrations(cur)

@@ -153,11 +153,54 @@ DEFAULT_RAID_LOGS = [
 ]
 
 
+def ensure_vip_test_account(cur: sqlite3.Cursor) -> None:
+    """Tạo/cập nhật tài khoản Test VIP (test@studyboss.vn / 123456) sở hữu toàn bộ vật phẩm Shop + 99.999 Vàng."""
+    from core.progression import calculate_level_progress, total_xp_from_level
+    from core.security import hash_password
+    from repositories.sqlite.seed_data import seed_account_world
+
+    owned_all = {item[0]: (20 if item[1] == "consumable" else 1) for item in SHOP_CATALOG_SEED}
+    vip_inv = {
+        "owned": owned_all,
+        "equipped": {
+            "avatar": "av_celestial",
+            "mount": "mt_sword",
+            "relic": "relic_atk",
+            "theme": "th_night",
+            "frame": "fr_gold",
+        },
+        "caught_bosses": ["rayquaza", "dragon", "voltchu", "phoenix", "slime", "dracrystal"],
+        "shiny_bosses": ["rayquaza", "dragon", "phoenix"],
+        "active_companion": "rayquaza",
+    }
+    exists = cur.execute("SELECT 1 FROM accounts WHERE id = 'tester'").fetchone()
+    if exists:
+        cur.execute(
+            "UPDATE accounts SET gold = MAX(gold, 99999), inventory_json = ? WHERE id = 'tester'",
+            (json.dumps(vip_inv, ensure_ascii=False),),
+        )
+        return
+
+    prog = calculate_level_progress(total_xp_from_level(25, 1200))
+    pw_hash = hash_password("123456")
+    cur.execute(
+        "INSERT OR IGNORE INTO accounts (id, name, full_name, title, email, password_hash, is_admin, avatar_icon, "
+        "theme_id, frame_id, level, xp, xp_next, total_xp, streak, gold, freeze_count, hearts, max_hearts, goal, "
+        "daily_minutes, reminder_time, rpg_class, last_claimed_week, raid_damage, last_quest_reset_date, "
+        "active_mine_id, inventory_json, last_active_date, last_freeze_date) "
+        "VALUES ('tester','Tester VIP','Tài Khoản Test Full Đồ','Chiến Binh Tinh Tú · VIP','test@studyboss.vn',?,1,'✨',"
+        "'night','frame_gold',?,?,?,?,30,99999,10,5,5,'high_score',30,'20:30','Chiến binh','',25000,'',0,?,'','')",
+        (pw_hash, prog["level"], prog["current_level_xp"], prog["xp_next"], prog["total_xp"], json.dumps(vip_inv, ensure_ascii=False)),
+    )
+    seed_account_world(cur, "tester", "Tester VIP", is_starter_hero=True)
+
+
 def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
-    """Đồng bộ cửa hàng, 22 Boss và bộ câu hỏi Bloom chuẩn cho các tài khoản đã tồn tại (100% FK-safe)."""
+    """Đồng bộ cửa hàng, 22 Boss, tài khoản Test VIP và bộ câu hỏi Bloom chuẩn cho các tài khoản đã tồn tại (100% FK-safe)."""
     from repositories.sqlite.seed_data import seed_account_world
 
     cur.executemany("INSERT OR REPLACE INTO shop_catalog VALUES (?,?,?,?,?,?,?,?)", SHOP_CATALOG_SEED)
+    ensure_vip_test_account(cur)
     cur.execute("UPDATE boss_progress SET realm_id = 'vat-ly' WHERE realm_id = 'vat-ly-dai-cuong'")
     acc_rows = cur.execute("SELECT id, name FROM accounts").fetchall()
     owned_realms = {(r["account_id"], r["id"]) for r in cur.execute("SELECT account_id, id FROM realms").fetchall()}
