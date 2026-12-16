@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/static/katex/katex.min.css" />
   <script defer src="/static/katex/katex.min.js"></script>
   <script defer src="/static/katex/auto-render.min.js"></script>
-  <script src="/static/js/pixel_sprites.js?v=mnt2"></script>
+  <script src="/static/js/pixel_sprites.js?v=mnt3"></script>
   <style>
     :root {
       --parchment: #fbf2dc;
@@ -191,10 +191,10 @@
       z-index: -1;
     }
 
-    #world-mount.aura-gold img { filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.78)) drop-shadow(0 5px 3px rgba(0,0,0,0.34)); }
-    #world-mount.aura-cyan img { filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.82)) drop-shadow(0 5px 3px rgba(0,0,0,0.34)); }
-    #world-mount.aura-purple img { filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.80)) drop-shadow(0 5px 3px rgba(0,0,0,0.34)); }
-    #world-mount.aura-prism img { animation: prismGlow 2.6s linear infinite; }
+    #world-mount.aura-gold img { filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.72)); }
+    #world-mount.aura-cyan img { filter: drop-shadow(0 0 4px rgba(34, 211, 238, 0.78)); }
+    #world-mount.aura-purple img { filter: drop-shadow(0 0 4px rgba(192, 132, 252, 0.75)); }
+    #world-mount.aura-prism img { filter: drop-shadow(0 0 5px rgba(52, 211, 153, 0.85)); }
 
     .world-actor.is-player.riding::after {
       display: none;
@@ -1050,6 +1050,19 @@
 
     let isMounted = localStorage.getItem('studyboss_mounted') === '1';
     const mountTrail = [];
+    let cachedActiveMountStats = null;
+    const preloadedMounts = {};
+
+    function preloadAllMounts() {
+      ['mt_broom', 'mt_cloud', 'mt_sword', 'mt_cyber', 'mt_kirin', 'mt_jade_dragon'].forEach(mid => {
+        if (!preloadedMounts[mid] && Sprites.getMountSpriteUrl) {
+          const im = new Image();
+          im.decoding = 'async';
+          im.src = Sprites.getMountSpriteUrl(mid);
+          preloadedMounts[mid] = im;
+        }
+      });
+    }
 
     function getOwnedMountItems() {
       return (gameData.shop_items || []).filter(i => i.category === 'mount' && Number(i.owned_count || 0) > 0);
@@ -1063,22 +1076,27 @@
       return owned[0].id;
     }
 
-    function getActiveMountStats() {
+    function recomputeActiveMountStats() {
       const mid = getActiveMountId();
-      if (!mid) return null;
+      if (!mid) { cachedActiveMountStats = null; return null; }
       const cfg = (Sprites.getMountConfig && Sprites.getMountConfig(mid)) || null;
       const item = (gameData.shop_items || []).find(i => i.id === mid);
-      if (!cfg) return null;
-      return {
+      if (!cfg) { cachedActiveMountStats = null; return null; }
+      cachedActiveMountStats = {
         id: mid,
         icon: (item && item.icon) || '⚔️',
         name: (item && item.name) || cfg.name,
         ...cfg
       };
+      return cachedActiveMountStats;
+    }
+
+    function getActiveMountStats() {
+      return cachedActiveMountStats;
     }
 
     function syncMountHud() {
-      const mStats = getActiveMountStats();
+      const mStats = recomputeActiveMountStats();
       if (isMounted && !mStats) {
         isMounted = false;
         localStorage.setItem('studyboss_mounted', '0');
@@ -1097,12 +1115,44 @@
       }
       if (hudRow) {
         if (isMounted && mStats) {
+          const ownedCnt = getOwnedMountItems().length;
           hudRow.style.display = 'block';
-          hudRow.textContent = `${mStats.icon} Đang cưỡi: ${mStats.name} (+${mStats.pct}% tốc độ)`;
+          hudRow.style.cursor = ownedCnt > 1 ? 'pointer' : 'default';
+          hudRow.title = ownedCnt > 1 ? 'Bấm để đổi nhanh Pháp Bảo / Thú Cưỡi khác (0ms)' : '';
+          hudRow.textContent = `${mStats.icon} Đang cưỡi: ${mStats.name} (+${mStats.pct}%)${ownedCnt > 1 ? ' 🔄' : ''}`;
         } else {
           hudRow.style.display = 'none';
         }
       }
+    }
+
+    function applyShopEquipOptimistic(itemId) {
+      const items = gameData.shop_items || [];
+      const target = items.find(i => i.id === itemId);
+      if (!target) return false;
+      const cat = target.category;
+      if (['avatar', 'theme', 'frame', 'relic', 'mount'].includes(cat)) {
+        items.forEach(i => { if (i.category === cat) i.equipped = (i.id === itemId ? 1 : 0); });
+        if (cat === 'mount') gameData.equipped_mount = itemId;
+        if (cat === 'relic') gameData.equipped_relic = itemId;
+        syncHud();
+        return true;
+      }
+      return false;
+    }
+
+    function cycleOwnedMount() {
+      const owned = getOwnedMountItems();
+      if (owned.length < 2) return;
+      const curId = getActiveMountId();
+      const idx = Math.max(0, owned.findIndex(i => i.id === curId));
+      const next = owned[(idx + 1) % owned.length];
+      applyShopEquipOptimistic(next.id);
+      setMounted(true, true);
+      sfx.mount();
+      const st = getActiveMountStats();
+      showToast(`${next.icon || '⚔️'} Đổi nhanh sang ${next.name} (+${st ? st.pct : 50}% tốc độ)!`);
+      apiPost('/api/shop/buy', { item: next.id }).catch(() => {});
     }
 
     function setMounted(flag, silent = false) {
@@ -2115,7 +2165,7 @@
               av_mage: 'linear-gradient(135deg,#f3e8ff,#fef3c7)'
             }[it.id] || '#efe0bd';
             const mCfg = it.category === 'mount' && Sprites.getMountConfig ? Sprites.getMountConfig(it.id) : null;
-            const mountSrc = it.category === 'mount' ? (Sprites.getMountSpriteUrl ? Sprites.getMountSpriteUrl(it.id) : `/static/img/mounts/${it.id}.png?v=mnt1`) : '';
+            const mountSrc = it.category === 'mount' ? (Sprites.getMountSpriteUrl ? Sprites.getMountSpriteUrl(it.id) : `/static/img/mounts/${it.id}.png?v=3d1`) : '';
             const previewHtml = it.category === 'avatar'
               ? `<div style="width:72px;height:72px;flex-shrink:0;background:${avatarTierBg};border:2px solid #8a5b35;display:flex;align-items:center;justify-content:center;padding:3px;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.45);"><img src="${Sprites.createAvatarPreviewDataURL(it.id)}" width="64" height="64" class="pixel-sprite-img" style="width:64px;height:64px;object-fit:contain;" alt="${escHtml(it.name)}" /></div>`
               : (it.category === 'mount'
@@ -2157,15 +2207,44 @@
 
       document.querySelectorAll('.shop-buy-btn').forEach(btn => {
         btn.onclick = async () => {
-          btn.disabled = true;
           const itemId = btn.dataset.id;
+          const itemObj = (gameData.shop_items || []).find(i => i.id === itemId);
+          const alreadyOwnedEquip = itemObj && Number(itemObj.owned_count || 0) > 0 && ['avatar', 'relic', 'mount'].includes(itemObj.category);
+
+          // Đổi trang bị / thú cưỡi đã sở hữu -> chuyển TỨC THÌ 0ms (không đợi round-trip mạng!)
+          if (alreadyOwnedEquip) {
+            applyShopEquipOptimistic(itemId);
+            if (itemObj.category === 'mount') {
+              setMounted(true, true);
+              sfx.mount();
+              showToast(`${itemObj.icon || '⚔️'} Đã triệu hồi ${itemObj.name}!`);
+              closeScreen();
+            } else {
+              sfx.win();
+              showToast(`✨ Đã trang bị ${itemObj.name}!`);
+              openShopScreen(shopActiveTab);
+            }
+            apiPost('/api/shop/buy', { item: itemId }).then(({ data }) => {
+              if (data && data.ok) {
+                if (data.shop) gameData.shop_items = data.shop;
+                if (data.user) gameData.user = { ...(gameData.user || {}), ...data.user };
+                syncHud();
+              }
+            }).catch(() => {});
+            return;
+          }
+
+          btn.disabled = true;
           const { data } = await apiPost('/api/shop/buy', { item: itemId });
           if (data.ok) {
-            await refreshGameState();
+            if (data.shop) gameData.shop_items = data.shop;
+            if (data.user) gameData.user = { ...(gameData.user || {}), ...data.user };
+            applyShopEquipOptimistic(itemId);
+            syncHud();
             if (String(itemId || '').startsWith('mt_')) {
               setMounted(true, true);
               sfx.mount();
-              showToast(data.message || '⚔️ Đã trang bị & triệu hồi Pháp Bảo / Thú Cưỡi!');
+              showToast(data.message || '⚔️ Đã mua & triệu hồi Pháp Bảo / Thú Cưỡi!');
               closeScreen();
               return;
             }
@@ -3588,6 +3667,8 @@
     document.getElementById('btn-ai').onclick = () => { sfx.confirm(); openAiLabScreen('chat'); };
     document.getElementById('btn-account-pill').onclick = () => { sfx.confirm(); openAccountScreen(); };
     document.getElementById('btn-mount-pill').onclick = () => { setMounted(!isMounted); };
+    const hudMountRowEl = document.getElementById('hud-mount-row');
+    if (hudMountRowEl) hudMountRowEl.onclick = () => { cycleOwnedMount(); };
     document.getElementById('btn-codex-pill').onclick = () => { sfx.confirm(); openLectureCodexScreen(); };
     document.getElementById('btn-upload-pill').onclick = () => { sfx.confirm(); openAiLabScreen('upload'); };
     document.getElementById('btn-help-pill').onclick = () => { sfx.confirm(); openHelpGuideScreen(); };
@@ -3664,16 +3745,27 @@
       npcLabelEls[n.id] = el;
     });
 
+    let lastNearNpcId = null;
     function syncNpcLabels(nearNpc) {
+      const nearId = nearNpc ? nearNpc.id : null;
+      if (nearId === lastNearNpcId) return;
+      lastNearNpcId = nearId;
       for (const n of npcs) {
         const el = npcLabelEls[n.id];
         if (!el) continue;
-        const isNear = Boolean(nearNpc && nearNpc.id === n.id);
+        const isNear = Boolean(nearId && nearId === n.id);
         el.classList.toggle('near', isNear);
         const promptEl = el.querySelector('.npc-prompt');
         if (promptEl) promptEl.style.display = isNear ? 'block' : 'none';
       }
     }
+
+    let lastMountAppliedId = '';
+    let lastMountVisible = false;
+    let lastPlayerRiding = false;
+    let lastPlayerAura = '';
+    let lastCompVisible = false;
+    let lastCompShiny = false;
 
     let lastTs = performance.now();
     function update(dt) {
@@ -3808,12 +3900,19 @@
       playerActorEl.style.left = ((player.x / W) * 100).toFixed(2) + '%';
       playerActorEl.style.top = ((player.y / H) * 100).toFixed(2) + '%';
       playerActorEl.style.zIndex = String(Math.round(player.y) + (ridingNow ? 2 : 0));
-      playerActorEl.classList.toggle('riding', ridingNow);
+      if (lastPlayerRiding !== ridingNow) {
+        playerActorEl.classList.toggle('riding', ridingNow);
+        lastPlayerRiding = ridingNow;
+      }
       playerActorEl.style.transform = ridingNow
         ? `translate(-50%, calc(${mStats.seatY}% - ${rideBob.toFixed(1)}px)) scale(${mStats.scale || 0.86})`
         : `translate(-50%, calc(-94% - ${walkStep.toFixed(1)}px))`;
-      playerActorEl.classList.toggle('aura-gold', eqAvatar === 'av_dragon' || eqAvatar === 'av_royal');
-      playerActorEl.classList.toggle('aura-cyan', eqAvatar === 'av_celestial' || eqAvatar === 'av_cyber');
+      const wantAura = (eqAvatar === 'av_dragon' || eqAvatar === 'av_royal') ? 'gold' : ((eqAvatar === 'av_celestial' || eqAvatar === 'av_cyber') ? 'cyan' : '');
+      if (lastPlayerAura !== wantAura) {
+        playerActorEl.classList.toggle('aura-gold', wantAura === 'gold');
+        playerActorEl.classList.toggle('aura-cyan', wantAura === 'cyan');
+        lastPlayerAura = wantAura;
+      }
       if (playerActorImg) {
         const tilt = ridingNow
           ? (mStats.isFlying ? (player.moving ? playerFacing * 3.5 : 0) : (player.moving ? Math.sin(t * 14) * 3.0 : 0))
@@ -3821,24 +3920,31 @@
         playerActorImg.style.transform = `scaleX(${playerFacing}) rotate(${tilt.toFixed(1)}deg)`;
       }
 
-      // Render Shop Mount underneath player when riding
+      // Render Shop Mount underneath player when riding (ZERO layout-reflow mutations per frame!)
       if (ridingNow) {
-        const wantMountSrc = Sprites.getMountSpriteUrl(mStats.id);
-        if (lastMountSrc !== wantMountSrc) {
-          mountImg.src = wantMountSrc;
-          lastMountSrc = wantMountSrc;
+        if (lastMountAppliedId !== mStats.id) {
+          lastMountAppliedId = mStats.id;
+          const wantMountSrc = Sprites.getMountSpriteUrl(mStats.id);
+          if (lastMountSrc !== wantMountSrc) {
+            mountImg.src = wantMountSrc;
+            lastMountSrc = wantMountSrc;
+          }
+          mountEl.style.width = mStats.w;
+          mountEl.style.height = mStats.h;
+          mountEl.className = mStats.aura || '';
         }
-        mountEl.style.display = 'block';
-        mountEl.style.width = mStats.w;
-        mountEl.style.height = mStats.h;
+        if (!lastMountVisible) {
+          mountEl.style.display = 'block';
+          lastMountVisible = true;
+        }
         mountEl.style.left = ((player.x / W) * 100).toFixed(2) + '%';
         mountEl.style.top = ((player.y / H) * 100).toFixed(2) + '%';
         mountEl.style.zIndex = String(Math.round(player.y) + 1);
         const mountTilt = (mStats.isFlying && player.moving) ? 3.5 : 0;
         mountEl.style.transform = `translate(-50%, calc(${mStats.mountY}% - ${rideBob.toFixed(1)}px)) scaleX(${playerFacing}) rotate(${mountTilt}deg)`;
-        mountEl.className = mStats.aura || '';
-      } else if (mountEl) {
+      } else if (mountEl && lastMountVisible) {
         mountEl.style.display = 'none';
+        lastMountVisible = false;
       }
 
       // Render Boss Companion trailing behind player
@@ -3850,15 +3956,22 @@
           companionImg.src = wantSrc;
           lastCompanionSrc = wantSrc;
         }
+        if (!lastCompVisible) {
+          companionEl.style.display = 'block';
+          lastCompVisible = true;
+        }
+        if (lastCompShiny !== compShiny) {
+          companionEl.classList.toggle('shiny', compShiny);
+          lastCompShiny = compShiny;
+        }
         const bouncePx = Math.abs(Math.sin(t * 5.5)) * 4;
-        companionEl.style.display = 'block';
         companionEl.style.left = ((companion.x / W) * 100).toFixed(2) + '%';
         companionEl.style.top = ((companion.y / H) * 100).toFixed(2) + '%';
         companionEl.style.zIndex = String(Math.round(companion.y));
         companionEl.style.transform = `translate(-50%, calc(-88% - ${bouncePx.toFixed(1)}px)) scaleX(${companion.facing})`;
-        companionEl.classList.toggle('shiny', compShiny);
-      } else if (companionEl) {
+      } else if (companionEl && lastCompVisible) {
         companionEl.style.display = 'none';
+        lastCompVisible = false;
       }
 
       // Subtle atmospheric lighting overlay based on equipped theme
@@ -3888,6 +4001,7 @@
     }
 
     // Boot!
+    preloadAllMounts();
     refreshGameState().then(() => {
       showDialogue(
         'GIÁO SƯ AI',
