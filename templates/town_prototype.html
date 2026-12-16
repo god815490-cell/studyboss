@@ -1722,12 +1722,16 @@
         const retryWrongBtn = document.getElementById('rep-retry-wrong');
         if (retryWrongBtn) retryWrongBtn.onclick = () => {
           sfx.battleStart();
+          mode = 'quiz';
           ordered = wrongList.map(w => w.qObj);
+          ordered.forEach(item => delete item._optOrder);
           qIdx = 0; askedIds.clear(); comboStreak = 0; maxCombo = 0; totalAnswered = 0; totalCorrect = 0;
           wrongList.length = 0;
+          enemyMaxHp = Math.max(100, ordered.length * 25);
+          enemyHp = enemyMaxHp;
           playerHearts = maxHearts;
           eliminatedOpts.clear();
-          renderTurn('🎯 Chế độ ÔN LẠI CÂU SAI! Hãy chinh phục lại các câu bạn vừa làm nhầm nhé!');
+          renderTurn('🎯 Chế độ ÔN LẠI CÂU SAI! Làm lại các câu vừa nhầm để nắm chắc kiến thức nhé!');
         };
         document.getElementById('rep-retry-all').onclick = () => {
           sfx.battleStart();
@@ -2551,8 +2555,15 @@
       `;
 
       if (aiLabTab === 'upload') {
+        const guestWarnHtml = gameData.is_guest ? `
+          <div class="rpg-card" style="margin-bottom:10px;background:#fff4d9;border-color:#d97706;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#78350f;">
+            <span>⚠️ Bạn đang dùng <b>Chế độ Khách tạm thời</b> — file tải lên sẽ mất khi đóng trình duyệt. Đăng nhập để lưu vĩnh viễn trên Cloud!</span>
+            <button class="rpg-btn primary" type="button" id="upload-guest-login-btn" style="padding:3px 9px;font-size:11px;">🔑 Đăng nhập lưu bài</button>
+          </div>
+        ` : '';
         openScreen(`📄 MÁY QUÉT GIÁO TRÌNH AI — TẠO MÔN HỌC & QUIZ`, `
           ${tabsHtml}
+          ${guestWarnHtml}
           <div class="rpg-card" style="margin-bottom:12px;">
             <div style="font-size:15px;font-weight:700;margin-bottom:5px;">🧪 Nạp tài liệu bài giảng vào Máy Quét của Giáo Sư AI</div>
             <div style="font-size:12px;color:#5c3a21;line-height:1.4;margin-bottom:10px;">
@@ -2587,6 +2598,8 @@
         document.querySelectorAll('.tab-btn[data-aitab]').forEach(b => {
           b.onclick = () => { sfx.confirm(); openAiLabScreen(b.dataset.aitab); };
         });
+        const upLoginBtn = document.getElementById('upload-guest-login-btn');
+        if (upLoginBtn) upLoginBtn.onclick = () => { sfx.confirm(); openAccountScreen('login'); };
         document.querySelectorAll('.upload-play-realm').forEach(b => {
           b.onclick = () => { sfx.battleStart(); flashScreen(); setTimeout(() => startPokemonBattle('quiz', b.dataset.realm), 180); };
         });

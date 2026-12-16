@@ -21,10 +21,12 @@ def _insert_nodes_and_bosses(
     cur: sqlite3.Cursor, acc_id: str, realm_id: str, realm_name: str, ai_result: dict
 ) -> None:
     boss_info = ai_result["boss"]
-    valid_svgs = {"slime", "dragon", "hydra", "golem", "titan"}
+    valid_svgs = {"slime", "dragon", "hydra", "golem", "titan", "phoenix", "kraken", "sphinx"}
+    tier_cycle = [(750, 120, 80, "slime"), (1050, 200, 130, "dragon"), (1450, 320, 210, "hydra"), (2000, 480, 320, "titan")]
     quiz_bank = ai_result["quiz_bank"]
     total_quiz_count = len(quiz_bank)
     fc_count = len(ai_result["flashcards"])
+    n_nodes = max(1, len(ai_result["nodes"]))
 
     for i, node in enumerate(ai_result["nodes"]):
         node_num = node["num"]
@@ -32,28 +34,22 @@ def _insert_nodes_and_bosses(
         node_quiz_count = chapter_quiz_cnt if chapter_quiz_cnt > 0 else total_quiz_count
         node_boss_id = _make_node_boss_id(realm_id, node_num)
         node_boss_name = boss_info["name"] if i == 0 else (node.get("boss_name") or boss_info["name"])
+        tier_idx = 3 if (i == n_nodes - 1 and n_nodes >= 3) else min(i, 3)
+        t_hp, t_xp, t_gold, t_svg = tier_cycle[tier_idx]
         raw_svg = str(node.get("boss_id") or "").strip().lower()
-        node_svg = boss_info["svg_type"] if i == 0 else (raw_svg if raw_svg in valid_svgs else boss_info["svg_type"])
-        chapter_label = (
-            f"Boss Học Phần · {realm_name[:22]}"
-            if i == 0
-            else f"Boss Chương {node_num} · {realm_name[:20]}"
-        )
+        node_svg = raw_svg if raw_svg in valid_svgs else (boss_info["svg_type"] if i == 0 and boss_info["svg_type"] in valid_svgs else t_svg)
+        b_hp = int(boss_info["max_hp"]) if (n_nodes == 1) else t_hp
+        b_xp = int(boss_info["reward_xp"]) if (n_nodes == 1) else t_xp
+        b_gold = int(boss_info["reward_gold"]) if (n_nodes == 1) else t_gold
+        chapter_label = f"Boss Học Phần · {realm_name[:22]}" if i == 0 else f"Boss Chương {node_num} · {realm_name[:20]}"
         node_quote = boss_info["quote"] if i == 0 else (node.get("quote") or boss_info["quote"])
 
         cur.execute(
-            """
-            INSERT OR REPLACE INTO boss_progress
-            (account_id, boss_id, name, chapter_label, realm_id, hp, max_hp, weakness, quote,
-             svg_type, accent_color, reward_xp, reward_gold, defeated, phase2_matched_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '#f5c542', ?, ?, 0, '[]')
-            """,
-            (
-                acc_id, node_boss_id, node_boss_name, chapter_label, realm_id,
-                boss_info["hp"], boss_info["max_hp"], boss_info["weakness"],
-                node_quote, node_svg,
-                boss_info["reward_xp"], boss_info["reward_gold"],
-            ),
+            "INSERT OR REPLACE INTO boss_progress "
+            "(account_id, boss_id, name, chapter_label, realm_id, hp, max_hp, weakness, quote, "
+            "svg_type, accent_color, reward_xp, reward_gold, defeated, phase2_matched_json) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '#f5c542', ?, ?, 0, '[]')",
+            (acc_id, node_boss_id, node_boss_name, chapter_label, realm_id, b_hp, b_hp, boss_info["weakness"], node_quote, node_svg, b_xp, b_gold),
         )
         p_start = max(1, int(node.get("page_start") or 1))
         p_end = max(p_start, int(node.get("page_end") or p_start))
