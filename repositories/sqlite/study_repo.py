@@ -250,16 +250,20 @@ def delete_realm_sql(repo, acc_id: str, realm_id: str) -> Optional[str]:
         row = cur.execute("SELECT name FROM realms WHERE account_id = ? AND id = ?", (acc_id, realm_id)).fetchone()
         if not row:
             return None
+        deleted_bids = {r["boss_id"] for r in cur.execute("SELECT boss_id FROM boss_progress WHERE account_id = ? AND realm_id = ?", (acc_id, realm_id)).fetchall()}
         cur.execute("DELETE FROM realms WHERE account_id = ? AND id = ?", (acc_id, realm_id))
-        cur.execute(
-            "DELETE FROM boss_progress WHERE account_id = ? AND realm_id = ? AND boss_id LIKE 'boss_%'",
-            (acc_id, realm_id),
-        )
+        cur.execute("DELETE FROM boss_progress WHERE account_id = ? AND realm_id = ?", (acc_id, realm_id))
+        if deleted_bids:
+            acc_row = cur.execute("SELECT inventory_json FROM accounts WHERE id = ?", (acc_id,)).fetchone()
+            if acc_row and acc_row["inventory_json"]:
+                inv = json.loads(acc_row["inventory_json"])
+                inv["caught_bosses"] = [b for b in (inv.get("caught_bosses") or []) if b not in deleted_bids]
+                inv["shiny_bosses"] = [b for b in (inv.get("shiny_bosses") or []) if b not in deleted_bids]
+                if inv.get("active_companion") in deleted_bids:
+                    inv["active_companion"] = ""
+                cur.execute("UPDATE accounts SET inventory_json = ? WHERE id = ?", (json.dumps(inv, ensure_ascii=False), acc_id))
         cur.execute("DELETE FROM chat_messages WHERE account_id = ? AND realm_id = ?", (acc_id, realm_id))
-        cur.execute(
-            "UPDATE gauss_topics SET realm_id = NULL WHERE account_id = ? AND realm_id = ?",
-            (acc_id, realm_id),
-        )
+        cur.execute("UPDATE gauss_topics SET realm_id = NULL WHERE account_id = ? AND realm_id = ?", (acc_id, realm_id))
         return str(row["name"])
 
 

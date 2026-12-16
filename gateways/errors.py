@@ -9,7 +9,7 @@ from typing import Optional
 
 logger = logging.getLogger("studyboss.llm_errors")
 
-DEFAULT_LLM_TIMEOUT_SEC = 65.0
+DEFAULT_LLM_TIMEOUT_SEC = 28.0
 DEFAULT_GEMINI_TIMEOUT_SEC = DEFAULT_LLM_TIMEOUT_SEC
 
 
@@ -33,17 +33,18 @@ GeminiAPIError = LLMGatewayError
 
 
 def get_llm_timeout() -> float:
-    """Đọc timeout từ biến môi trường GEMINI_TIMEOUT_SEC / LLM_TIMEOUT_SEC (mặc định 35s, giới hạn 5–120s)."""
+    """Đọc timeout từ biến môi trường GEMINI_TIMEOUT_SEC / LLM_TIMEOUT_SEC (Vercel mặc định 18s để fallback kịp, local 28s)."""
     raw = (os.environ.get("LLM_TIMEOUT_SEC") or os.environ.get("GEMINI_TIMEOUT_SEC") or "").strip()
+    default_val = 18.0 if os.environ.get("VERCEL") else DEFAULT_LLM_TIMEOUT_SEC
     try:
-        value = float(raw) if raw else DEFAULT_LLM_TIMEOUT_SEC
+        value = float(raw) if raw else default_val
     except ValueError:
         logger.warning(
             "Timeout '%s' không hợp lệ, dùng mặc định %ss.",
             raw,
-            DEFAULT_LLM_TIMEOUT_SEC,
+            default_val,
         )
-        value = DEFAULT_LLM_TIMEOUT_SEC
+        value = default_val
     return min(120.0, max(5.0, value))
 
 

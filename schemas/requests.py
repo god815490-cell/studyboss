@@ -17,7 +17,7 @@ class OnboardingRequest(StrictRequest):
     goal: Literal["high_score", "deep_understand", "quick_review"] = "high_score"
     daily_minutes: int = Field(default=15, ge=5, le=240)
     reminder_time: str = Field(default="20:30", pattern=r"^\d{2}:\d{2}$")
-    rpg_class: Literal["Chiến binh", "Pháp sư", "Hộ vệ"] = "Chiến binh"
+    rpg_class: Literal["Chiến binh", "Pháp sư", "Hộ vệ", "Học giả"] = "Chiến binh"
 
 
 class LoginRequest(StrictRequest):
@@ -33,7 +33,7 @@ class AccountCreateRequest(StrictRequest):
     full_name: str = Field(..., min_length=1, max_length=80)
     email: Optional[str] = Field(default="", max_length=120)
     password: str = Field(default="studyboss123", min_length=6, max_length=128)
-    rpg_class: Literal["Chiến binh", "Pháp sư", "Hộ vệ"] = "Chiến binh"
+    rpg_class: Literal["Chiến binh", "Pháp sư", "Hộ vệ", "Học giả"] = "Chiến binh"
 
     @field_validator("full_name")
     @classmethod
