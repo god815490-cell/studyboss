@@ -87,7 +87,9 @@ def get_gemini_models(role: str = "fast") -> List[str]:
 
     primary = quiz_m if role == "quiz" else fast_m
     ordered: List[str] = []
-    for m in (primary, fb_m, "gemini-3.5-flash-lite", "gemini-3.8-flash"):
+    # Luôn ưu tiên gemini-3.5-flash-lite làm dự phòng bậc 1 trên Vercel để failover dưới 7 giây (tránh chuỗi 2 model chậm liên tiếp)
+    chain = (primary, "gemini-3.5-flash-lite", fb_m) if os.environ.get("VERCEL") else (primary, fb_m, "gemini-3.5-flash-lite", "gemini-3.8-flash")
+    for m in chain:
         if m and m not in ordered:
             ordered.append(m)
     return ordered
@@ -189,7 +191,7 @@ def call_gemini_json(
         model = raw_model.removeprefix("models/").strip()
         has_fallback_left = idx_m < len(target_models) - 1
         # Nếu còn model dự phòng nhanh phía sau, giới hạn timeout model chính (7.5s trên Vercel, 12s local) để chuyển dự phòng kịp thời
-        per_model_timeout = min(request_timeout, 7.5 if on_vercel else 14.0) if (has_fallback_left and "lite" not in model.lower()) else request_timeout
+        per_model_timeout = min(request_timeout, 5.5 if on_vercel else 12.0) if (has_fallback_left and "lite" not in model.lower()) else request_timeout
         # Gọi trực tiếp Native Gemini endpoint (KHÔNG đính ?key= trên URL, KHÔNG chuyển hướng key AQ. sang Vertex AI)
         url = f"{GEMINI_API_BASE_URL}/{model}:generateContent"
         gen_config: Dict[str, Any] = {
