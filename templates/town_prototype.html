@@ -1173,7 +1173,11 @@
       const realmBosses = allBosses
         .filter(b => b.realm_id === activeRealm.id)
         .sort((a, b) => (a.rarity_order || 2) - (b.rarity_order || 2));
-      const realmQuizCount = (gameData.quiz_bank || []).filter(q => q.realm_id === activeRealm.id).length;
+      const realmQs = (gameData.quiz_bank || []).filter(q => q.realm_id === activeRealm.id);
+      const realmQuizCount = realmQs.length;
+      const solvedCount = realmQs.filter(q => q.solved).length;
+      const remainCount = Math.max(0, realmQuizCount - solvedCount);
+      const coverPct = realmQuizCount > 0 ? Math.round((solvedCount / realmQuizCount) * 100) : 0;
       const caughtSet = new Set(gameData.caught_bosses || []);
       const caughtInRealm = realmBosses.filter(b => caughtSet.has(b.boss_id || b.id)).length;
 
@@ -1191,10 +1195,13 @@
         </div>
 
         <div class="rpg-card" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:#fff4d9;">
-          <div>
+          <div style="flex:1;min-width:220px;">
             <div style="font-size:15px;font-weight:700;color:#3a1f10;">🗺️ ${escHtml(activeRealm.name)}</div>
             <div style="font-size:12px;color:#5c3a21;">
-              ${realmQuizCount} câu hỏi chuẩn Bloom · Đã bắt <b>${caughtInRealm}/${realmBosses.length}</b> Boss · Tiến độ ${activeRealm.progress || 0}%
+              Đã chinh phục <b>${solvedCount}/${realmQuizCount}</b> câu (${coverPct}% · còn <b>${remainCount}</b> câu mới) · Đã bắt <b>${caughtInRealm}/${realmBosses.length}</b> Boss
+            </div>
+            <div style="margin-top:5px;height:8px;background:#e6d5b2;border:1px solid #8a5b35;overflow:hidden;border-radius:2px;">
+              <div style="height:100%;width:${coverPct}%;background:linear-gradient(90deg,#2b9348,#52b788);transition:width 0.3s;"></div>
             </div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -1286,15 +1293,15 @@
         unique.push(q);
       }
 
-      // Tier 1: exact Bloom difficulty match -> Tier 2: closest adjacent difficulties in SAME realm
-      // Ensures zero repeating in a single battle while prioritizing the Boss's exact Bloom tier first!
+      // Priority: (1) Unsolved or previously wrong questions FIRST (zero wasted questions!)
+      // -> (2) Exact Bloom difficulty match for this Boss rarity -> (3) Random tie-break
       const withDist = unique.map(q => ({
         q,
         dist: r === 'all' ? 0 : Math.abs(Number(q.difficulty || 3) - targetDiff),
         unsolved: (!q.solved || (q.wrong_attempts || 0) > 0) ? 0 : 1,
         jitter: Math.random()
       }));
-      withDist.sort((a, b) => (a.dist - b.dist) || (a.unsolved - b.unsolved) || (a.jitter - b.jitter));
+      withDist.sort((a, b) => (a.unsolved - b.unsolved) || (a.dist - b.dist) || (a.jitter - b.jitter));
       return withDist.map(x => x.q);
     }
 

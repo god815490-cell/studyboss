@@ -140,20 +140,25 @@ def _boss_phase1_attack(cur, acc_id: str, realm_id: str, question_id: Optional[i
     if not ver:
         return (404, {"ok": False, "message": "Không tìm thấy câu hỏi!"}), False, 0
     is_correct = ver["correct"]
-    dmg = 150 if is_correct else 0
-    if not is_correct:
+    dmg = 0
+    if is_correct:
+        q_row = cur.execute("SELECT difficulty FROM questions WHERE id = ?", (ver["db_id"],)).fetchone()
+        q_diff = int(q_row["difficulty"] or 3) if q_row else 3
+        dmg = 150 if q_diff <= 2 else (185 if q_diff == 3 else (225 if q_diff == 4 else 270))
+        cur.execute("UPDATE questions SET solved = 1 WHERE id = ?", (ver["db_id"],))
+        if ver["wrong_attempts"] > 0:
+            cur.execute("UPDATE questions SET wrong_attempts = 0 WHERE id = ?", (ver["db_id"],))
+            cur.execute(
+                """
+                UPDATE account_quests
+                SET progress = MIN(target, progress + 1),
+                    done = CASE WHEN progress + 1 >= target THEN 1 ELSE done END
+                WHERE account_id = ? AND quest_id = 'q3'
+                """,
+                (acc_id,),
+            )
+    else:
         cur.execute("UPDATE questions SET wrong_attempts = wrong_attempts + 1 WHERE id = ?", (ver["db_id"],))
-    elif ver["wrong_attempts"] > 0:
-        cur.execute("UPDATE questions SET wrong_attempts = 0 WHERE id = ?", (ver["db_id"],))
-        cur.execute(
-            """
-            UPDATE account_quests
-            SET progress = MIN(target, progress + 1),
-                done = CASE WHEN progress + 1 >= target THEN 1 ELSE done END
-            WHERE account_id = ? AND quest_id = 'q3'
-            """,
-            (acc_id,),
-        )
     return None, is_correct, dmg
 
 

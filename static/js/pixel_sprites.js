@@ -469,7 +469,7 @@ window.StudyBossSprites = (() => {
     'voltchu', 'pyrokit', 'aquafin', 'lunacat',
     'rayquaza',
     'kraken', 'sphinx', 'cyber_owl', 'frost_wolf',
-    'thunder_griffin', 'shadow_knight', 'crystal_beetle', 'void_serpent'
+    'thunder_griffin', 'shadow_knight', 'crystal_beetle', 'void_serpent', 'magma_tortoise'
   ]);
   const PNG_IMG_CACHE = {};
 
