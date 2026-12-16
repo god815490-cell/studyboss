@@ -1302,6 +1302,7 @@
         showToast('Chưa có câu hỏi nào trong giáo trình này!');
         return;
       }
+      basePool.forEach(item => delete item._optOrder);
 
       let boss = chosenBoss || gameData.boss || { id: 'dragon', boss_id: 'dragon', name: 'Rồng Đạo Hàm', hp: 500, max_hp: 1000, rarity: 'rare', rarity_label: 'Hiếm', catch_rates: { basic: [0.2, 0.5], great: [0.5, 0.85] } };
       const bossId = boss.boss_id || boss.id || 'dragon';
@@ -1477,6 +1478,15 @@
         }
         const q = ordered[qIdx];
         askedIds.add(q.id);
+        // Shuffle 4 answer choices uniformly (25% A/B/C/D) while keeping original indices for backend grading
+        if (!Array.isArray(q._optOrder) || q._optOrder.length !== (q.options || []).length) {
+          const idxs = (q.options || []).map((_, i) => i);
+          for (let i = idxs.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [idxs[i], idxs[j]] = [idxs[j], idxs[i]];
+          }
+          q._optOrder = idxs;
+        }
         const inv = (gameData.user && gameData.user.inventory) || {};
         const ePct = Math.max(0, Math.min(100, Math.round((enemyHp / enemyMaxHp) * 100)));
         const pPct = Math.max(0, Math.min(100, Math.round((playerHearts / maxHearts) * 100)));
@@ -1544,9 +1554,9 @@
           </div>
 
           <div class="battle-moves" id="battle-moves">
-            ${(q.options || []).map((opt, i) => `
-              <button class="move-btn" data-idx="${i}" ${eliminatedOpts.has(i) ? 'disabled style="opacity:0.25;text-decoration:line-through;"' : ''}>
-                <b>${String.fromCharCode(65 + i)}.</b> ${escHtml(opt)}
+            ${q._optOrder.map((origIdx, dispIdx) => `
+              <button class="move-btn" data-idx="${origIdx}" ${eliminatedOpts.has(origIdx) ? 'disabled style="opacity:0.25;text-decoration:line-through;"' : ''}>
+                <b>${String.fromCharCode(65 + dispIdx)}.</b> ${escHtml((q.options || [])[origIdx])}
               </button>
             `).join('')}
           </div>

@@ -1,5 +1,6 @@
 """SQLite connection management (WAL mode, busy_timeout, RLock + BEGIN IMMEDIATE)."""
 
+import hashlib
 import os
 import secrets
 import sqlite3
@@ -99,6 +100,9 @@ class SqliteConnectionMixin:
         env_sec = os.environ.get("SESSION_SECRET", "").strip()
         if env_sec:
             return env_sec
+        if os.environ.get("VERCEL"):
+            seed = (os.environ.get("GEMINI_API_KEY", "") or "studyboss-default") + "|studyboss-vercel-session-v1"
+            return hashlib.sha256(seed.encode("utf-8")).hexdigest()
         if self._cached_session_secret:
             return self._cached_session_secret
         conn = self.get_conn()
