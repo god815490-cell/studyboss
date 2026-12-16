@@ -122,11 +122,25 @@ class TursoCursor:
         if upper.startswith("BEGIN"):
             self._conn.in_transaction = True
         elif upper.startswith("COMMIT") or upper.startswith("ROLLBACK"):
+            self._conn.flush_batch()
             self._conn.in_transaction = False
 
+        if self._conn._batch_mode and self._is_batchable_write(upper):
+            self._conn._enqueue_batch(self._make_stmt_req(clean_sql, parameters))
+            self._rows = []
+            self._pos = 0
+            self.rowcount = 1
+            return self
+
+        if self._conn._batch_reqs:
+            self._conn.flush_batch()
         res = self._conn._send_pipeline([self._make_stmt_req(clean_sql, parameters)])[0]
         self._apply_result(res)
         return self
+
+    @staticmethod
+    def _is_batchable_write(upper_sql: str) -> bool:
+        return upper_sql.startswith(("INSERT ", "UPDATE ", "DELETE ", "CREATE ", "ALTER ", "DROP ")) and "RETURNING " not in upper_sql
 
     def executemany(self, sql: str, seq_of_parameters: Iterable[Sequence[Any]]) -> "TursoCursor":
         clean_sql = (sql or "").strip()
@@ -135,10 +149,18 @@ class TursoCursor:
         reqs = [self._make_stmt_req(clean_sql, params) for params in seq_of_parameters]
         if not reqs:
             return self
-        # Gửi theo từng batch 50 câu lệnh trong 1 request HTTP để đạt tốc độ cao
+        if self._conn._batch_mode and self._is_batchable_write(clean_sql.upper()):
+            for r in reqs:
+                self._conn._enqueue_batch(r)
+            self._rows = []
+            self._pos = 0
+            self.rowcount = len(reqs)
+            return self
+        if self._conn._batch_reqs:
+            self._conn.flush_batch()
         total_affected = 0
-        for i in range(0, len(reqs), 50):
-            batch_res = self._conn._send_pipeline(reqs[i : i + 50])
+        for i in range(0, len(reqs), 80):
+            batch_res = self._conn._send_pipeline(reqs[i : i + 80])
             for r in batch_res:
                 total_affected += int(r.get("affected_row_count") or 0)
                 if r.get("last_insert_rowid") is not None:
@@ -219,6 +241,30 @@ class TursoConnection:
         self.in_transaction: bool = False
         self.row_factory: Any = None
         self._closed = False
+        self._batch_mode: bool = False
+        self._batch_reqs: List[Dict[str, Any]] = []
+
+    def begin_batch(self) -> None:
+        self._batch_mode = True
+
+    def _enqueue_batch(self, req: Dict[str, Any]) -> None:
+        self._batch_reqs.append(req)
+        if len(self._batch_reqs) >= 80:
+            self.flush_batch()
+
+    def flush_batch(self) -> None:
+        if not self._batch_reqs:
+            return
+        pending = self._batch_reqs
+        self._batch_reqs = []
+        for i in range(0, len(pending), 80):
+            self._send_pipeline(pending[i : i + 80])
+
+    def end_batch(self) -> None:
+        try:
+            self.flush_batch()
+        finally:
+            self._batch_mode = False
 
     def cursor(self) -> TursoCursor:
         return TursoCursor(self)
@@ -234,16 +280,22 @@ class TursoConnection:
         return cur
 
     def commit(self) -> None:
+        self.flush_batch()
         if self.in_transaction:
             self.execute("COMMIT")
 
     def rollback(self) -> None:
+        self._batch_reqs.clear()
         if self.in_transaction:
             self.execute("ROLLBACK")
 
     def close(self) -> None:
         if self._closed:
             return
+        try:
+            self.flush_batch()
+        except Exception:
+            pass
         self._closed = True
         if self._baton:
             try:

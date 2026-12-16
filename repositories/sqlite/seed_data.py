@@ -187,6 +187,18 @@ from repositories.sqlite.starter_content import (
 
 
 def seed_account_world(cur: sqlite3.Cursor, acc_id: str, user_name: str, is_starter_hero: bool = False) -> None:
+    _turso_conn = getattr(cur, "_conn", None)
+    _started_batch = bool(_turso_conn is not None and hasattr(_turso_conn, "begin_batch") and not getattr(_turso_conn, "_batch_mode", False))
+    if _started_batch:
+        _turso_conn.begin_batch()
+    try:
+        _seed_account_world_inner(cur, acc_id, user_name, is_starter_hero)
+    finally:
+        if _started_batch:
+            _turso_conn.end_batch()
+
+
+def _seed_account_world_inner(cur: sqlite3.Cursor, acc_id: str, user_name: str, is_starter_hero: bool = False) -> None:
     now_dt = datetime.datetime.now()
     today = datetime.date.today()
 

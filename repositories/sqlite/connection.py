@@ -102,8 +102,13 @@ class SqliteConnectionMixin:
             try:
                 cur.execute("BEGIN IMMEDIATE")
                 yield conn, cur
+                if hasattr(conn, "flush_batch"):
+                    conn.flush_batch()
                 cur.execute("COMMIT")
             except Exception:
+                if hasattr(conn, "end_batch"):
+                    conn._batch_reqs.clear()
+                    conn._batch_mode = False
                 if conn.in_transaction:
                     cur.execute("ROLLBACK")
                 raise

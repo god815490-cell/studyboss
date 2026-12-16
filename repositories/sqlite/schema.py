@@ -374,76 +374,66 @@ def init_sqlite_schema(repo, force_reset: bool = False) -> None:
         needs_rebuild = False
         try:
             row = cur.execute("SELECT value FROM app_meta WHERE key = 'schema_version'").fetchone()
-            if not row or row["value"] != SCHEMA_VERSION:
+            guest_ok = cur.execute("SELECT 1 FROM accounts WHERE id = 'guest'").fetchone()
+            if not row or row["value"] != SCHEMA_VERSION or not guest_ok:
                 needs_rebuild = True
         except Exception as exc:
             logger.warning("Không đọc được app_meta.schema_version (%s); tiến hành khởi tạo mới schema.", exc)
             needs_rebuild = True
 
-        if needs_rebuild:
-            logger.info("Khởi tạo cơ sở dữ liệu StudyBoss chuẩn hóa phiên bản %s...", SCHEMA_VERSION)
-            cur.executescript(DDL_SCRIPT)
-            cur.execute("CREATE INDEX IF NOT EXISTS idx_accounts_email_lower ON accounts(LOWER(email))")
-            cur.execute("CREATE INDEX IF NOT EXISTS idx_activity_acc_type_meta ON activity_logs(account_id, event_type, meta_text)")
+        if hasattr(conn, "begin_batch"):
+            conn.begin_batch()
 
-            session_sec = os.environ.get("SESSION_SECRET", "").strip() or secrets.token_hex(32)
-            repo._cached_session_secret = session_sec
-            cur.execute("INSERT INTO app_meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
-            cur.execute("INSERT INTO app_meta VALUES ('session_secret', ?)", (session_sec,))
+        try:
+            if needs_rebuild:
+                logger.info("Khởi tạo cơ sở dữ liệu StudyBoss chuẩn hóa phiên bản %s...", SCHEMA_VERSION)
+                cur.executescript(DDL_SCRIPT)
+                cur.execute("CREATE INDEX IF NOT EXISTS idx_accounts_email_lower ON accounts(LOWER(email))")
+                cur.execute("CREATE INDEX IF NOT EXISTS idx_activity_acc_type_meta ON activity_logs(account_id, event_type, meta_text)")
 
-            demo_hash = hash_password(DEMO_DEFAULT_PASSWORD)
-            inv_guest = json.dumps({"owned": {"heal": 3, "fifty": 4, "skip": 2, "freeze": 1, "av_knight": 1, "th_night": 1, "th_sunset": 1, "fr_gold": 1}, "equipped": {"avatar": "av_knight", "theme": "th_night", "frame": "fr_gold"}})
-            inv_peter = json.dumps({"owned": {"heal": 3, "fifty": 5, "skip": 2, "freeze": 2, "av_knight": 1, "th_night": 1, "fr_gold": 1}, "equipped": {"avatar": "av_knight", "theme": "th_night", "frame": "fr_gold"}})
-            inv_linh = json.dumps({"owned": {"heal": 4, "fifty": 4, "skip": 1, "freeze": 1, "av_knight": 1, "av_mage": 1, "th_night": 1, "fr_gold": 1, "fr_ice": 1}, "equipped": {"avatar": "av_mage", "theme": "th_night", "frame": "fr_ice"}})
-            inv_minh = json.dumps({"owned": {"heal": 5, "fifty": 6, "skip": 3, "freeze": 2, "av_knight": 1, "av_dragon": 1, "th_night": 1, "fr_gold": 1, "fr_fire": 1}, "equipped": {"avatar": "av_dragon", "theme": "th_night", "frame": "fr_fire"}})
-            inv_an = json.dumps({"owned": {"heal": 2, "fifty": 3, "skip": 1, "freeze": 1, "av_knight": 1, "th_night": 1, "fr_gold": 1}, "equipped": {"avatar": "av_knight", "theme": "th_night", "frame": "fr_gold"}})
+                session_sec = os.environ.get("SESSION_SECRET", "").strip() or secrets.token_hex(32)
+                repo._cached_session_secret = session_sec
+                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('session_secret', ?)", (session_sec,))
 
-            seed_accounts = [
-                ("guest", "Học viên", "Học viên Trải nghiệm", "Tân Binh Học Thuật", "guest@studyboss.vn", demo_hash, 0, "🎓", "night", "frame_gold", 5, 450, 3, 950, 1, 5, 5, "high_score", 15, "20:30", "Chiến binh", "", 3200, inv_guest),
-                ("peter", "Peter", "Peter Mai", "Quản trị · Hiệp sĩ Giải tích", "peter@studyboss.vn", demo_hash, 1, "P", "night", "frame_gold", 12, 2840, 12, 1850, 2, 4, 5, "high_score", 15, "20:30", "Chiến binh", "", 12400, inv_peter),
-                ("linh", "Linh", "Linh Nguyễn", "Đại Pháp Sư Đạo Hàm", "linh@studyboss.vn", demo_hash, 0, "🔮", "night", "frame_ice", 11, 2610, 8, 1520, 1, 5, 5, "deep_understand", 30, "20:00", "Pháp sư", "", 10800, inv_linh),
-                ("minh", "Minh", "Hoàng Mai Minh", "Kỵ Sĩ Rồng Đạo Hàm", "minh@studyboss.vn", demo_hash, 0, "🐉", "night", "frame_fire", 10, 2205, 5, 2100, 2, 5, 5, "high_score", 30, "21:00", "Chiến binh", "", 8300, inv_minh),
-                ("an", "An", "An Trần", "Hộ Vệ Chuỗi Số", "an@studyboss.vn", demo_hash, 0, "A", "night", "frame_gold", 9, 1980, 3, 1150, 1, 4, 5, "quick_review", 15, "19:30", "Hộ vệ", "", 6500, inv_an),
-            ]
-            for row in seed_accounts:
-                (aid, name, fname, title, email, pwh, is_adm, av, th, fr,
-                 lvl, cur_xp, streak, gold, freeze, hearts, max_h,
-                 goal, mins, rem, cls, claimed_wk, raid_dmg, inv_j) = row
-                prog = calculate_level_progress(total_xp_from_level(lvl, cur_xp))
-                cur.execute(
-                    """
-                    INSERT INTO accounts (
-                        id, name, full_name, title, email, password_hash, is_admin, avatar_icon,
-                        theme_id, frame_id, level, xp, xp_next, total_xp, streak, gold, freeze_count,
-                        hearts, max_hearts, goal, daily_minutes, reminder_time, rpg_class,
-                        last_claimed_week, raid_damage, last_quest_reset_date, active_mine_id,
-                        inventory_json, last_active_date, last_freeze_date
-                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'',0,?,'','')
-                    """,
-                    (
-                        aid, name, fname, title, email, pwh, is_adm, av, th, fr,
-                        prog["level"], prog["current_level_xp"], prog["xp_next"], prog["total_xp"],
-                        streak, gold, freeze, hearts, max_h, goal, mins, rem, cls, claimed_wk, raid_dmg, inv_j,
-                    ),
-                )
+                demo_hash = hash_password(DEMO_DEFAULT_PASSWORD)
+                inv_guest = json.dumps({"owned": {"heal": 3, "fifty": 4, "skip": 2, "freeze": 1, "av_knight": 1, "th_night": 1, "th_sunset": 1, "fr_gold": 1}, "equipped": {"avatar": "av_knight", "theme": "th_night", "frame": "fr_gold"}})
+                inv_peter = json.dumps({"owned": {"heal": 3, "fifty": 5, "skip": 2, "freeze": 2, "av_knight": 1, "th_night": 1, "fr_gold": 1}, "equipped": {"avatar": "av_knight", "theme": "th_night", "frame": "fr_gold"}})
+                inv_linh = json.dumps({"owned": {"heal": 4, "fifty": 4, "skip": 1, "freeze": 1, "av_knight": 1, "av_mage": 1, "th_night": 1, "fr_gold": 1, "fr_ice": 1}, "equipped": {"avatar": "av_mage", "theme": "th_night", "frame": "fr_ice"}})
+                inv_minh = json.dumps({"owned": {"heal": 5, "fifty": 6, "skip": 3, "freeze": 2, "av_knight": 1, "av_dragon": 1, "th_night": 1, "fr_gold": 1, "fr_fire": 1}, "equipped": {"avatar": "av_dragon", "theme": "th_night", "frame": "fr_fire"}})
+                inv_an = json.dumps({"owned": {"heal": 2, "fifty": 3, "skip": 1, "freeze": 1, "av_knight": 1, "th_night": 1, "fr_gold": 1}, "equipped": {"avatar": "av_knight", "theme": "th_night", "frame": "fr_gold"}})
 
-            cur.executemany("INSERT INTO shop_catalog VALUES (?,?,?,?,?,?,?,?)", SHOP_CATALOG_SEED)
-            cur.execute(
-                "INSERT INTO raid_state VALUES ('main', 34000, 100000, 'round-1', ?)",
-                (json.dumps(DEFAULT_RAID_LOGS, ensure_ascii=False),),
-            )
-
-            seed_account_world(cur, "guest", "Học viên", is_starter_hero=True)
-            seed_account_world(cur, "peter", "Peter", is_starter_hero=True)
-            seed_account_world(cur, "linh", "Linh", is_starter_hero=False)
-            seed_account_world(cur, "minh", "Minh", is_starter_hero=False)
-            seed_account_world(cur, "an", "An", is_starter_hero=False)
-            ensure_gauss_studio_schema(cur)
-            conn.commit()
-        else:
-            run_safe_migrations(cur)
-            from repositories.sqlite.starter_content import sync_existing_accounts_starter_content
-            sync_existing_accounts_starter_content(cur)
-            conn.commit()
+                seed_accounts = [
+                    ("guest", "Học viên", "Học viên Trải nghiệm", "Tân Binh Học Thuật", "guest@studyboss.vn", demo_hash, 0, "🎓", "night", "frame_gold", 5, 450, 3, 950, 1, 5, 5, "high_score", 15, "20:30", "Chiến binh", "", 3200, inv_guest),
+                    ("peter", "Peter", "Peter Mai", "Quản trị · Hiệp sĩ Giải tích", "peter@studyboss.vn", demo_hash, 1, "P", "night", "frame_gold", 12, 2840, 12, 1850, 2, 4, 5, "high_score", 15, "20:30", "Chiến binh", "", 12400, inv_peter),
+                    ("linh", "Linh", "Linh Nguyễn", "Đại Pháp Sư Đạo Hàm", "linh@studyboss.vn", demo_hash, 0, "🔮", "night", "frame_ice", 11, 2610, 8, 1520, 1, 5, 5, "deep_understand", 30, "20:00", "Pháp sư", "", 10800, inv_linh),
+                    ("minh", "Minh", "Hoàng Mai Minh", "Kỵ Sĩ Rồng Đạo Hàm", "minh@studyboss.vn", demo_hash, 0, "🐉", "night", "frame_fire", 10, 2205, 5, 2100, 2, 5, 5, "high_score", 30, "21:00", "Chiến binh", "", 8300, inv_minh),
+                    ("an", "An", "An Trần", "Hộ Vệ Chuỗi Số", "an@studyboss.vn", demo_hash, 0, "A", "night", "frame_gold", 9, 1980, 3, 1150, 1, 4, 5, "quick_review", 15, "19:30", "Hộ vệ", "", 6500, inv_an),
+                ]
+                for row in seed_accounts:
+                    (aid, name, fname, title, email, pwh, is_adm, av, th, fr, lvl, cur_xp, streak, gold, freeze, hearts, max_h, goal, mins, rem, cls, claimed_wk, raid_dmg, inv_j) = row
+                    prog = calculate_level_progress(total_xp_from_level(lvl, cur_xp))
+                    cur.execute(
+                        "INSERT OR IGNORE INTO accounts (id, name, full_name, title, email, password_hash, is_admin, avatar_icon, theme_id, frame_id, level, xp, xp_next, total_xp, streak, gold, freeze_count, hearts, max_hearts, goal, daily_minutes, reminder_time, rpg_class, last_claimed_week, raid_damage, last_quest_reset_date, active_mine_id, inventory_json, last_active_date, last_freeze_date) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'',0,?,'','')",
+                        (aid, name, fname, title, email, pwh, is_adm, av, th, fr, prog["level"], prog["current_level_xp"], prog["xp_next"], prog["total_xp"], streak, gold, freeze, hearts, max_h, goal, mins, rem, cls, claimed_wk, raid_dmg, inv_j),
+                    )
+                cur.executemany("INSERT OR REPLACE INTO shop_catalog VALUES (?,?,?,?,?,?,?,?)", SHOP_CATALOG_SEED)
+                cur.execute("INSERT OR IGNORE INTO raid_state VALUES ('main', 34000, 100000, 'round-1', ?)", (json.dumps(DEFAULT_RAID_LOGS, ensure_ascii=False),))
+                for acc_pair in (("guest", "Học viên", True), ("peter", "Peter", True), ("linh", "Linh", False), ("minh", "Minh", False), ("an", "An", False)):
+                    seed_account_world(cur, acc_pair[0], acc_pair[1], is_starter_hero=acc_pair[2])
+                ensure_gauss_studio_schema(cur)
+                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
+                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v2_22bosses_8heroes')")
+                conn.commit()
+            else:
+                sync_row = cur.execute("SELECT value FROM app_meta WHERE key = 'starter_sync_v'").fetchone()
+                if not sync_row or sync_row["value"] != "v2_22bosses_8heroes":
+                    run_safe_migrations(cur)
+                    from repositories.sqlite.starter_content import sync_existing_accounts_starter_content
+                    sync_existing_accounts_starter_content(cur)
+                    cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v2_22bosses_8heroes')")
+                    conn.commit()
+        finally:
+            if hasattr(conn, "end_batch"):
+                conn.end_batch()
 
         repo._close_conn(conn)
