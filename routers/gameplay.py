@@ -202,9 +202,10 @@ async def api_boss_generate_questions(request: Request):
         )
         parsed = []
         gw = getattr(study_service, "ai_gateway", None)
-        if gw is not None and hasattr(gw, "_call_json"):
+        call_fn = getattr(gw, "call_json", None) or getattr(gw, "_call_json", None)
+        if callable(call_fn):
             try:
-                res_json = gw._call_json(
+                res_json = call_fn(
                     prompt=prompt,
                     system_instruction="Bạn là chuyên gia ra đề đại học theo thang Bloom. Bám sát trích đoạn RAG của giáo trình và luôn trả về JSON hợp lệ.",
                     temperature=0.35,

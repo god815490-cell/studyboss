@@ -1250,6 +1250,14 @@ class UnifiedLLMGateway(LLMGateway):
             return self.ollama, info
         return self.local, info
 
+    def call_json(self, **kwargs) -> Dict[str, Any]:
+        """Gọi JSON có cấu trúc trực tiếp qua concrete gateway đang kích hoạt (dùng cho sinh câu hỏi Boss RAG)."""
+        gw, _ = self._select_gateway()
+        fn = getattr(gw, "_call_json", None)
+        if not callable(fn):
+            raise LLMGatewayError("Chưa cấu hình AI cloud/local để sinh JSON.")
+        return fn(**kwargs)
+
     def analyze_document(
         self,
         clean_name: str,
