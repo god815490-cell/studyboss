@@ -155,7 +155,7 @@
     }
 
     #world-companion.shiny img {
-      animation: prismGlow 2.4s linear infinite;
+      filter: drop-shadow(0 0 5px rgba(192, 132, 252, 0.88)) drop-shadow(0 4px 2px rgba(0, 0, 0, 0.34));
     }
 
     /* Crisp HD Shop Mount Layer (Phi Kiếm, Cân Đẩu Vân, Kỳ Lân, Thanh Long...) */
@@ -916,6 +916,7 @@
         </div>
         <div id="hud-relic-row" style="font-size:11px;font-weight:700;color:#8c3d19;margin-top:4px;border-top:1px dashed rgba(74,45,27,0.22);padding-top:3px;display:none;"></div>
         <div id="hud-mount-row" style="font-size:11px;font-weight:700;color:#2b6cb0;margin-top:3px;display:none;"></div>
+        <div id="hud-comp-row" style="font-size:11px;font-weight:700;color:#7c3aed;margin-top:3px;display:none;"></div>
       </div>
 
       <!-- Top Center Quick Pills -->
@@ -1052,6 +1053,96 @@
     const mountTrail = [];
     let cachedActiveMountStats = null;
     const preloadedMounts = {};
+    const preloadedBossSprites = {};
+    let bgSyncTimer = null;
+
+    function scheduleBackgroundSync(delayMs = 1800) {
+      clearTimeout(bgSyncTimer);
+      bgSyncTimer = setTimeout(() => { refreshGameState(); }, delayMs);
+    }
+
+    function mergeApiUserPatch(data) {
+      if (!data) return;
+      if (data.user && typeof data.user === 'object') {
+        gameData.user = { ...(gameData.user || {}), ...data.user };
+      }
+      if (Array.isArray(data.shop)) gameData.shop_items = data.shop;
+      if (Array.isArray(data.schedule)) gameData.schedule = data.schedule;
+      syncHud();
+    }
+
+    function decrementLocalItemCount(itemId, amount = 1) {
+      const it = (gameData.shop_items || []).find(i => i.id === itemId);
+      if (it) it.owned_count = Math.max(0, Number(it.owned_count || 0) - amount);
+      if (gameData.user && gameData.user.inventory && typeof gameData.user.inventory[itemId] === 'number') {
+        gameData.user.inventory[itemId] = Math.max(0, gameData.user.inventory[itemId] - amount);
+      }
+    }
+
+    function preloadCaughtBosses() {
+      const caught = gameData.caught_bosses || [];
+      const shinySet = new Set(gameData.shiny_bosses || []);
+      caught.forEach(bid => {
+        const b = (gameData.boss_list || []).find(x => (x.boss_id || x.id) === bid);
+        const key = (b && b.svg_type) || bid;
+        const isSh = shinySet.has(bid);
+        const ck = `${key}_${isSh ? '1' : '0'}`;
+        if (!preloadedBossSprites[ck]) {
+          const im = new Image();
+          im.decoding = 'async';
+          im.src = Sprites.createBattleSpriteDataURL(key, '', isSh);
+          preloadedBossSprites[ck] = im;
+        }
+      });
+    }
+
+    function syncCompanionHud() {
+      preloadCaughtBosses();
+      const compElHud = document.getElementById('hud-comp-row');
+      if (!compElHud) return;
+      const compId = gameData.active_companion || '';
+      const caught = gameData.caught_bosses || [];
+      if (compId && caught.includes(compId)) {
+        const b = (gameData.boss_list || []).find(x => (x.boss_id || x.id) === compId);
+        const isSh = (gameData.shiny_bosses || []).includes(compId);
+        const bName = (b && b.name) || compId;
+        compElHud.style.display = 'block';
+        compElHud.style.cursor = caught.length > 1 ? 'pointer' : 'default';
+        compElHud.title = caught.length > 1 ? 'Bấm để đổi nhanh Boss đi theo (0ms)' : '';
+        compElHud.textContent = `${isSh ? '✨' : '🐾'} Boss: ${bName}${caught.length > 1 ? ' 🔄' : ''}`;
+      } else {
+        compElHud.style.display = 'none';
+      }
+    }
+
+    function setActiveCompanionOptimistic(bossId, labelName) {
+      gameData.active_companion = bossId || '';
+      syncCompanionHud();
+      if (bossId && typeof player !== 'undefined' && typeof companion !== 'undefined') {
+        if (Math.hypot(player.x - companion.x, player.y - companion.y) > 70) {
+          companion.x = Math.max(16, player.x - 24);
+          companion.y = player.y + 2;
+        }
+      }
+      apiPost('/api/boss/companion', { boss_id: bossId || '' }).catch(() => {});
+      if (bossId) {
+        sfx.win();
+        showToast(`🐾 ${labelName || 'Boss'} đang đi theo bạn!`);
+      } else {
+        sfx.confirm();
+        showToast('🔴 Đã thu Boss về bóng!');
+      }
+    }
+
+    function cycleCaughtCompanion() {
+      const caught = gameData.caught_bosses || [];
+      if (caught.length < 2) return;
+      const cur = gameData.active_companion || '';
+      const idx = Math.max(0, caught.indexOf(cur));
+      const nextId = caught[(idx + 1) % caught.length];
+      const b = (gameData.boss_list || []).find(x => (x.boss_id || x.id) === nextId);
+      setActiveCompanionOptimistic(nextId, (b && b.name) || nextId);
+    }
 
     function preloadAllMounts() {
       ['mt_broom', 'mt_cloud', 'mt_sword', 'mt_cyber', 'mt_kirin', 'mt_jade_dragon'].forEach(mid => {
@@ -1163,6 +1254,7 @@
           if (!silent) { sfx.dismount(); showToast('⬇️ Đã thu hồi Pháp Bảo / Thú Cưỡi!'); }
         }
         syncMountHud();
+      syncCompanionHud();
         return true;
       }
       const mStats = getActiveMountStats();
@@ -1172,11 +1264,13 @@
           showToast('🛍️ Bạn chưa mua Pháp Bảo / Thú Cưỡi! Hãy ghé Cửa Hàng → tab Thú Cưỡi & Phi Kiếm nhé!');
         }
         syncMountHud();
+      syncCompanionHud();
         return false;
       }
       isMounted = true;
       localStorage.setItem('studyboss_mounted', '1');
       syncMountHud();
+      syncCompanionHud();
       if (!silent) {
         sfx.mount();
         showToast(`${mStats.icon} Triệu hồi ${mStats.name}! (+${mStats.pct}% tốc độ di chuyển)`);
@@ -1308,6 +1402,7 @@
         relicEl.style.display = 'none';
       }
       syncMountHud();
+      syncCompanionHud();
 
       const accPill = document.getElementById('btn-account-pill');
       if (accPill) {
@@ -1518,8 +1613,10 @@
         const { data: rData } = await apiPost('/api/boss/action', { action: 'reset', boss_id: bossId, realm_id: realmId });
         if (rData && rData.ok && rData.boss) {
           boss = { ...boss, hp: rData.boss.hp, max_hp: rData.boss.max_hp };
+          const bRef = (gameData.boss_list || []).find(x => (x.boss_id || x.id) === bossId);
+          if (bRef) { bRef.hp = rData.boss.hp; bRef.max_hp = rData.boss.max_hp; }
         }
-        await refreshGameState();
+        mergeApiUserPatch(rData);
       }
 
       const bossRarity = boss.rarity || 'rare';
@@ -1857,7 +1954,13 @@
               if (sp) sp.classList.add('shake-hit');
 
               const { data } = await apiPost('/api/boss/catch', { boss_id: bossId, ball_type: ballType, is_shiny: isShinyBoss });
-              await refreshGameState();
+              if (data && data.ok) {
+                decrementLocalItemCount(ballType, 1);
+                if (Array.isArray(data.caught_bosses)) gameData.caught_bosses = data.caught_bosses;
+                if (Array.isArray(data.shiny_bosses)) gameData.shiny_bosses = data.shiny_bosses;
+                mergeApiUserPatch(data);
+                scheduleBackgroundSync(1200);
+              }
 
               setTimeout(() => {
                 if (!data.ok) {
@@ -1880,11 +1983,8 @@
                       </div>
                     </div>
                   `);
-                  document.getElementById('caught-follow-now').onclick = async () => {
-                    await apiPost('/api/boss/companion', { boss_id: bossId });
-                    await refreshGameState();
-                    sfx.win();
-                    showToast(`🐾 ${enemyName} đang đi theo bạn trong Thị Trấn!`);
+                  document.getElementById('caught-follow-now').onclick = () => {
+                    setActiveCompanionOptimistic(bossId, enemyName);
                     closeScreen();
                   };
                   document.getElementById('caught-back-town').onclick = () => closeScreen();
@@ -1892,7 +1992,7 @@
                   sfx.hit();
                   renderTurn(escHtml(data.message || '💨 Boss đã phá bóng thoát ra!'));
                 }
-              }, 700);
+              }, 450);
             };
           });
         }
@@ -1901,44 +2001,53 @@
         if (mode === 'boss') {
           const healBtn = document.getElementById('item-heal');
           if (healBtn) healBtn.onclick = async () => {
+            healBtn.disabled = true;
             const { data } = await apiPost('/api/boss/action', { action: 'heal', boss_id: boss.boss_id || boss.id, realm_id: realmId });
             if (data.ok) {
               sfx.win();
               playerHearts = Math.min(maxHearts, playerHearts + 1);
-              await refreshGameState();
+              decrementLocalItemCount('heal', 1);
+              mergeApiUserPatch(data);
               renderTurn('💚 Đã dùng Bình máu! Hồi +1 Tim!');
             } else {
               sfx.hit();
+              healBtn.disabled = false;
               showToast(data.message || 'Không thể dùng Bình máu!');
             }
           };
 
           const fiftyBtn = document.getElementById('item-fifty');
           if (fiftyBtn) fiftyBtn.onclick = async () => {
+            fiftyBtn.disabled = true;
             const { data } = await apiPost('/api/boss/action', { action: 'fifty', boss_id: boss.boss_id || boss.id, realm_id: realmId, question_id: q.id });
             const removed = Array.isArray(data.hidden_indices) ? data.hidden_indices : (Array.isArray(data.removed_indices) ? data.removed_indices : null);
             if (data.ok && removed && removed.length) {
               sfx.confirm();
               removed.forEach(idx => eliminatedOpts.add(idx));
-              await refreshGameState();
+              decrementLocalItemCount('fifty', 1);
+              mergeApiUserPatch(data);
               renderTurn('🎯 Đã kích hoạt Gợi ý 50/50! Loại bỏ 2 phương án nhiễu!');
             } else {
               sfx.hit();
+              fiftyBtn.disabled = false;
               showToast(data.message || 'Không thể dùng 50/50!');
             }
           };
 
           const skipBtn = document.getElementById('item-skip');
           if (skipBtn) skipBtn.onclick = async () => {
+            skipBtn.disabled = true;
             const { data } = await apiPost('/api/boss/action', { action: 'skip', boss_id: boss.boss_id || boss.id, realm_id: realmId, question_id: q.id });
             if (data.ok) {
               sfx.confirm();
               qIdx++;
               eliminatedOpts.clear();
-              await refreshGameState();
+              decrementLocalItemCount('skip', 1);
+              mergeApiUserPatch(data);
               renderTurn('⏭️ Đã dùng Bỏ qua câu! Chuyển sang câu hỏi tiếp theo!');
             } else {
               sfx.hit();
+              skipBtn.disabled = false;
               showToast(data.message || 'Không thể bỏ qua!');
             }
           };
@@ -2018,7 +2127,13 @@
               document.getElementById('hero-sprite')?.classList.add('shake-hit');
             }
 
-            await refreshGameState();
+            if (isCorrect && q) q.solved = true;
+            if (mode === 'boss' && d.boss) {
+              const bRef = (gameData.boss_list || []).find(x => (x.boss_id || x.id) === bossId);
+              if (bRef && typeof d.boss.hp === 'number') bRef.hp = d.boss.hp;
+            }
+            mergeApiUserPatch(d);
+            scheduleBackgroundSync(2200);
 
             const explPanel = document.getElementById('battle-explain-panel');
             const explHead = document.getElementById('battle-explain-head');
@@ -2323,23 +2438,29 @@
 
         document.querySelectorAll('.cal-toggle-btn').forEach(btn => {
           btn.onclick = async () => {
+            btn.disabled = true;
             const { data } = await apiPost('/api/calendar/toggle', { event_id: btn.dataset.id });
             if (data.ok) {
               sfx.win();
               showToast(data.message || 'Đã cập nhật lịch học!');
-              await refreshGameState();
+              mergeApiUserPatch(data);
               renderCal();
+            } else {
+              btn.disabled = false;
             }
           };
         });
 
         document.querySelectorAll('.cal-del-btn').forEach(btn => {
           btn.onclick = async () => {
+            btn.disabled = true;
             const { data } = await apiPost('/api/calendar/delete', { event_id: btn.dataset.id });
             if (data.ok) {
               sfx.confirm();
-              await refreshGameState();
+              mergeApiUserPatch(data);
               renderCal();
+            } else {
+              btn.disabled = false;
             }
           };
         });
@@ -2350,6 +2471,8 @@
           const title = document.getElementById('cal-title').value.trim();
           const type = document.getElementById('cal-type').value;
           if (!title) return;
+          const submitBtn = e.target.querySelector('button[type="submit"]');
+          if (submitBtn) submitBtn.disabled = true;
           const { data } = await apiPost('/api/calendar/add', {
             day_index: selectedDayIdx,
             time,
@@ -2360,9 +2483,10 @@
           if (data.ok) {
             sfx.confirm();
             showToast('📅 Đã thêm lịch học vào PokéNav!');
-            await refreshGameState();
+            mergeApiUserPatch(data);
             renderCal();
           } else {
+            if (submitBtn) submitBtn.disabled = false;
             showToast(data.message || 'Không thể thêm lịch!');
           }
         };
@@ -2597,7 +2721,10 @@
           sfx.blip();
           waitEl.innerHTML = `<b>Giáo sư AI:</b> ${formatAiReplyCard(data.reply)}`;
           renderMathIn(waitEl);
-          await refreshGameState();
+          gameData.gauss_chat = (gameData.gauss_chat || []).concat([
+            { role: 'user', realm_id: realmId, text: q },
+            { role: 'assistant', realm_id: realmId, text: (data.reply && data.reply.text) || '', formula: (data.reply && data.reply.formula) || [], citations: (data.reply && data.reply.citations) || [] }
+          ]);
         } else {
           sfx.hit();
           waitEl.innerHTML = `<b>Giáo sư AI:</b> ⚠️ ${escHtml(data.message || 'Chưa kết nối được AI.')}`;
@@ -2710,7 +2837,9 @@
             if (data.ok) {
               sfx.win();
               showToast(data.message || '✨ Đã ghi nhận lượt ôn Flashcard!');
-              await refreshGameState();
+              fc.mastery = 100;
+              mergeApiUserPatch(data);
+              scheduleBackgroundSync(2000);
               fcIndex = (fcIndex + 1) % Math.max(1, realmFcs.length);
               fcFlipped = false;
               openLectureCodexScreen(activeRealm.id, codexNodeIdx, 'flashcard');
@@ -2914,7 +3043,7 @@
               return `
                 <div class="rpg-card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;${isFollowing ? 'border-color:#dc5338;background:#fff4d9;' : (showPrism ? 'border-color:#a855f7;background:#faf5ff;' : (isCaught ? 'border-color:#419952;' : 'opacity:0.65;'))}">
                   <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-                    <img src="${Sprites.createBattleSpriteDataURL(b.svg_type || bid, '', showPrism)}" loading="lazy" decoding="async" onerror="if(!this.dataset.r){this.dataset.r='1';this.src=this.src.split('?')[0]+'?r='+Date.now();}else if(this.dataset.r==='1'){this.dataset.r='2';this.src=StudyBossSprites.createFallbackBossDataURL('${escHtml(b.svg_type || bid)}',${showPrism ? 'true' : 'false'});}" width="54" height="54" class="pixel-sprite-img ${showPrism ? 'prismatic-sprite' : ''}" style="${(isCaught || previewPrismatic) ? '' : 'filter:brightness(0.15) contrast(1.4);'}" alt="${escHtml(b.name)}" />
+                    <img src="${Sprites.createBattleSpriteDataURL(b.svg_type || bid, '', showPrism)}" loading="lazy" decoding="async" onerror="if(!this.dataset.r){this.dataset.r='1';this.src=this.src.split('?')[0]+'?r='+Date.now();}else if(this.dataset.r==='1'){this.dataset.r='2';this.src=StudyBossSprites.createFallbackBossDataURL('${escHtml(b.svg_type || bid)}',${showPrism ? 'true' : 'false'});}" width="54" height="54" class="pixel-sprite-img" style="${(isCaught || previewPrismatic) ? (showPrism ? 'filter:drop-shadow(0 0 4px rgba(168,85,247,0.75));' : '') : 'filter:brightness(0.15) contrast(1.4);'}" alt="${escHtml(b.name)}" />
                     <div style="min-width:0;">
                       <div style="font-weight:700;font-size:13px;">${(isCaught || previewPrismatic) ? escHtml(b.name) : '??? (Chưa bắt)'}</div>
                       <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:2px;">
@@ -2945,22 +3074,16 @@
           openBagScreen('bosses');
         };
         const recallBtn = document.getElementById('recall-companion');
-        if (recallBtn) recallBtn.onclick = async () => {
-          await apiPost('/api/boss/companion', { boss_id: '' });
-          await refreshGameState();
-          sfx.confirm();
-          showToast('🔴 Đã thu Boss về bóng!');
+        if (recallBtn) recallBtn.onclick = () => {
+          setActiveCompanionOptimistic('');
           openBagScreen('bosses');
         };
         document.querySelectorAll('.set-comp-btn').forEach(btn => {
-          btn.onclick = async () => {
-            const { data } = await apiPost('/api/boss/companion', { boss_id: btn.dataset.bid });
-            if (data.ok) {
-              sfx.win();
-              showToast(data.message || '🐾 Boss đang đi theo bạn!');
-              await refreshGameState();
-              openBagScreen('bosses');
-            }
+          btn.onclick = () => {
+            const bid = btn.dataset.bid;
+            const bObj = (gameData.boss_list || []).find(x => (x.boss_id || x.id) === bid);
+            setActiveCompanionOptimistic(bid, (bObj && bObj.name) || bid);
+            openBagScreen('bosses');
           };
         });
         return;
@@ -3053,13 +3176,19 @@
 
       document.querySelectorAll('.claim-quest-btn').forEach(btn => {
         btn.onclick = async () => {
-          const { data } = await apiPost('/api/quests/claim', { id: btn.dataset.id });
+          btn.disabled = true;
+          const qid = btn.dataset.id;
+          const { data } = await apiPost('/api/quests/claim', { id: qid });
           if (data.ok) {
             sfx.win();
             showToast(data.message || '🎁 Đã nhận thưởng nhiệm vụ!');
-            await refreshGameState();
+            const qObj = (gameData.quests || []).find(q => q.id === qid);
+            if (qObj) qObj.claimed = true;
+            mergeApiUserPatch(data);
+            scheduleBackgroundSync(1500);
             openStatsAndQuestsScreen();
           } else {
+            btn.disabled = false;
             showToast(data.message || 'Chưa thể nhận thưởng!');
           }
         };
@@ -3669,6 +3798,8 @@
     document.getElementById('btn-mount-pill').onclick = () => { setMounted(!isMounted); };
     const hudMountRowEl = document.getElementById('hud-mount-row');
     if (hudMountRowEl) hudMountRowEl.onclick = () => { cycleOwnedMount(); };
+    const hudCompRowEl = document.getElementById('hud-comp-row');
+    if (hudCompRowEl) hudCompRowEl.onclick = () => { cycleCaughtCompanion(); };
     document.getElementById('btn-codex-pill').onclick = () => { sfx.confirm(); openLectureCodexScreen(); };
     document.getElementById('btn-upload-pill').onclick = () => { sfx.confirm(); openAiLabScreen('upload'); };
     document.getElementById('btn-help-pill').onclick = () => { sfx.confirm(); openHelpGuideScreen(); };
@@ -3951,7 +4082,8 @@
       const compId = gameData.active_companion || '';
       if (compId && companionEl && companionImg) {
         const compShiny = (gameData.shiny_bosses || []).includes(compId);
-        const wantSrc = Sprites.createBattleSpriteDataURL(compId, '', compShiny);
+        const compObj = (gameData.boss_list || []).find(x => (x.boss_id || x.id) === compId);
+        const wantSrc = Sprites.createBattleSpriteDataURL((compObj && compObj.svg_type) || compId, '', compShiny);
         if (lastCompanionSrc !== wantSrc) {
           companionImg.src = wantSrc;
           lastCompanionSrc = wantSrc;
