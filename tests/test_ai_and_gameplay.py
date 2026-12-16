@@ -339,9 +339,9 @@ class TestGeminiRestAPIMock:
         ):
             res = ai_engine.analyze_uploaded_document("ML Notes", SAMPLE_ML_TEXT, 2)
 
-        # 2 model × 2 attempt => 2 lần retry (time.sleep gọi đúng 2 lần)
-        assert mock_sleep.call_count == 2
-        assert mock_open.call_count == 4
+        # 3 model (gemini-4-hydrogen -> gemini-3.8-flash -> gemini-3.5-flash-lite) × 2 attempt => 3 lần retry
+        assert mock_sleep.call_count == 3
+        assert mock_open.call_count == 6
         assert res["ai_source"].startswith("AI Nội Bộ")
         assert str(status_code) in res["ai_warning"]
 

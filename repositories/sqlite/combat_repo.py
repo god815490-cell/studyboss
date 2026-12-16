@@ -47,8 +47,12 @@ def answer_quiz_tx(
                 )
 
             if not already_rewarded:
-                xp_gain = 30 if diff >= 4 else 20
-                gold_gain = 25 + min(25, s_correct * 5)
+                u_row = cur.execute("SELECT inventory_json FROM accounts WHERE id = ?", (acc_id,)).fetchone()
+                eq_relic = ""
+                if u_row and u_row["inventory_json"]:
+                    eq_relic = str((json.loads(u_row["inventory_json"]).get("equipped") or {}).get("relic") or "")
+                xp_gain = int(round((30 if diff >= 4 else 20) * (1.25 if eq_relic == "relic_xp" else 1.0)))
+                gold_gain = int(round((25 + min(25, s_correct * 5)) * (1.30 if eq_relic == "relic_gold" else 1.0)))
                 cur.execute("UPDATE questions SET solved = 1 WHERE id = ?", (ver["db_id"],))
                 reward_account_sql(cur, acc_id, xp_add=xp_gain, gold_add=gold_gain, raid_dmg_add=120)
                 cur.execute(
@@ -240,6 +244,11 @@ def boss_action_tx(
         user = dict(cur.execute("SELECT * FROM accounts WHERE id = ?", (acc_id,)).fetchone())
         inv_data = json.loads(user["inventory_json"] or "{}")
         owned_map = inv_data.get("owned", {})
+        equipped_relic = str((inv_data.get("equipped") or {}).get("relic") or "")
+        effective_max_hearts = 4 if equipped_relic == "relic_heart" else max(3, int(user.get("max_hearts") or 3))
+        if int(user.get("max_hearts") or 3) != effective_max_hearts:
+            user["max_hearts"] = effective_max_hearts
+            cur.execute("UPDATE accounts SET max_hearts = ? WHERE id = ?", (effective_max_hearts, acc_id))
         already_matched = set(json.loads(boss.get("phase2_matched_json") or "[]"))
 
         if action == "attack":
@@ -262,6 +271,10 @@ def boss_action_tx(
                 return err
 
             if is_correct:
+                if equipped_relic == "relic_atk" and dmg > 0:
+                    dmg = int(round(dmg * 1.35))
+                xp_mult = 1.25 if equipped_relic == "relic_xp" else 1.0
+                gold_mult = 1.30 if equipped_relic == "relic_gold" else 1.0
                 new_hp = max(0, boss["hp"] - dmg)
                 was_defeated = bool(boss["defeated"])
                 now_defeated = 1 if (new_hp == 0 or was_defeated) else 0
@@ -270,8 +283,8 @@ def boss_action_tx(
                     (new_hp, now_defeated, acc_id, actual_boss_id),
                 )
                 if new_hp == 0:
-                    xp_rew = boss["reward_xp"] if not was_defeated else 60
-                    gold_rew = boss["reward_gold"] if not was_defeated else 30
+                    xp_rew = int(round((boss["reward_xp"] if not was_defeated else 60) * xp_mult))
+                    gold_rew = int(round((boss["reward_gold"] if not was_defeated else 30) * gold_mult))
                     reward_account_sql(cur, acc_id, xp_add=xp_rew, gold_add=gold_rew, raid_dmg_add=dmg * 2)
                     log_activity(cur, acc_id, "boss", xp_earned=xp_rew, gold_earned=gold_rew, is_correct=1)
                     cur.execute("UPDATE account_quests SET progress = target, done = 1 WHERE account_id = ? AND quest_id = 'q2'", (acc_id,))
@@ -281,9 +294,12 @@ def boss_action_tx(
                     )
                     msg = f"🎉 Đã hạ gục {boss['name']}! Rớt kho báu +{xp_rew} XP & +{gold_rew} 🪙!"
                 else:
-                    reward_account_sql(cur, acc_id, xp_add=45, gold_add=30, raid_dmg_add=dmg)
-                    log_activity(cur, acc_id, "boss", xp_earned=45, gold_earned=30, is_correct=1)
-                    msg = f"⚔️ Đòn chuẩn xác! Gây -{dmg} HP lên {boss['name']} · Nhận +45 XP & +30 🪙!"
+                    xp_hit = int(round(45 * xp_mult))
+                    gold_hit = int(round(30 * gold_mult))
+                    reward_account_sql(cur, acc_id, xp_add=xp_hit, gold_add=gold_hit, raid_dmg_add=dmg)
+                    log_activity(cur, acc_id, "boss", xp_earned=xp_hit, gold_earned=gold_hit, is_correct=1)
+                    atk_note = " (💍 +35% ATK!)" if equipped_relic == "relic_atk" else ""
+                    msg = f"⚔️ Đòn chuẩn xác! Gây -{dmg} HP{atk_note} lên {boss['name']} · Nhận +{xp_hit} XP & +{gold_hit} 🪙!"
             else:
                 new_hearts = max(0, int(user["hearts"]) - 1)
                 cur.execute("UPDATE accounts SET hearts = ? WHERE id = ?", (new_hearts, acc_id))
@@ -347,6 +363,7 @@ def boss_action_tx(
         "explanation": explanation_out,
         "damage": dmg,
         "hidden_indices": hidden_indices,
+        "removed_indices": hidden_indices,
         "phase2_matched": verified_matched_list,
         "message": msg,
         "boss": boss_state["bosses"].get(actual_boss_id, boss_state["boss"]),

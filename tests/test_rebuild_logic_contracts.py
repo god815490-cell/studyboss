@@ -379,17 +379,17 @@ class TestLeanPayloadAndEnhancedCSRF:
     def test_root_shows_landing_for_guest_and_dashboard_for_logged_in_user(self, isolated_app_env):
         client = isolated_app_env["client"]
 
-        # Chưa đăng nhập (guest) -> "/" hiển thị trang giới thiệu (landing.html)
+        # "/" vào thẳng Thị Trấn Pixel RPG (town_prototype.html) cho cả khách lẫn tài khoản đã đăng nhập
         r_guest = client.get("/")
         assert r_guest.status_code == 200
-        assert "Trang chủ StudyBoss" in r_guest.text
-        assert "XEM TRƯỚC KHÔNG GIAN HỌC" in r_guest.text
+        assert "town-canvas" in r_guest.text
 
-        # Đăng nhập tài khoản thật -> "/" vào thẳng Sảnh chính (dashboard.html)
+        # Đăng nhập tài khoản thật -> "/" vẫn mở Thị Trấn RPG và /api/town/state trả đúng tài khoản thật
         r_login = client.post("/api/login", json={"email": "peter@studyboss.vn", "password": "studyboss123"})
         assert r_login.status_code == 200 and r_login.json()["ok"] is True
 
         r_auth = client.get("/")
         assert r_auth.status_code == 200
-        assert "Sảnh chính" in r_auth.text
-        assert "XEM TRƯỚC KHÔNG GIAN HỌC" not in r_auth.text
+        assert "town-canvas" in r_auth.text
+        st = client.get("/api/town/state").json()
+        assert st["ok"] is True and st["is_guest"] is False and st["account_id"] == "peter"

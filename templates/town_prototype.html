@@ -1034,16 +1034,20 @@
     }
 
     async function apiPost(url, body) {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Requested-With': 'StudyBoss-UI'
-        },
-        body: JSON.stringify(body || {})
-      });
-      const data = await res.json().catch(() => ({ ok: false, message: 'Lỗi kết nối máy chủ' }));
-      return { status: res.status, data };
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'StudyBoss-UI'
+          },
+          body: JSON.stringify(body || {})
+        });
+        const data = await res.json().catch(() => ({ ok: false, message: 'Máy chủ phản hồi không hợp lệ (thử lại sau ít giây).' }));
+        return { status: res.status, data };
+      } catch (err) {
+        return { status: 0, data: { ok: false, message: '⚠️ Mất kết nối mạng hoặc máy chủ đang bận! Hãy bấm thử lại.' } };
+      }
     }
 
     async function refreshGameState() {
@@ -1706,9 +1710,10 @@
           const fiftyBtn = document.getElementById('item-fifty');
           if (fiftyBtn) fiftyBtn.onclick = async () => {
             const { data } = await apiPost('/api/boss/action', { action: 'fifty', boss_id: boss.boss_id || boss.id, realm_id: realmId, question_id: q.id });
-            if (data.ok && Array.isArray(data.removed_indices)) {
+            const removed = Array.isArray(data.hidden_indices) ? data.hidden_indices : (Array.isArray(data.removed_indices) ? data.removed_indices : null);
+            if (data.ok && removed && removed.length) {
               sfx.confirm();
-              data.removed_indices.forEach(idx => eliminatedOpts.add(idx));
+              removed.forEach(idx => eliminatedOpts.add(idx));
               await refreshGameState();
               renderTurn('🎯 Đã kích hoạt Gợi ý 50/50! Loại bỏ 2 phương án nhiễu!');
             } else {
@@ -3093,7 +3098,7 @@
 
         <div class="rpg-card" style="font-size:12px;line-height:1.5;color:#5c3a21;">
           <b>📱 Lưu ý nhanh trên điện thoại:</b><br/>
-          • <b>Android (Chrome):</b> Mở link HTTPS (<code>serveo.net</code>) → đăng nhập cùng tài khoản → bấm <b>🔔 Bật Native Web Push</b> là nhận được ngay (kể cả khi tắt tab / khóa màn hình!).<br/>
+          • <b>Android (Chrome):</b> Mở link HTTPS (<code>${escHtml(window.location.origin)}</code>) → đăng nhập cùng tài khoản → bấm <b>🔔 Bật Native Web Push</b> là nhận được ngay (kể cả khi tắt tab / khóa màn hình!).<br/>
           • <b>iPhone (iOS 16.4+):</b> Bấm <b>Chia sẻ (⬆️) → Thêm vào MH chính</b> → mở icon StudyBoss ngoài màn hình → bấm <b>🔔 Bật Native Web Push</b>.
         </div>
       `);

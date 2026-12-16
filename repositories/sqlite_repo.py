@@ -79,6 +79,7 @@ from repositories.sqlite.queries import (
     query_user_summary,
 )
 from repositories.sqlite.schema import init_sqlite_schema
+from repositories.sqlite.town_repo import TownRepoMixin
 from repositories.sqlite.seed_data import (
     STARTER_BOSSES,
     STARTER_REALMS,
@@ -95,7 +96,7 @@ from repositories.sqlite.study_repo import (
 )
 
 
-class SqliteDataRepository(SqliteConnectionMixin, StudyRepository):
+class SqliteDataRepository(TownRepoMixin, SqliteConnectionMixin, StudyRepository):
     """Triển khai StudyRepository trên SQLite (hỗ trợ cả file DB với WAL mode lẫn ':memory:')."""
 
     def __init__(self, db_path: Optional[Path | str] = None):

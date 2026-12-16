@@ -78,8 +78,8 @@ class TestLLMGatewayOOPAndEnv:
         monkeypatch.delenv("GEMINI_MODEL", raising=False)
         monkeypatch.delenv("GEMINI_MODEL_FAST", raising=False)
         info_gem = resolve_ai_provider()
-        assert info_gem["model"] == "gemini-3.8-flash"
-        assert provider_log_line(info_gem) == "[AI] Active Provider: gemini | Model: gemini-3.8-flash"
+        assert info_gem["model"] == "gemini-4-hydrogen"
+        assert provider_log_line(info_gem) == "[AI] Active Provider: gemini | Model: gemini-4-hydrogen"
 
         monkeypatch.setenv("AI_PROVIDER", "openai_compatible")
         monkeypatch.setenv("LLM_API_KEY", "gsk_fake_key")
@@ -127,13 +127,13 @@ class TestLLMGatewayOOPAndEnv:
 
         assert len(captured_reqs) == 1
         req = captured_reqs[0]
-        assert req.full_url == "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent"
+        assert req.full_url == "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent"
         assert "aiplatform.googleapis.com" not in req.full_url
         assert "key=" not in req.full_url
         headers_ci = {k.lower(): v for k, v in req.header_items()}
         assert headers_ci.get("x-goog-api-key") == "AQ.unit_test_opaque_auth_key_123456"
         assert "authorization" not in headers_ci
-        assert reply["ai_source"] == "Gemini AI (gemini-3.8-flash)"
+        assert reply["ai_source"] == "Gemini AI (gemini-4-hydrogen)"
 
 
 class TestOpenAICompatibleTwoStepAndGauss:

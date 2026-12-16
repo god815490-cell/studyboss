@@ -98,36 +98,9 @@ async def api_upload_pdf(request: Request, file: UploadFile = File(...)):
 
     new_realm = await asyncio.to_thread(study_service.save_uploaded_realm, acc_id, clean_name, extract_meta, ai_result)
 
-    # Tự động sinh đủ 4 Boss theo 4 bậc Bloom (Thường -> Hiếm -> Sử Thi -> Huyền Thoại), random ngoại hình từ 15 loài
-    def _seed_realm_bosses():
-        import random
-        from dependencies import get_repo
-        repo = get_repo()
-        rid = new_realm["id"]
-        short_title = clean_name[:26]
-        common_pick = random.choice([("slime", "Slime", "#34d399"), ("cyber_owl", "Cú Mèo", "#06b6d4"), ("crystal_beetle", "Bọ Pha Lê", "#ec4899")])
-        rare_pick = random.choice([("dragon", "Rồng", "#ff4d6d"), ("phoenix", "Phượng Hoàng", "#f97316"), ("frost_wolf", "Sói Băng", "#38bdf8"), ("sphinx", "Nhân Sư", "#eab308"), ("golem", "Golem", "#60a5fa")])
-        epic_pick = random.choice([("hydra", "Hydra", "#f5c542"), ("kraken", "Kraken", "#0ea5e9"), ("shadow_knight", "Kỵ Sĩ", "#6366f1"), ("thunder_griffin", "Điểu Sư", "#facc15"), ("magma_tortoise", "Rùa Dung Nham", "#ef4444")])
-        legend_pick = random.choice([("titan", "Titan", "#8b5cf6"), ("void_serpent", "Xà Vương", "#a855f7")])
-        templates = [
-            (f"{common_pick[0]}_{rid}", f"{common_pick[1]} {short_title}", f"Boss Thường · {short_title}", 650, common_pick[0], common_pick[2], 180, 90),
-            (f"{rare_pick[0]}_{rid}", f"{rare_pick[1]} {short_title}", f"Boss Hiếm · {short_title}", 950, rare_pick[0], rare_pick[2], 260, 130),
-            (f"{epic_pick[0]}_{rid}", f"{epic_pick[1]} {short_title}", f"Boss Sử Thi · {short_title}", 1200, epic_pick[0], epic_pick[2], 350, 175),
-            (f"{legend_pick[0]}_{rid}", f"{legend_pick[1]} {short_title}", f"Boss Huyền Thoại · {short_title}", 1500, legend_pick[0], legend_pick[2], 500, 250),
-        ]
-        with repo.atomic_transaction() as (conn, cur):
-            for bid, bname, label, mhp, svg_t, col, rxp, rgold in templates:
-                cur.execute(
-                    """
-                    INSERT OR IGNORE INTO boss_progress
-                    (account_id, boss_id, name, chapter_label, realm_id, hp, max_hp, weakness, quote,
-                     svg_type, accent_color, reward_xp, reward_gold, defeated, phase2_matched_json)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, '[]')
-                    """,
-                    (acc_id, bid, bname, label, rid, mhp, mhp, f"Ôn kỹ kiến thức {short_title}", f"Hãy chứng minh ngươi đã nắm vững {short_title}!", svg_t, col, rxp, rgold),
-                )
-
-    await asyncio.to_thread(_seed_realm_bosses)
+    # Tự động sinh đủ 4 Boss theo 4 bậc Bloom (Thường -> Hiếm -> Sử Thi -> Huyền Thoại) qua Repository
+    from dependencies import get_repo
+    await asyncio.to_thread(get_repo().seed_uploaded_realm_bosses, acc_id, new_realm["id"], clean_name)
 
     trunc_note = ""
     if extract_meta["was_truncated"]:

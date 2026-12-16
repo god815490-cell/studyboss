@@ -368,85 +368,19 @@ def town_prototype_view(request: Request):
 
 @router.get("/api/town/state")
 def town_state_api(request: Request):
-    import json
     from fastapi.responses import JSONResponse
     from repositories.sqlite.seed_data import BOSS_RARITY_META, get_boss_rarity
 
     acc_id = get_active_acc_id(request)
     repo = get_repo()
     state = repo.get_full_state(acc_id, include_answers=False)
-
-    caught_bosses = []
-    shiny_bosses = []
-    active_companion = ""
-    equipped_relic = ""
-    all_questions = []
-    all_flashcards = []
-    conn = repo.get_conn()
-    try:
-        cur = conn.cursor()
-        row = cur.execute("SELECT inventory_json FROM accounts WHERE id = ?", (acc_id,)).fetchone()
-        if row and row["inventory_json"]:
-            inv_raw = json.loads(row["inventory_json"])
-            caught_bosses = list(inv_raw.get("caught_bosses") or [])
-            shiny_bosses = list(inv_raw.get("shiny_bosses") or [])
-            active_companion = str(inv_raw.get("active_companion") or "")
-            equipped_relic = str((inv_raw.get("equipped") or {}).get("relic") or "")
-
-        q_rows = cur.execute(
-            """
-            SELECT id, q_num, node_num, realm_id, chapter, difficulty, bloom_level,
-                   question, options_json, explanation, solved, wrong_attempts, ai_source
-            FROM questions
-            WHERE account_id = ?
-            ORDER BY realm_id ASC, difficulty ASC, id ASC
-            """,
-            (acc_id,),
-        ).fetchall()
-        for qr in q_rows:
-            try:
-                opts = json.loads(qr["options_json"] or "[]")
-            except Exception:
-                opts = []
-            all_questions.append({
-                "id": qr["id"],
-                "q_num": qr["q_num"],
-                "node_num": qr["node_num"],
-                "realm_id": qr["realm_id"],
-                "chapter": qr["chapter"] or "",
-                "difficulty": int(qr["difficulty"] or 3),
-                "bloom_level": qr["bloom_level"] or "understand",
-                "question": qr["question"] or "",
-                "options": opts,
-                "explanation": qr["explanation"] or "",
-                "solved": bool(qr["solved"]),
-                "wrong_attempts": int(qr["wrong_attempts"] or 0),
-                "ai_source": qr["ai_source"] or "",
-            })
-
-        fc_rows = cur.execute(
-            """
-            SELECT id, realm_id, fc_num, tag, front, prompt, back, next_review_date
-            FROM flashcards
-            WHERE account_id = ?
-            ORDER BY realm_id ASC, fc_num ASC, id ASC
-            """,
-            (acc_id,),
-        ).fetchall()
-        for fr in fc_rows:
-            all_flashcards.append({
-                "id": fr["id"],
-                "realm_id": fr["realm_id"],
-                "fc_num": fr["fc_num"],
-                "tag": fr["tag"] or "THẺ GHI NHỚ",
-                "front": fr["front"] or "",
-                "prompt": fr["prompt"] or "",
-                "back": fr["back"] or "",
-                "next_review_date": fr["next_review_date"] or "",
-                "mastery": 100 if fr["next_review_date"] else 0,
-            })
-    finally:
-        repo._close_conn(conn)
+    extra = repo.get_town_extra_state(acc_id)
+    caught_bosses = extra["caught_bosses"]
+    shiny_bosses = extra["shiny_bosses"]
+    active_companion = extra["active_companion"]
+    equipped_relic = extra["equipped_relic"]
+    all_questions = extra["all_questions"]
+    all_flashcards = extra["all_flashcards"]
 
     enriched_bosses = []
     for b in (state.get("boss_list") or []):

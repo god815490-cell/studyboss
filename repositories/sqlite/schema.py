@@ -442,33 +442,8 @@ def init_sqlite_schema(repo, force_reset: bool = False) -> None:
             conn.commit()
         else:
             run_safe_migrations(cur)
-            cur.executemany("INSERT OR REPLACE INTO shop_catalog VALUES (?,?,?,?,?,?,?,?)", SHOP_CATALOG_SEED)
-            cur.execute("UPDATE boss_progress SET realm_id = 'vat-ly' WHERE realm_id = 'vat-ly-dai-cuong'")
-            acc_rows = cur.execute("SELECT id FROM accounts").fetchall()
-            for row in acc_rows:
-                acc_id = row["id"]
-                for b in STARTER_BOSSES:
-                    cur.execute(
-                        """
-                        INSERT OR IGNORE INTO boss_progress
-                        (account_id, boss_id, name, chapter_label, realm_id, hp, max_hp, weakness, quote,
-                         svg_type, accent_color, reward_xp, reward_gold, defeated, phase2_matched_json)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]')
-                        """,
-                        (acc_id, *b),
-                    )
-                for q in BLOOM_EXTRA_QUESTIONS:
-                    rid, qnum, nnum, chap, diff, bloom, qtxt, opts, corr, expl = q
-                    cur.execute(
-                        """
-                        INSERT OR IGNORE INTO questions
-                        (account_id, realm_id, q_num, node_num, chapter, difficulty, bloom_level, question,
-                         options_json, correct, explanation, source_excerpt, source_page,
-                         confidence_score, confidence_level, ai_source, solved, wrong_attempts)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 0, 0.95, 'high', 'Bộ Đề Chuẩn Bloom', 0, 0)
-                        """,
-                        (acc_id, rid, qnum, nnum, chap, diff, bloom, qtxt, json.dumps(opts, ensure_ascii=False), corr, expl),
-                    )
+            from repositories.sqlite.starter_content import sync_existing_accounts_starter_content
+            sync_existing_accounts_starter_content(cur)
             conn.commit()
 
         repo._close_conn(conn)

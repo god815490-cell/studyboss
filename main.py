@@ -67,12 +67,10 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="StudyBoss 3.1 — Củng Cố Học Tập AI RPG", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-
-# Đảm bảo schema SQLite luôn được khởi tạo ngay cả trên môi trường Serverless (Vercel)
 try:
     init_db(False)
 except Exception as _boot_exc:
-    logger.warning("Khởi tạo DB lúc import gặp cảnh báo: %s", _boot_exc)
+    logger.warning("Init DB cảnh báo: %s", _boot_exc)
 
 
 @app.middleware("http")

@@ -175,154 +175,15 @@ STARTER_REALMS = [
     },
 ]
 
-BOSS_RARITY_META = {
-    "common": {"label": "Thường", "color": "#2b9348", "bg": "#e9f7ec", "basic": (0.35, 0.70), "great": (0.70, 0.95), "order": 1},
-    "rare": {"label": "Hiếm", "color": "#2563eb", "bg": "#e8f0fe", "basic": (0.20, 0.50), "great": (0.50, 0.85), "order": 2},
-    "epic": {"label": "Sử Thi", "color": "#7c3aed", "bg": "#f3e8ff", "basic": (0.10, 0.35), "great": (0.35, 0.70), "order": 3},
-    "legendary": {"label": "Huyền Thoại", "color": "#d97706", "bg": "#fef3c7", "basic": (0.03, 0.15), "great": (0.15, 0.40), "order": 4},
-}
-
-BOSS_RARITY_MAP = {
-    "slime": "common",
-    "voltchu": "common",
-    "aquafin": "common",
-    "starwing": "common",
-    "cyber_owl": "common",
-    "crystal_beetle": "common",
-    "pyrokit": "rare",
-    "lunacat": "rare",
-    "dragon": "rare",
-    "golem": "rare",
-    "phoenix": "rare",
-    "frost_wolf": "rare",
-    "sphinx": "rare",
-    "dracrystal": "epic",
-    "hydra": "epic",
-    "kraken": "epic",
-    "thunder_griffin": "epic",
-    "shadow_knight": "epic",
-    "magma_tortoise": "epic",
-    "titan": "legendary",
-    "void_serpent": "legendary",
-    "rayquaza": "legendary",
-}
-
-
-def get_boss_rarity(boss_id: str, max_hp: int = 1000) -> str:
-    bid = str(boss_id or "").lower()
-    if bid in BOSS_RARITY_MAP:
-        return BOSS_RARITY_MAP[bid]
-    for prefix in ("slime", "cyber_owl", "crystal_beetle"):
-        if prefix in bid:
-            return "common"
-    for prefix in ("titan", "void_serpent", "legend"):
-        if prefix in bid:
-            return "legendary"
-    for prefix in ("hydra", "kraken", "shadow_knight", "magma_tortoise", "thunder_griffin"):
-        if prefix in bid:
-            return "epic"
-    if max_hp >= 1400:
-        return "legendary"
-    if max_hp >= 1150:
-        return "epic"
-    if max_hp >= 900:
-        return "rare"
-    return "common"
-
-
-STARTER_BOSSES = [
-    ("slime", "Slime Giới Hạn", "Boss Chương 1 · Rừng Giới Hạn", "giai-tich-1", 400, 600, r"Định lý kẹp & giới hạn $\lim_{x\to 0} \frac{\sin x}{x} = 1$", r"Ta sẽ nuốt chửng mọi hàm số không liên tục tại $x \to 0$!", "slime", "#34d399", 180, 90, 1),
-    ("dragon", "Rồng Đạo Hàm", "Boss Chương 2 · Sa Mạc Đạo Hàm", "giai-tich-1", 560, 1000, r"Quy tắc chuỗi $[f(g(x))]' = f'(g(x))\cdot g'(x)$ (x2 sát thương)", r"Ngươi quên nhân đạo hàm hàm trong ư? Hãy nhận lấy ngọn lửa $\frac{\partial}{\partial x}$!", "dragon", "#ff4d6d", 250, 120, 0),
-    ("hydra", "Hydra Tích Phân", "Boss Chương 3 · Đầm Lầy Tích Phân", "giai-tich-1", 900, 1200, r"Đổi biến số & tích phân từng phần $\int u\,dv = uv - \int v\,du$", r"Mỗi lần ngươi đổi biến sai, ta lại mọc thêm một cái đầu!", "hydra", "#f5c542", 320, 160, 0),
-    ("golem", "Golem Phân Phối", "Boss Xác Suất · Pháo Đài Ngẫu Nhiên", "xac-suat", 850, 1100, r"Kỳ vọng $E(X) = \sum x_i P(X=x_i)$ & Phân phối chuẩn Gauss", r"Xác suất ngươi vượt qua lớp giáp đá $\sum$ của ta chỉ là $0.01\%$!", "golem", "#60a5fa", 280, 140, 0),
-    ("titan", "Titan Ôn Thi Cuối Kỳ", "Raid Boss Tổng Hợp · Lâu Đài Chuỗi Số", "giai-tich-1", 1400, 2000, r"Tổng hợp 8 chương Giải tích & Chuỗi lũy thừa $\sum_{n=0}^{\infty} a_n x^n$", r"Ta là sự hội tụ của mọi kỳ thi cuối kỳ! Cả tổ đội của ngươi đã sẵn sàng chưa?", "titan", "#8b5cf6", 800, 350, 0),
-    ("phoenix", "Phượng Hoàng Chuỗi Số", "Boss Hỏa Diệm · Tháp Chuỗi Hội Tụ", "giai-tich-1", 950, 950, r"Tiêu chuẩn D'Alembert & Cauchy cho chuỗi dương", r"Từ tro tàn của chuỗi phân kỳ, ta lại tái sinh rực cháy!", "phoenix", "#f97316", 290, 145, 0),
-    ("kraken", "Kraken Ma Trận", "Boss Biển Sâu · Vực Thẳm Định Thức", "giai-tich-1", 1100, 1100, r"Tính định thức $\det(A)$ & ma trận nghịch đảo", r"8 xúc tu ma trận của ta sẽ siết chặt mọi phép biến đổi sơ cấp!", "kraken", "#0ea5e9", 310, 155, 0),
-    ("sphinx", "Nhân Sư Logic", "Boss Kim Tự Tháp · Mê Cung Mệnh Đề", "xac-suat", 1050, 1050, r"Công thức Bayes & Xác suất có điều kiện $P(A|B)$", r"Giải được câu đố xác suất của ta, ngươi mới xứng đáng bước qua!", "sphinx", "#eab308", 300, 150, 0),
-    ("cyber_owl", "Cú Mèo Thuật Toán", "Boss Bóng Đêm · Tháp Đệ Quy", "xac-suat", 900, 900, r"Độ phức tạp $O(n\log n)$ & tổ hợp chỉnh hợp", r"Đôi mắt số học của ta nhìn thấu mọi lỗi sai trong tư duy của ngươi!", "cyber_owl", "#06b6d4", 260, 130, 0),
-    ("frost_wolf", "Sói Băng Nhiệt Động", "Boss Tuyết Sơn · Đỉnh Entropy", "vat-ly", 1000, 1000, r"Nguyên lý I & II Nhiệt động lực học $\Delta U = Q + A$", r"Hơi thở băng giá của ta sẽ đưa nhiệt độ của ngươi về 0 Kelvin!", "frost_wolf", "#38bdf8", 275, 135, 0),
-    ("thunder_griffin", "Điểu Sư Điện Từ", "Boss Bão Tố · Đỉnh Maxwell", "vat-ly", 1150, 1150, r"Định luật Faraday & Lực Lorentz $\vec{F} = q(\vec{v}\times\vec{B})$", r"Sấm sét cảm ứng điện từ sẽ đánh tan mọi công thức thuộc vẹt!", "thunder_griffin", "#facc15", 330, 165, 0),
-    ("shadow_knight", "Kỵ Sĩ Bóng Đêm", "Boss Pháo Đài · Đấu Trường Cực Trị", "giai-tich-1", 1250, 1250, r"Tìm cực đại, cực tiểu & điểm uốn $f''(x) = 0$", r"Thanh kiếm cực trị của ta chưa từng nương tay với ai quên xét dấu!", "shadow_knight", "#6366f1", 360, 180, 0),
-    ("crystal_beetle", "Bọ Pha Lê Quang Học", "Boss Hang Pha Lê · Lăng Kính Giao Thoa", "vat-ly", 980, 980, r"Giao thoa ánh sáng & định luật khúc xạ Snell", r"Lớp giáp pha lê của ta sẽ tán sắc mọi đòn tấn công thiếu chính xác!", "crystal_beetle", "#ec4899", 285, 140, 0),
-    ("magma_tortoise", "Rùa Dung Nham Cơ Học", "Boss Núi Lửa · Lò Bảo Toàn", "vat-ly", 1300, 1300, r"Bảo toàn động lượng & cơ năng $W = W_đ + W_t$", r"Mai đá dung nham của ta nặng hàng tấn — hãy dùng định luật Newton mà đẩy!", "magma_tortoise", "#ef4444", 350, 175, 0),
-    ("void_serpent", "Xà Vương Không Gian", "Boss Huyền Thoại · Khe Nứt Vector", "xac-suat", 1450, 1450, r"Phân phối chuẩn nhiều chiều & tích phân đường", r"Ta uốn cong cả không gian đa chiều — ngươi đủ bản lĩnh thu phục ta không?", "void_serpent", "#a855f7", 450, 220, 0),
-    ("voltchu", "Chuột Điện Voltchu", "StudyMon Thường · Thảo Nguyên Điện Từ", "vat-ly", 620, 620, r"Định luật Ohm & dòng điện cơ bản", r"Pika-Volt! Hãy chứng minh kiến thức điện học của cậu đi!", "voltchu", "#facc15", 170, 85, 0),
-    ("pyrokit", "Cáo Lửa Pyrokit", "StudyMon Hiếm · Đồi Nhiệt Lượng", "vat-ly", 880, 880, r"Nhiệt dung riêng & truyền nhiệt", r"Đuôi lửa của tớ sẽ thử thách khả năng tính nhiệt động của cậu!", "pyrokit", "#f97316", 240, 120, 0),
-    ("aquafin", "Rùa Sóng Aquafin", "StudyMon Thường · Hồ Giải Tích", "giai-tich-1", 600, 600, r"Giới hạn hàm số & tính liên tục", r"Bong bóng giới hạn sẽ giúp cậu ôn lại nền tảng Giải tích!", "aquafin", "#38bdf8", 175, 85, 0),
-    ("dracrystal", "Rồng Pha Lê Dracrystal", "StudyMon Sử Thi · Hang Tích Phân", "giai-tich-1", 1120, 1120, r"Tích phân xác định & diện tích hình phẳng", r"Vảy pha lê của tớ chỉ tan chảy trước lời giải tích phân chuẩn xác!", "dracrystal", "#06b6d4", 320, 160, 0),
-    ("starwing", "Bướm Sao Starwing", "StudyMon Thường · Vườn Tổ Hợp", "xac-suat", 610, 610, r"Quy tắc cộng, quy tắc nhân & tổ hợp", r"Cánh sao lấp lánh mang đến những câu hỏi xác suất khởi động!", "starwing", "#f472b6", 175, 85, 0),
-    ("lunacat", "Mèo Trăng Lunacat", "StudyMon Hiếm · Đêm Xác Suất", "xac-suat", 900, 900, r"Biến cố độc lập & công thức xác suất đầy đủ", r"Ánh trăng sẽ kiểm tra trực giác xác suất của cậu đấy!", "lunacat", "#a855f7", 250, 125, 0),
-    ("rayquaza", "Thần Long Rayquaza", "Boss Huyền Thoại · Đỉnh Bầu Trời Vật Lý", "vat-ly", 1800, 1800, r"Tổng hợp Cơ học, Điện từ trường & Quang lượng tử", r"Ta ngự trị tầng khí quyển — chỉ bậc thầy Vật lý mới xứng đáng thu phục ta!", "rayquaza", "#10b981", 650, 320, 0),
-]
-
-# Bộ câu hỏi mở rộng chuẩn thang Bloom (Độ khó 1..5) cho cả 3 môn để mỗi bậc độ hiếm Boss có bộ đề riêng biệt
-BLOOM_EXTRA_QUESTIONS = [
-    # --- GIẢI TÍCH 1 (thêm câu đủ 4 bậc Bloom: 1-2, 3, 4, 5) ---
-    ("giai-tich-1", 7, 1, "CH.1 · GIỚI HẠN CƠ BẢN", 1, "remember", r"Giới hạn cơ bản $\lim_{x \to 0} \frac{\sin x}{x}$ có giá trị bằng bao nhiêu?", [r"$0$", r"$1$", r"$\infty$", r"$-1$"], 1, r"Đây là giới hạn lượng giác cơ bản: $\lim_{x\to 0}\frac{\sin x}{x} = 1$."),
-    ("giai-tich-1", 8, 2, "CH.2 · ĐẠO HÀM CƠ BẢN", 2, "understand", r"Đạo hàm của hàm số $f(x) = e^{3x}$ là?", [r"$e^{3x}$", r"$3e^{3x}$", r"$3xe^{3x-1}$", r"$\frac{1}{3}e^{3x}$"], 1, r"Theo quy tắc chuỗi: $(e^{u})' = u' e^u \Rightarrow (e^{3x})' = 3e^{3x}$."),
-    ("giai-tich-1", 9, 2, "CH.2 · ĐẠO HÀM & TIẾP TUYẾN", 3, "apply", r"Hệ số góc tiếp tuyến của đồ thị $y = x^3 - 3x + 1$ tại điểm có hoành độ $x = 2$ là?", [r"$6$", r"$9$", r"$12$", r"$3$"], 1, r"$y' = 3x^2 - 3 \Rightarrow y'(2) = 3(4) - 3 = 9$."),
-    ("giai-tich-1", 10, 3, "CH.3 · TÍCH PHÂN TỪNG PHẦN", 3, "apply", r"Nguyên hàm $\int x e^x\,dx$ bằng?", [r"$x e^x + C$", r"$(x - 1)e^x + C$", r"$(x + 1)e^x + C$", r"$\frac{x^2}{2}e^x + C$"], 1, r"Đặt $u = x, dv = e^x dx \Rightarrow \int x e^x dx = x e^x - e^x + C = (x-1)e^x + C$."),
-    ("giai-tich-1", 11, 3, "CH.3 · BẪY TÍCH PHÂN SUY RỘNG", 4, "analyze_trap", r"Tích phân suy rộng $\int_1^{+\infty} \frac{1}{x^p}\,dx$ hội tụ khi và chỉ khi?", [r"$p > 0$", r"$p \ge 1$", r"$p > 1$", r"$p < 1$"], 2, r"Khi $p = 1$, $\int_1^\infty \frac{dx}{x} = \ln x|_1^\infty = +\infty$ (phân kỳ). Do đó chỉ hội tụ khi $p > 1$."),
-    ("giai-tich-1", 12, 4, "CH.4 · CHUỖI SỐ & HỘI TỤ", 5, "evaluate", r"Chuỗi điều hòa đan dấu $\sum_{n=1}^{\infty} \frac{(-1)^{n-1}}{n}$ có tính chất nào?", [r"Hội tụ tuyệt đối", r"Bán hội tụ (hội tụ có điều kiện)", r"Phân kỳ ra $+\infty$", r"Phân kỳ dao động"], 1, r"Theo tiêu chuẩn Leibniz chuỗi hội tụ, nhưng $\sum \frac{1}{n}$ phân kỳ nên nó là bán hội tụ."),
-    ("giai-tich-1", 13, 4, "CH.4 · CỰC TRỊ & TỐI ƯU", 5, "evaluate", r"Hàm số $f(x) = x^3 - 3x^2 + 2$ có điểm uốn tại hoành độ nào?", [r"$x = 0$", r"$x = 1$", r"$x = 2$", r"$x = -1$"], 1, r"$f''(x) = 6x - 6 = 0 \Leftrightarrow x = 1$ và $f''(x)$ đổi dấu qua $x = 1$."),
-
-    # --- XÁC SUẤT THỐNG KÊ (đủ 4 bậc Bloom: 1-2, 3, 4, 5) ---
-    ("xac-suat", 3, 1, "CH.1 · KHÔNG GIAN MẪU", 1, "remember", r"Tung 1 đồng xu cân đối 2 lần. Xác suất để cả 2 lần đều ra mặt Sấp là?", [r"$0.5$", r"$0.25$", r"$0.75$", r"$0.125$"], 1, r"Hai lần tung độc lập nên $P(SS) = 0.5 \times 0.5 = 0.25$."),
-    ("xac-suat", 4, 1, "CH.1 · BIẾN CỐ ĐỘC LẬP", 2, "understand", r"Nếu $A$ và $B$ là hai biến cố độc lập với $P(A)=0.4, P(B)=0.5$ thì $P(A \cup B)$ bằng?", [r"$0.9$", r"$0.7$", r"$0.2$", r"$0.8$"], 1, r"$P(A \cup B) = P(A) + P(B) - P(A)P(B) = 0.4 + 0.5 - 0.2 = 0.7$."),
-    ("xac-suat", 5, 2, "CH.2 · PHÂN PHỐI NHỊ THỨC", 3, "apply", r"Biến ngẫu nhiên $X \sim B(n=10, p=0.3)$ có kỳ vọng $E(X)$ và phương sai $\text{Var}(X)$ lần lượt là?", [r"$3$ và $2.1$", r"$3$ và $0.9$", r"$7$ và $2.1$", r"$3$ và $3$"], 0, r"Với phân phối nhị thức: $E(X) = np = 3$, $\text{Var}(X) = np(1-p) = 10(0.3)(0.7) = 2.1$."),
-    ("xac-suat", 6, 3, "CH.3 · PHÂN PHỐI CHUẨN", 3, "apply", r"Với $X \sim N(\mu=10, \sigma^2=4)$, quy tắc 68-95-99.7 cho biết khoảng $[8, 12]$ chứa khoảng bao nhiêu % dữ liệu?", [r"$50\%$", r"$68\%$", r"$95\%$", r"$99.7\%$"], 1, r"$\sigma = \sqrt{4} = 2$, nên $[8, 12] = [\mu-\sigma, \mu+\sigma]$ chứa khoảng $68\%$."),
-    ("xac-suat", 7, 2, "CH.2 · BẪY TÍNH ĐỘC LẬP & XUNG KHẮC", 4, "analyze_trap", r"Cho $P(A) > 0, P(B) > 0$. Nếu $A$ và $B$ xung khắc ($A \cap B = \emptyset$) thì chúng có độc lập không?", [r"Luôn độc lập", r"Không bao giờ độc lập", r"Chỉ độc lập khi $P(A)=P(B)$", r"Tùy vào không gian mẫu"], 1, r"Xung khắc nghĩa là $P(A\cap B)=0 \ne P(A)P(B) > 0$, nên KHÔNG BAO GIỜ độc lập!"),
-    ("xac-suat", 8, 3, "CH.3 · PHÂN TÍCH PHƯƠNG SAI TỔNG", 4, "analyze_trap", r"Nếu $X, Y$ độc lập có $\text{Var}(X)=2, \text{Var}(Y)=3$, thì $\text{Var}(2X - Y)$ bằng bao nhiêu?", [r"$1$", r"$5$", r"$11$", r"$7$"], 2, r"$\text{Var}(aX + bY) = a^2\text{Var}(X) + b^2\text{Var}(Y) = 4(2) + (-1)^2(3) = 11$ (chú ý dấu trừ bình phương thành cộng!)."),
-    ("xac-suat", 9, 4, "CH.4 · KIỂM ĐỊNH GIẢ THUYẾT", 5, "evaluate", r"Trong kiểm định giả thuyết với mức ý nghĩa $\alpha = 0.05$, khi nào ta bác bỏ giả thuyết gốc $H_0$?", [r"Khi $p\text{-value} > 0.05$", r"Khi $p\text{-value} < 0.05$", r"Khi $p\text{-value} = 1$", r"Khi kích thước mẫu $n < 30$"], 1, r"Nếu $p\text{-value} < \alpha$, bằng chứng thống kê đủ mạnh để bác bỏ $H_0$."),
-    ("xac-suat", 10, 4, "CH.4 · ĐỊNH LÝ BAYES NÂNG CAO", 5, "evaluate", r"Một xét nghiệm có độ nhạy 99% và tỷ lệ dương tính giả 1%. Nếu tỷ lệ mắc bệnh thực tế chỉ 0.1%, xác suất mắc bệnh thật khi test dương tính là khoảng?", [r"Khoảng $99\%$", r"Khoảng $90\%$", r"Dưới $10\%$ (Nghịch lý tỷ lệ nền)", r"Đúng $50\%$"], 2, r"Theo Bayes: $P(D|+) \approx \frac{0.99 \times 0.001}{0.99 \times 0.001 + 0.01 \times 0.999} \approx 9\%$ — minh họa kinh điển của Base Rate Fallacy!"),
-
-    # --- VẬT LÝ ĐẠI CƯƠNG (đủ 4 bậc Bloom: 1-2, 3, 4, 5) ---
-    ("vat-ly", 2, 1, "CH.1 · ĐƠN VỊ & ĐỘNG NĂNG", 1, "remember", r"Biểu thức động năng tịnh tiến của vật khối lượng $m$ chuyển động với vận tốc $v$ là?", [r"$W_đ = mv$", r"$W_đ = \frac{1}{2}mv^2$", r"$W_đ = mgh$", r"$W_đ = mv^2$"], 1, r"Động năng tịnh tiến: $W_đ = \frac{1}{2}mv^2$."),
-    ("vat-ly", 3, 2, "CH.2 · NGUYÊN LÝ I NHIỆT ĐỘNG", 2, "understand", r"Trong quá trình đẳng tích ($V = \text{const}$) của khí lý tưởng, công cơ học $A$ bằng bao nhiêu?", [r"$A = 0$", r"$A = p\Delta V > 0$", r"$A = nRT$", r"$A = Q$"], 0, r"Vì thể tích không đổi ($\Delta V = 0$) nên công $A = -\int p\,dV = 0$."),
-    ("vat-ly", 4, 1, "CH.1 · BẢO TOÀN ĐỘNG LƯỢNG", 3, "apply", r"Vật $m_1 = 2\text{ kg}$ chạy $v_1 = 6\text{ m/s}$ va chạm mềm vào vật $m_2 = 4\text{ kg}$ đứng yên. Vận tốc hệ sau va chạm là?", [r"$1\text{ m/s}$", r"$2\text{ m/s}$", r"$3\text{ m/s}$", r"$4\text{ m/s}$"], 1, r"Bảo toàn động lượng: $v = \frac{m_1 v_1}{m_1 + m_2} = \frac{2 \times 6}{2 + 4} = 2\text{ m/s}$."),
-    ("vat-ly", 5, 3, "CH.3 · LỰC LORENTZ", 3, "apply", r"Hạt mang điện $q$ bay vuông góc vào từ trường đều $\vec{B}$ với vận tốc $v$. Quỹ đạo của hạt là?", [r"Đường thẳng đều", r"Đường tròn đều", r"Đường Parabol", r"Đứng yên"], 1, r"Lực Lorentz luôn vuông góc với $\vec{v}$, đóng vai trò lực hướng tâm nên quỹ đạo là đường tròn đều."),
-    ("vat-ly", 6, 3, "CH.3 · BẪY CẢM ỨNG ĐIỆN TỪ", 4, "analyze_trap", r"Một khung dây dẫn chuyển động tịnh tiến đều trong một từ trường đều rộng vô hạn. Suất điện động cảm ứng trong khung bằng?", [r"Tỉ lệ thuận với $v$", r"Tỉ lệ thuận với $B$", r"Bằng $0$", r"Đạt cực đại"], 2, r"Từ thông $\Phi_B = B S \cos\alpha$ KHÔNG ĐỔI theo thời gian $\Rightarrow \mathcal{E}_c = -\frac{d\Phi_B}{dt} = 0$!"),
-    ("vat-ly", 7, 2, "CH.2 · HIỆU SUẤT CARNOT", 4, "analyze_trap", r"Động cơ nhiệt lý tưởng Carnot hoạt động giữa nguồn nóng $600\text{ K}$ và nguồn lạnh $300\text{ K}$ có hiệu suất cực đại là?", [r"$100\%$", r"$50\%$", r"$75\%$", r"$25\%$"], 1, r"Hiệu suất Carnot: $H = 1 - \frac{T_2}{T_1} = 1 - \frac{300}{600} = 50\%$."),
-    ("vat-ly", 8, 4, "CH.4 · HIỆU ỨNG QUANG ĐIỆN", 5, "evaluate", r"Để xảy ra hiện tượng quang điện ngoài trên kim loại có công thoát $A$, bước sóng ánh sáng kích thích $\lambda$ phải thỏa mãn?", [r"$\lambda \ge \frac{hc}{A}$", r"$\lambda \le \frac{hc}{A}$", r"Cường độ sáng càng lớn càng tốt bất kể $\lambda$", r"$\lambda = 0$"], 1, r"Năng lượng photon $\frac{hc}{\lambda} \ge A \Leftrightarrow \lambda \le \frac{hc}{A} = \lambda_0$."),
-    ("vat-ly", 9, 4, "CH.4 · TỔNG HỢP NGUYÊN LÝ II & ENTROPY", 5, "evaluate", r"Theo Nguyên lý II Nhiệt động lực học, trong một hệ cô lập, quá trình tự diễn biến bất thuận nghịch luôn làm Entropy $S$ thay đổi thế nào?", [r"$\Delta S < 0$", r"$\Delta S = 0$", r"$\Delta S > 0$", r"Không xác định"], 2, r"Trong hệ cô lập, mọi quá trình thực (bất thuận nghịch) đều làm tăng Entropy: $\Delta S > 0$."),
-]
-
-SHOP_CATALOG_SEED = [
-    ("ball_basic", "consumable", "Bóng Học Thuật", "Bóng bắt Boss giá rẻ — tỷ lệ thấp (đánh giảm HP Boss để dễ bắt hơn!)", "🔴", 80, 99, "ball_basic"),
-    ("ball_great", "consumable", "Siêu Bóng Tri Thức", "Bóng bắt Boss trung cấp — tỷ lệ thu phục cao (50% → 90%)", "🔵", 220, 99, "ball_great"),
-    ("ball_master", "consumable", "Master Ball Thủ Khoa", "Bóng huyền thoại — 100% CHẮC CHẮN bắt được mọi Boss!", "🟣", 650, 99, "ball_master"),
-    ("heal", "consumable", "Bình máu", "Hồi 1 tim ngay trong trận Boss", "❤️", 120, 99, "heal"),
-    ("fifty", "consumable", "Gợi ý 50/50", "Loại bỏ 2 đáp án sai trong câu hỏi", "½", 80, 99, "fifty"),
-    ("skip", "consumable", "Bỏ qua câu", "Qua câu hỏi hiện tại mà không mất tim", "»", 150, 99, "skip"),
-    ("freeze", "consumable", "Đóng băng chuỗi", "Giữ chuỗi ngày học khi bận 1 ngày", "❄️", 200, 3, "freeze"),
-    ("av_knight", "avatar", "Hiệp Sĩ Giải Tích", "Giáp bạc hoàng gia, kiếm thép & khiên xanh cổ điển", "🛡️", 0, 1, "Hiệp Sĩ Giải Tích"),
-    ("av_trainer", "avatar", "Nhà Huấn Luyện Đỏ", "Mũ lưỡi trai đỏ, balo phiêu lưu & Pokéball chuẩn Pokémon", "🧢", 150, 1, "Nhà Huấn Luyện Đỏ"),
-    ("av_ninja", "avatar", "Nhẫn Giả Bóng Đêm", "Khăn choàng đỏ, dao Chakra băng & tốc chạy cực nhanh (+25%)", "🥷", 350, 1, "Nhẫn Giả Bóng Đêm"),
-    ("av_mage", "avatar", "Đại Pháp Sư Đạo Hàm", "Mũ phù thủy tinh vân tím & quyền trượng pha lê vàng", "🧙", 500, 1, "Đại Pháp Sư Đạo Hàm"),
-    ("av_cyber", "avatar", "Học Giả Tương Lai", "Kính thực tế ảo Neon xanh, áo khoác trắng & vòng hologram (+15% tốc độ)", "🤖", 600, 1, "Học Giả Tương Lai"),
-    ("av_dragon", "avatar", "Kỵ Sĩ Rồng Lửa", "Giáp rồng đỏ rực, cặp sừng vàng & thanh kiếm lửa tối thượng", "🐉", 800, 1, "Kỵ Sĩ Rồng Lửa"),
-    ("av_royal", "avatar", "Vương Giả Tri Thức", "Vương miện vàng đính ngọc, áo choàng lông trắng & quyền trượng hoàng gia", "👑", 950, 1, "Vương Giả Tri Thức"),
-    ("av_celestial", "avatar", "Chiến Binh Tinh Tú", "Huyền thoại! Cánh tinh tú băng lam, vòng hào quang vàng & trượng ánh sao", "✨", 1200, 1, "Chiến Binh Tinh Tú"),
-    ("th_night", "theme", "Nền Đêm Học Thuật", "Giao diện Đêm sâu chuẩn bảo vệ mắt", "🌌", 0, 1, "night"),
-    ("th_sunset", "theme", "Nền Hoàng Hôn Đỏ", "Giao diện Hoàng hôn chiến đấu rực lửa", "🌅", 350, 1, "sunset"),
-    ("th_emerald", "theme", "Nền Rừng Ngọc Bích", "Giao diện Ngọc bích thư thái", "🌲", 350, 1, "emerald"),
-    ("fr_gold", "frame", "Khung Vàng Hoàng Gia", "Khung viền vàng mặc định của Học viên", "🟨", 0, 1, "frame_gold"),
-    ("fr_ice", "frame", "Khung Băng Tinh Khiết", "Khung viền xanh băng huyền ảo", "💎", 400, 1, "frame_ice"),
-    ("fr_fire", "frame", "Khung Rồng Lửa", "Khung viền rực cháy của Kỵ sĩ", "🔥", 600, 1, "frame_fire"),
-    ("relic_catch", "relic", "Bùa Thu Phục", "+12% tỷ lệ bắt Boss khi ném Bóng Thường / Siêu Bóng", "📿", 280, 1, "relic_catch"),
-    ("relic_heart", "relic", "Giáp Sinh Mệnh", "Tăng máu tối đa trong trận Boss từ 3 Tim → 4 Tim", "🛡️", 350, 1, "relic_heart"),
-    ("relic_atk", "relic", "Nhẫn Sát Thương", "Trả lời đúng gây thêm +35% sát thương lên Boss", "💍", 400, 1, "relic_atk"),
-    ("relic_gold", "relic", "Túi Vàng Tri Thức", "Tăng +30% Vàng nhận được khi thắng Quiz & bắt Boss", "💰", 320, 1, "relic_gold"),
-    ("relic_xp", "relic", "Huy Hiệu Học Bá", "Tăng +25% EXP nhận được để lên cấp nhanh hơn", "⚡", 320, 1, "relic_xp"),
-]
-
-DEFAULT_RAID_LOGS = [
-    {"actor": "Linh", "action": "hạ 1 câu sét đánh", "dmg": "-420"},
-    {"actor": "Peter", "action": "combo ×8", "dmg": "-960"},
-    {"actor": "Minh", "action": "giải cứu 3 câu hầm ngục", "dmg": "-300"},
-    {"actor": "An", "action": "dùng bình máu cho cả nhóm", "dmg": "+1 ❤️"},
-    {"actor": "Titan", "action": "vào giai đoạn 2 lúc 50% HP", "dmg": "🔥"},
-]
+from repositories.sqlite.starter_content import (
+    BLOOM_EXTRA_QUESTIONS,
+    BOSS_RARITY_MAP,
+    BOSS_RARITY_META,
+    DEFAULT_RAID_LOGS,
+    SHOP_CATALOG_SEED,
+    STARTER_BOSSES,
+    get_boss_rarity,
+)
 
 
 def seed_account_world(cur: sqlite3.Cursor, acc_id: str, user_name: str, is_starter_hero: bool = False) -> None:
@@ -356,6 +217,16 @@ def seed_account_world(cur: sqlite3.Cursor, acc_id: str, user_name: str, is_star
                     acc_id, r["id"], n["num"], n["name"], n["area"], n["boss_id"], n["boss_name"],
                     n["status"], n["quiz_count"], n["fc_count"], n["accuracy"], n["quote"],
                 ),
+            )
+            # Seed starter RAG chunk cho từng chương để Gia sư AI & AI Sinh Đề có ngữ cảnh trích dẫn [Trang X]
+            chunk_text = f"{r['name']} — Chương {n['num']}: {n['name']} ({n['area']}). Trọng tâm: {n['quote']} Tổng quan học phần: {r['summary']}"
+            cur.execute(
+                """
+                INSERT OR IGNORE INTO realm_chunks
+                (account_id, realm_id, page_num, chunk_index, content)
+                VALUES (?, ?, ?, 0, ?)
+                """,
+                (acc_id, r["id"], max(1, int(n["num"]) * 18), chunk_text),
             )
         for q in r["quiz_bank"]:
             conf_lvl = q.get("confidence_level", "high")

@@ -81,6 +81,10 @@ def shop_buy_tx(repo, acc_id: str, item_id: str) -> Tuple[int, dict]:
                 cur.execute("UPDATE accounts SET theme_id = ?, inventory_json = ? WHERE id = ?", (item["meta_value"], json.dumps(inv_data), acc_id))
             elif item["category"] == "frame":
                 cur.execute("UPDATE accounts SET frame_id = ?, inventory_json = ? WHERE id = ?", (item["meta_value"], json.dumps(inv_data), acc_id))
+            elif item["category"] == "relic":
+                new_max_h = 4 if item_id == "relic_heart" else 3
+                new_h = min(new_max_h, max(int(user["hearts"]), new_max_h if item_id == "relic_heart" else int(user["hearts"])))
+                cur.execute("UPDATE accounts SET max_hearts = ?, hearts = ?, inventory_json = ? WHERE id = ?", (new_max_h, new_h, json.dumps(inv_data), acc_id))
             else:
                 cur.execute("UPDATE accounts SET inventory_json = ? WHERE id = ?", (json.dumps(inv_data), acc_id))
             action_res, msg = "equipped", f"✨ Đã trang bị {item['name']}!"
@@ -105,6 +109,10 @@ def shop_buy_tx(repo, acc_id: str, item_id: str) -> Tuple[int, dict]:
                     cur.execute("UPDATE accounts SET gold = ?, theme_id = ?, inventory_json = ? WHERE id = ?", (new_gold, item["meta_value"], json.dumps(inv_data), acc_id))
                 elif item["category"] == "frame":
                     cur.execute("UPDATE accounts SET gold = ?, frame_id = ?, inventory_json = ? WHERE id = ?", (new_gold, item["meta_value"], json.dumps(inv_data), acc_id))
+                elif item["category"] == "relic":
+                    new_max_h = 4 if item_id == "relic_heart" else 3
+                    new_h = min(new_max_h, max(int(user["hearts"]), new_max_h if item_id == "relic_heart" else int(user["hearts"])))
+                    cur.execute("UPDATE accounts SET gold = ?, max_hearts = ?, hearts = ?, inventory_json = ? WHERE id = ?", (new_gold, new_max_h, new_h, json.dumps(inv_data), acc_id))
                 else:
                     cur.execute("UPDATE accounts SET gold = ?, inventory_json = ? WHERE id = ?", (new_gold, json.dumps(inv_data), acc_id))
             else:

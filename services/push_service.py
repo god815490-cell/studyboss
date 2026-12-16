@@ -68,18 +68,7 @@ def ensure_vapid_keys() -> Dict[str, str]:
 
 
 def ensure_push_table(repo) -> None:
-    with repo.atomic_transaction() as (conn, cur):
-        cur.execute(
-            """
-            CREATE TABLE IF NOT EXISTS push_subscriptions (
-                endpoint TEXT PRIMARY KEY,
-                account_id TEXT NOT NULL,
-                subscription_json TEXT NOT NULL,
-                device_label TEXT DEFAULT '',
-                updated_at TEXT NOT NULL
-            )
-            """
-        )
+    repo.ensure_push_table()
 
 
 def save_subscription(repo, acc_id: str, sub: Dict[str, Any], device_label: str = "") -> Tuple[bool, str]:
@@ -87,44 +76,18 @@ def save_subscription(repo, acc_id: str, sub: Dict[str, Any], device_label: str 
     keys = sub.get("keys") or {}
     if not endpoint or not keys.get("p256dh") or not keys.get("auth"):
         return False, "Thiếu thông tin Push Subscription hợp lệ từ trình duyệt!"
-    ensure_push_table(repo)
-    now = datetime.datetime.now().isoformat()
-    with repo.atomic_transaction() as (conn, cur):
-        # endpoint is PRIMARY KEY -> automatically reassigns device if user switched account!
-        cur.execute(
-            """
-            INSERT INTO push_subscriptions (endpoint, account_id, subscription_json, device_label, updated_at)
-            VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(endpoint) DO UPDATE SET
-                account_id = excluded.account_id,
-                subscription_json = excluded.subscription_json,
-                device_label = excluded.device_label,
-                updated_at = excluded.updated_at
-            """,
-            (endpoint, acc_id, json.dumps(sub, ensure_ascii=False), device_label[:80], now),
-        )
+    repo.save_push_subscription(acc_id, endpoint, sub, device_label)
     return True, "✅ Đã đăng ký thiết bị nhận Web Push thành công!"
 
 
 def remove_subscription(repo, endpoint: str) -> None:
     if not endpoint:
         return
-    ensure_push_table(repo)
-    with repo.atomic_transaction() as (conn, cur):
-        cur.execute("DELETE FROM push_subscriptions WHERE endpoint = ?", (endpoint,))
+    repo.remove_push_subscription(endpoint)
 
 
 def count_account_subscriptions(repo, acc_id: str) -> int:
-    ensure_push_table(repo)
-    conn = repo.get_conn()
-    try:
-        row = conn.cursor().execute(
-            "SELECT COUNT(*) AS c FROM push_subscriptions WHERE account_id = ?",
-            (acc_id,),
-        ).fetchone()
-        return int(row["c"]) if row else 0
-    finally:
-        repo._close_conn(conn)
+    return repo.count_push_subscriptions(acc_id)
 
 
 def send_push_to_account(
@@ -138,16 +101,8 @@ def send_push_to_account(
     """Send a real Native Web Push notification to all registered devices of acc_id."""
     from pywebpush import WebPushException, webpush
 
-    ensure_push_table(repo)
     vapid = ensure_vapid_keys()
-    conn = repo.get_conn()
-    try:
-        rows = conn.cursor().execute(
-            "SELECT endpoint, subscription_json FROM push_subscriptions WHERE account_id = ?",
-            (acc_id,),
-        ).fetchall()
-    finally:
-        repo._close_conn(conn)
+    rows = repo.list_push_subscriptions(acc_id)
 
     if not rows:
         return {
