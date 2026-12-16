@@ -492,14 +492,7 @@ window.StudyBossSprites = (() => {
     return PNG_IMG_CACHE[cacheKey];
   }
 
-  function createBattleSpriteDataURL(kind, avatarId = 'av_trainer', isShiny = false) {
-    if (kind === 'hero') {
-      return getCharacterSpriteUrl(avatarId || 'av_trainer', true);
-    }
-    const pngKey = resolveMonsterKey(kind);
-    if (pngKey) {
-      return `/static/img/monsters/${pngKey}${isShiny ? '_shiny' : ''}.png?v=mega3`;
-    }
+  function createFallbackBossDataURL(kind, isShiny = false) {
     if (isShiny) {
       const prism = getPrismaticBossCanvas(kind, 1);
       const { cv, ctx } = makeCanvas(36 * 4, 30 * 4);
@@ -510,6 +503,17 @@ window.StudyBossSprites = (() => {
     const { cv, ctx } = makeCanvas(32 * 4, 26 * 4);
     ctx.drawImage(mini, 0, 0, 32 * 4, 26 * 4);
     return cv.toDataURL();
+  }
+
+  function createBattleSpriteDataURL(kind, avatarId = 'av_trainer', isShiny = false) {
+    if (kind === 'hero') {
+      return getCharacterSpriteUrl(avatarId || 'av_trainer', true);
+    }
+    const pngKey = resolveMonsterKey(kind);
+    if (pngKey) {
+      return `/static/img/monsters/${pngKey}${isShiny ? '_shiny' : ''}.png?v=mega3`;
+    }
+    return createFallbackBossDataURL(kind, isShiny);
   }
 
   function drawBossFollower(c, x, y, bossId, t, isShiny = false) {
@@ -961,6 +965,7 @@ window.StudyBossSprites = (() => {
     getOutfitPalette,
     getCharacterSpriteUrl,
     createAvatarPreviewDataURL,
-    createBattleSpriteDataURL
+    createBattleSpriteDataURL,
+    createFallbackBossDataURL
   };
 })();
