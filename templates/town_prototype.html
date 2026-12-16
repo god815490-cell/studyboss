@@ -1647,7 +1647,14 @@
 
         if (mode === 'boss') {
           const buyBtn = document.getElementById('battle-buy-balls');
-          if (buyBtn) buyBtn.onclick = () => { sfx.confirm(); openShopScreen('balls'); };
+          if (buyBtn) buyBtn.onclick = () => {
+            sfx.confirm();
+            activeBattleLabel = `${enemyName} (HP ${enemyHp}/${enemyMaxHp})`;
+            activeBattleResume = () => {
+              renderTurn('🔴 Đã mua thêm bóng! Chọn bóng để thu phục Boss ngay!');
+            };
+            openShopScreen('balls');
+          };
 
           document.querySelectorAll('.catch-ball-btn').forEach(btn => {
             btn.onclick = async () => {
@@ -1855,6 +1862,15 @@
                   sfx.confirm();
                   activeBattleLabel = `${enemyName} (Câu ${qIdx + 1})`;
                   activeBattleResume = () => {
+                    if (enemyHp <= 0) {
+                      sfx.win();
+                      showBattleReport('CHIẾN THẮNG TRẬN ĐẤU!', '🏆', d.message || 'Phần thưởng EXP và Vàng đã được lưu trực tiếp!');
+                      return;
+                    }
+                    if (playerHearts <= 0) {
+                      showBattleReport('HẾT TIM — TỔNG KẾT ĐÁNH GIÁ', '💫', 'Hãy ôn lại các câu sai bên dưới rồi quay lại phục thù nhé!');
+                      return;
+                    }
                     qIdx++;
                     eliminatedOpts.clear();
                     renderTurn('⚔️ Chào mừng quay lại trận đấu đang dở! Tiếp tục chiến đấu nhé!');
@@ -1905,7 +1921,15 @@
         return it.category === 'consumable' && !isBall;
       });
 
+      const shopResumeBanner = activeBattleResume ? `
+        <div class="rpg-card" style="margin-bottom:9px;background:#eefaf0;border-color:#2b9348;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12px;font-weight:700;color:#166534;">⚔️ Trận đang tạm dừng: ${escHtml(activeBattleLabel)}</span>
+          <button class="rpg-btn green" type="button" id="shop-resume-battle-btn">↩ Quay lại trận Boss ngay</button>
+        </div>
+      ` : '';
+
       openScreen(`🛍️ POKÉMART — CỬA HÀNG & TRANG BỊ (VÀNG: ${gold.toLocaleString('vi-VN')})`, `
+        ${shopResumeBanner}
         <div class="tab-row">
           <button class="tab-btn ${shopActiveTab === 'balls' ? 'active' : ''}" data-shoptab="balls" type="button">🔴 Bóng Bắt Boss</button>
           <button class="tab-btn ${shopActiveTab === 'relic' ? 'active' : ''}" data-shoptab="relic" type="button">⚔️ Trang Bị Chiến Đấu</button>
@@ -1963,6 +1987,16 @@
         </div>
       `);
 
+      const shopResumeBtn = document.getElementById('shop-resume-battle-btn');
+      if (shopResumeBtn && activeBattleResume) {
+        shopResumeBtn.onclick = () => {
+          sfx.confirm();
+          const fn = activeBattleResume;
+          activeBattleResume = null;
+          fn();
+        };
+      }
+
       document.querySelectorAll('.tab-btn[data-shoptab]').forEach(btn => {
         btn.onclick = () => { sfx.confirm(); openShopScreen(btn.dataset.shoptab); };
       });
@@ -1988,14 +2022,17 @@
     // =========================================================
     // 5. IN-GAME SCREEN 3: POKÉNAV — LỊCH HỌC THẬT (REAL API)
     // =========================================================
-    let selectedDayIdx = 0;
+    let selectedDayIdx = -1;
     function openCalendarScreen() {
-      const sched = gameData.schedule || [];
-      if (selectedDayIdx >= sched.length) selectedDayIdx = 0;
-      const todayIdx = sched.findIndex(d => d.is_today);
-      if (selectedDayIdx === 0 && todayIdx >= 0) selectedDayIdx = todayIdx;
+      const initSched = gameData.schedule || [];
+      if (selectedDayIdx < 0 || selectedDayIdx >= initSched.length) {
+        const todayIdx = initSched.findIndex(d => d.is_today);
+        selectedDayIdx = todayIdx >= 0 ? todayIdx : 0;
+      }
 
       function renderCal() {
+        const sched = gameData.schedule || [];
+        if (selectedDayIdx >= sched.length) selectedDayIdx = 0;
         const dayObj = sched[selectedDayIdx] || { day: 'T2', events: [] };
         const evs = dayObj.events || [];
 
@@ -2126,7 +2163,8 @@
         html += `<div style="margin-top:6px;padding-top:5px;border-top:1px dashed #c7a675;font-size:11.5px;color:#5c3a21;"><b>📄 Trích dẫn từ giáo trình:</b> ` +
           citations.slice(0, 3).map(c => {
             if (typeof c === 'string') return escHtml(c);
-            const pg = c.page ? `[Trang ${c.page}] ` : '';
+            const pgNum = c.page_num || c.page;
+            const pg = c.label ? `${escHtml(c.label)} ` : (pgNum ? `[Trang ${pgNum}] ` : '');
             const ex = c.excerpt ? escHtml(String(c.excerpt).slice(0, 120)) : '';
             return `<div style="margin-top:2px;">• <b>${pg}</b>${ex}</div>`;
           }).join('') + `</div>`;
@@ -2620,7 +2658,7 @@
             <span>Đạt <b>Combo 3 câu đúng</b> trong trận để triệu hồi & bắt dạng <b>✨ SHINY PRISMATIC</b>!</span>
             <span style="display:flex;gap:6px;">
               <button class="rpg-btn ${previewPrismatic ? 'primary' : 'blue'}" type="button" id="toggle-prism-preview" style="padding:3px 8px;font-size:11px;">
-                ${previewPrismatic ? '✨ Đang xem Prismatic' : '✨ Xem thử 15 Boss Prismatic'}
+                ${previewPrismatic ? '✨ Đang xem Prismatic' : `✨ Xem thử ${bosses.length} Boss Prismatic`}
               </button>
               ${activeComp ? `<button class="rpg-btn" type="button" id="recall-companion" style="padding:3px 8px;font-size:11px;">🔴 Thu về bóng</button>` : ''}
             </span>
@@ -2812,6 +2850,8 @@
           </div>
         `);
         document.getElementById('auth-logout-btn').onclick = async () => {
+          activeBattleResume = null;
+          activeBattleLabel = '';
           await unsubscribeNativeWebPush();
           const { data } = await apiPost('/api/logout', {});
           sfx.confirm();
@@ -2865,6 +2905,8 @@
         const password = document.getElementById('login-pass').value;
         const { data } = await apiPost('/api/login', { email, password });
         if (data.ok) {
+          activeBattleResume = null;
+          activeBattleLabel = '';
           sfx.win();
           showToast(data.message || '🎉 Đăng nhập thành công!');
           await refreshGameState();
@@ -2884,6 +2926,8 @@
         const rpg_class = document.getElementById('reg-class').value;
         const { data } = await apiPost('/api/account/create', { full_name, email, password, rpg_class });
         if (data.ok) {
+          activeBattleResume = null;
+          activeBattleLabel = '';
           sfx.win();
           showToast(data.message || '🎉 Tạo tài khoản thành công!');
           await refreshGameState();
