@@ -556,6 +556,54 @@ window.StudyBossSprites = (() => {
     c.drawImage(mini, Math.round(x - 10), Math.round(y - 16 - bounce), 20, 16);
   }
 
+  const MOUNT_CONFIGS = {
+    mt_broom: {
+      name: 'Chổi Bay Phù Thủy', mult: 1.35, pct: 35, isFlying: true,
+      w: 'clamp(56px, 8.2vw, 88px)', h: 'clamp(28px, 4.1vw, 44px)',
+      mountY: -46, seatY: -102, scale: 0.88, aura: 'aura-purple',
+      trail: ['#c084fc', '#e9d5ff', '#facc15'], tierBg: 'linear-gradient(135deg,#f3e8ff,#fef3c7)'
+    },
+    mt_cloud: {
+      name: 'Cân Đẩu Vân', mult: 1.50, pct: 50, isFlying: true,
+      w: 'clamp(58px, 8.6vw, 94px)', h: 'clamp(36px, 5.2vw, 56px)',
+      mountY: -48, seatY: -104, scale: 0.88, aura: 'aura-gold',
+      trail: ['#fef08a', '#fde047', '#fffbeb'], tierBg: 'linear-gradient(135deg,#fef9c3,#ffedd5)'
+    },
+    mt_sword: {
+      name: 'Thanh Vân Phi Kiếm', mult: 1.65, pct: 65, isFlying: true,
+      w: 'clamp(64px, 9.2vw, 100px)', h: 'clamp(32px, 4.6vw, 50px)',
+      mountY: -44, seatY: -98, scale: 0.90, aura: 'aura-cyan',
+      trail: ['#5eead4', '#22d3ee', '#fef08a'], tierBg: 'linear-gradient(135deg,#ccfbf1,#e0f2fe)'
+    },
+    mt_cyber: {
+      name: 'Mô Tô Hover Neon', mult: 1.75, pct: 75, isFlying: true,
+      w: 'clamp(60px, 8.8vw, 96px)', h: 'clamp(34px, 4.9vw, 52px)',
+      mountY: -54, seatY: -106, scale: 0.86, aura: 'aura-cyan',
+      trail: ['#38bdf8', '#22d3ee', '#f43f5e'], tierBg: 'linear-gradient(135deg,#cffafe,#e0e7ff)'
+    },
+    mt_kirin: {
+      name: 'Bạch Kỳ Lân Thánh Thú', mult: 1.85, pct: 85, isFlying: false,
+      w: 'clamp(62px, 8.8vw, 96px)', h: 'clamp(56px, 8.0vw, 88px)',
+      mountY: -86, seatY: -124, scale: 0.84, aura: 'aura-gold',
+      trail: ['#fef3c7', '#fde68a', '#93c5fd'], tierBg: 'linear-gradient(135deg,#dbeafe,#fef3c7)'
+    },
+    mt_jade_dragon: {
+      name: 'Thanh Long Ngự Thiên', mult: 2.00, pct: 100, isFlying: true,
+      w: 'clamp(68px, 9.6vw, 106px)', h: 'clamp(56px, 8.0vw, 88px)',
+      mountY: -82, seatY: -122, scale: 0.84, aura: 'aura-prism',
+      trail: ['#34d399', '#38bdf8', '#fde047', '#f472b6'], tierBg: 'linear-gradient(135deg,#d1fae5,#fef08a)'
+    }
+  };
+
+  function getMountSpriteUrl(mountId) {
+    const key = MOUNT_CONFIGS[mountId] ? mountId : 'mt_sword';
+    return `/static/img/mounts/${key}.png?v=mnt1`;
+  }
+
+  function getMountConfig(mountId) {
+    return MOUNT_CONFIGS[mountId] || null;
+  }
+
   function createAvatarPreviewDataURL(avatarId) {
     return getCharacterSpriteUrl(avatarId);
   }
@@ -964,6 +1012,8 @@ window.StudyBossSprites = (() => {
     drawBossFollower,
     getOutfitPalette,
     getCharacterSpriteUrl,
+    getMountSpriteUrl,
+    getMountConfig,
     createAvatarPreviewDataURL,
     createBattleSpriteDataURL,
     createFallbackBossDataURL

@@ -158,29 +158,43 @@
       animation: prismGlow 2.4s linear infinite;
     }
 
-    #world-companion.mounted {
-      width: clamp(58px, 8.4vw, 92px);
-      height: clamp(58px, 8.4vw, 92px);
+    /* Crisp HD Shop Mount Layer (Phi Kiếm, Cân Đẩu Vân, Kỳ Lân, Thanh Long...) */
+    #world-mount {
+      position: absolute;
+      transform: translate(-50%, -60%);
+      width: clamp(60px, 8.8vw, 96px);
+      height: clamp(36px, 5.2vw, 56px);
+      pointer-events: none;
+      display: none;
+      z-index: 15;
+      will-change: left, top, transform;
     }
 
-    #world-companion.mounted::after {
+    #world-mount img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 5px 3px rgba(0, 0, 0, 0.36));
+    }
+
+    #world-mount::after {
       content: '';
       position: absolute;
       left: 50%;
-      bottom: 3px;
-      width: 68%;
-      height: 16%;
+      bottom: -4px;
+      width: 64%;
+      height: 18%;
       transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.30);
+      background: rgba(0, 0, 0, 0.25);
       border-radius: 50%;
       z-index: -1;
     }
 
-    #world-companion.mounted.flying::after {
-      width: 56%;
-      bottom: -4px;
-      background: rgba(0, 0, 0, 0.22);
-    }
+    #world-mount.aura-gold img { filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.78)) drop-shadow(0 5px 3px rgba(0,0,0,0.34)); }
+    #world-mount.aura-cyan img { filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.82)) drop-shadow(0 5px 3px rgba(0,0,0,0.34)); }
+    #world-mount.aura-purple img { filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.80)) drop-shadow(0 5px 3px rgba(0,0,0,0.34)); }
+    #world-mount.aura-prism img { animation: prismGlow 2.6s linear infinite; }
 
     .world-actor.is-player.riding::after {
       display: none;
@@ -878,6 +892,7 @@
       <canvas id="town-canvas" width="480" height="272"></canvas>
       <div id="world-labels">
         <div id="world-companion"><img id="world-companion-img" src="" alt="Boss Companion" /></div>
+        <div id="world-mount"><img id="world-mount-img" src="" alt="Shop Mount" /></div>
       </div>
       <div id="screen-flash"></div>
       <div id="pixel-toast"></div>
@@ -906,7 +921,7 @@
       <!-- Top Center Quick Pills -->
       <div id="hud-top-bar">
         <button id="btn-account-pill" class="mini-pill" type="button" title="Đăng nhập / Đăng ký lưu tiến độ">👤 Đăng nhập</button>
-        <button id="btn-mount-pill" class="mini-pill" type="button" title="Bật/Tắt chế độ Cưỡi Boss (Phím M)" style="display:none;">🐎 Cưỡi Boss</button>
+        <button id="btn-mount-pill" class="mini-pill" type="button" title="Bật/Tắt Cưỡi Pháp Bảo & Thú Cưỡi (Phím M)" style="display:none;">⚔️ Ngự Kiếm</button>
         <button id="btn-codex-pill" class="mini-pill" type="button">📖 BÀI GIẢNG</button>
         <button id="btn-upload-pill" class="mini-pill" type="button">📄 NẠP FILE</button>
         <button id="btn-help-pill" class="mini-pill" type="button" title="Hướng dẫn chơi & phím tắt">❓ HƯỚNG DẪN</button>
@@ -922,7 +937,7 @@
 
       <!-- Bottom Left Controls -->
       <div id="hud-controls">
-        <div><span class="kbd">WASD</span> / <b>Click đất</b> đi · <span class="kbd">E</span> / <b>Click NPC</b> nói chuyện · <span class="kbd">M</span> Cưỡi Boss</div>
+        <div><span class="kbd">WASD</span> / <b>Click đất</b> đi · <span class="kbd">E</span> / <b>Click NPC</b> nói chuyện · <span class="kbd">M</span> Cưỡi Thú / Phi Kiếm</div>
         <div>Phím nhanh: <span class="kbd">1</span> Quiz · <span class="kbd">2</span> Lịch · <span class="kbd">3</span> Shop · <span class="kbd">4</span> Bài giảng</div>
       </div>
 
@@ -1033,102 +1048,88 @@
       dismount: () => [659, 494, 392].forEach((f, i) => setTimeout(() => playTone(f, 0.055, 'triangle', 0.04), i * 45))
     };
 
-    const FLYING_MOUNTS = new Set(['rayquaza', 'dragon', 'phoenix', 'dracrystal', 'starwing', 'thunder_griffin', 'cyber_owl', 'void_serpent']);
     let isMounted = localStorage.getItem('studyboss_mounted') === '1';
     const mountTrail = [];
 
-    function getBossMountStats(bossId) {
-      if (!bossId) return { mult: 1.0, pct: 0, isFlying: false, isShiny: false, name: '' };
-      const b = (gameData.boss_list || []).find(x => (x.boss_id || x.id) === bossId);
-      const rKey = String((b && b.rarity) || '').toLowerCase();
-      const rLbl = String((b && b.rarity_label) || '').toLowerCase();
-      let mult = 1.35;
-      if (rKey === 'legendary' || rLbl.includes('huyền thoại')) mult = 1.85;
-      else if (rKey === 'epic' || rLbl.includes('sử thi')) mult = 1.65;
-      else if (rKey === 'rare' || rLbl.includes('hiếm')) mult = 1.50;
-      const isShiny = (gameData.shiny_bosses || []).includes(bossId);
-      if (isShiny) mult += 0.15;
-      const key = String((b && b.svg_type) || bossId).toLowerCase();
-      const isFlying = FLYING_MOUNTS.has(key) || [...FLYING_MOUNTS].some(k => key.startsWith(k + '_'));
+    function getOwnedMountItems() {
+      return (gameData.shop_items || []).filter(i => i.category === 'mount' && Number(i.owned_count || 0) > 0);
+    }
+
+    function getActiveMountId() {
+      const owned = getOwnedMountItems();
+      if (!owned.length) return '';
+      const eq = gameData.equipped_mount || (owned.find(i => Number(i.equipped) === 1) || {}).id || '';
+      if (eq && owned.some(i => i.id === eq)) return eq;
+      return owned[0].id;
+    }
+
+    function getActiveMountStats() {
+      const mid = getActiveMountId();
+      if (!mid) return null;
+      const cfg = Sprites.getMountConfig(mid);
+      const item = (gameData.shop_items || []).find(i => i.id === mid);
+      if (!cfg) return null;
       return {
-        mult,
-        pct: Math.round((mult - 1) * 100),
-        isFlying,
-        isShiny,
-        name: (b && b.name) || bossId
+        id: mid,
+        icon: (item && item.icon) || '⚔️',
+        name: (item && item.name) || cfg.name,
+        ...cfg
       };
     }
 
     function syncMountHud() {
-      const compId = gameData.active_companion || '';
-      const caught = gameData.caught_bosses || [];
-      if (isMounted && (!compId || !caught.includes(compId))) {
+      const mStats = getActiveMountStats();
+      if (isMounted && !mStats) {
         isMounted = false;
         localStorage.setItem('studyboss_mounted', '0');
       }
       const pill = document.getElementById('btn-mount-pill');
       const hudRow = document.getElementById('hud-mount-row');
       if (pill) {
-        if (caught.length > 0) {
+        if (mStats) {
           pill.style.display = 'inline-flex';
           pill.classList.toggle('mount-active', isMounted);
-          pill.textContent = isMounted ? '⬇️ Xuống thú' : '🐎 Cưỡi Boss';
+          pill.textContent = isMounted ? '⬇️ Xuống thú' : `${mStats.icon} Cưỡi thú`;
         } else {
           pill.style.display = 'none';
           pill.classList.remove('mount-active');
         }
       }
       if (hudRow) {
-        if (isMounted && compId) {
-          const st = getBossMountStats(compId);
+        if (isMounted && mStats) {
           hudRow.style.display = 'block';
-          hudRow.textContent = `${st.isFlying ? '🪽' : '🐎'} Đang cưỡi: ${st.name} (+${st.pct}% tốc độ${st.isShiny ? ' ✨' : ''})`;
+          hudRow.textContent = `${mStats.icon} Đang cưỡi: ${mStats.name} (+${mStats.pct}% tốc độ)`;
         } else {
           hudRow.style.display = 'none';
         }
       }
     }
 
-    async function setMounted(flag, silent = false) {
+    function setMounted(flag, silent = false) {
       if (!flag) {
         if (isMounted) {
           isMounted = false;
           localStorage.setItem('studyboss_mounted', '0');
-          if (typeof player !== 'undefined' && typeof companion !== 'undefined') {
-            companion.x = Math.max(16, player.x - 22);
-            companion.y = player.y + 4;
-          }
-          if (!silent) { sfx.dismount(); showToast('⬇️ Đã xuống khỏi lưng Boss!'); }
+          if (!silent) { sfx.dismount(); showToast('⬇️ Đã thu hồi Pháp Bảo / Thú Cưỡi!'); }
         }
         syncMountHud();
         return true;
       }
-      const caught = gameData.caught_bosses || [];
-      if (!caught.length) {
-        if (!silent) showToast('🐾 Bạn chưa bắt Boss nào! Vào Đấu Trường Quiz bắt Boss rồi bấm [M] cưỡi nhé!');
-        return false;
-      }
-      let compId = gameData.active_companion || '';
-      if (!compId || !caught.includes(compId)) {
-        // Tự chọn Boss hiếm nhất trong bộ sưu tập để cưỡi ngay
-        const ranked = [...caught].sort((a, b) => getBossMountStats(b).mult - getBossMountStats(a).mult);
-        compId = ranked[0];
-        const { data } = await apiPost('/api/boss/companion', { boss_id: compId });
-        if (data && data.ok) {
-          await refreshGameState();
+      const mStats = getActiveMountStats();
+      if (!mStats) {
+        if (!silent) {
+          sfx.confirm();
+          showToast('🛍️ Bạn chưa mua Pháp Bảo / Thú Cưỡi! Hãy ghé Cửa Hàng → tab Thú Cưỡi & Phi Kiếm nhé!');
         }
+        syncMountHud();
+        return false;
       }
       isMounted = true;
       localStorage.setItem('studyboss_mounted', '1');
-      if (typeof player !== 'undefined' && typeof companion !== 'undefined') {
-        companion.x = player.x;
-        companion.y = player.y;
-      }
       syncMountHud();
       if (!silent) {
-        const st = getBossMountStats(gameData.active_companion || compId);
         sfx.mount();
-        showToast(`${st.isFlying ? '🪽' : '🐎'} Đã lên lưng ${st.name}! Tốc độ +${st.pct}%${st.isShiny ? ' ✨ (Shiny)' : ''}`);
+        showToast(`${mStats.icon} Triệu hồi ${mStats.name}! (+${mStats.pct}% tốc độ di chuyển)`);
       }
       return true;
     }
@@ -2057,6 +2058,7 @@
       const filtered = items.filter(it => {
         const isBall = String(it.id || '').startsWith('ball_');
         if (shopActiveTab === 'balls') return isBall;
+        if (shopActiveTab === 'mount') return it.category === 'mount';
         if (shopActiveTab === 'avatar') return it.category === 'avatar';
         if (shopActiveTab === 'relic') return it.category === 'relic';
         return it.category === 'consumable' && !isBall;
@@ -2073,7 +2075,8 @@
         ${shopResumeBanner}
         <div class="tab-row">
           <button class="tab-btn ${shopActiveTab === 'balls' ? 'active' : ''}" data-shoptab="balls" type="button">🔴 Bóng Bắt Boss</button>
-          <button class="tab-btn ${shopActiveTab === 'relic' ? 'active' : ''}" data-shoptab="relic" type="button">⚔️ Trang Bị Chiến Đấu</button>
+          <button class="tab-btn ${shopActiveTab === 'mount' ? 'active' : ''}" data-shoptab="mount" type="button">⚔️ Thú Cưỡi & Phi Kiếm</button>
+          <button class="tab-btn ${shopActiveTab === 'relic' ? 'active' : ''}" data-shoptab="relic" type="button">🛡️ Trang Bị Chiến Đấu</button>
           <button class="tab-btn ${shopActiveTab === 'avatar' ? 'active' : ''}" data-shoptab="avatar" type="button">👕 Nhân Vật & Trang Phục</button>
           <button class="tab-btn ${shopActiveTab === 'consumable' ? 'active' : ''}" data-shoptab="consumable" type="button">🧪 Vật Phẩm Hỗ Trợ</button>
         </div>
@@ -2081,20 +2084,26 @@
         <div class="grid-2">
           ${filtered.map(it => {
             const owned = Number(it.owned_count || 0);
-            const isEquipCat = ['avatar', 'relic'].includes(it.category);
-            const isEquipped = it.category === 'relic' ? (gameData.equipped_relic === it.id) : (Number(it.equipped) === 1);
+            const isEquipCat = ['avatar', 'relic', 'mount'].includes(it.category);
+            const isEquipped = it.category === 'relic'
+              ? (gameData.equipped_relic === it.id)
+              : (it.category === 'mount' ? (getActiveMountId() === it.id && owned > 0) : (Number(it.equipped) === 1));
             const canBuy = gold >= Number(it.price || 0);
 
             let btnLabel = `🪙 Mua · ${Number(it.price || 0).toLocaleString('vi-VN')} Vàng`;
             let btnClass = canBuy ? 'green' : '';
             let btnDisabled = '';
 
-            if (isEquipCat && isEquipped) {
+            if (it.category === 'mount' && isEquipped) {
+              btnLabel = isMounted ? '✓ Đang cưỡi (Phím M)' : '✨ Đang trang bị · Cưỡi ngay';
+              btnClass = isMounted ? 'blue' : 'primary';
+              btnDisabled = isMounted ? 'disabled' : '';
+            } else if (isEquipCat && isEquipped) {
               btnLabel = '✓ Đang trang bị';
               btnClass = 'blue';
               btnDisabled = 'disabled';
             } else if (isEquipCat && owned > 0) {
-              btnLabel = '✨ Mặc / Trang bị ngay';
+              btnLabel = it.category === 'mount' ? '⚔️ Triệu hồi & Cưỡi ngay' : '✨ Mặc / Trang bị ngay';
               btnClass = 'primary';
             }
 
@@ -2105,9 +2114,12 @@
               av_cyber: 'linear-gradient(135deg,#cffafe,#e0e7ff)',
               av_mage: 'linear-gradient(135deg,#f3e8ff,#fef3c7)'
             }[it.id] || '#efe0bd';
+            const mCfg = it.category === 'mount' ? Sprites.getMountConfig(it.id) : null;
             const previewHtml = it.category === 'avatar'
               ? `<div style="width:72px;height:72px;flex-shrink:0;background:${avatarTierBg};border:2px solid #8a5b35;display:flex;align-items:center;justify-content:center;padding:3px;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.45);"><img src="${Sprites.createAvatarPreviewDataURL(it.id)}" width="64" height="64" class="pixel-sprite-img" style="width:64px;height:64px;object-fit:contain;" alt="${escHtml(it.name)}" /></div>`
-              : `<div style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:26px;background:#efe0bd;border:2px solid #8a5b35;flex-shrink:0;">${escHtml(it.icon || '🎁')}</div>`;
+              : (it.category === 'mount'
+                ? `<div style="width:82px;height:68px;flex-shrink:0;background:${(mCfg && mCfg.tierBg) || '#efe0bd'};border:2px solid #8a5b35;display:flex;align-items:center;justify-content:center;padding:4px;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.45);"><img src="${Sprites.getMountSpriteUrl(it.id)}" width="72" height="58" class="pixel-sprite-img" style="width:72px;height:58px;object-fit:contain;" alt="${escHtml(it.name)}" /></div>`
+                : `<div style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:26px;background:#efe0bd;border:2px solid #8a5b35;flex-shrink:0;">${escHtml(it.icon || '🎁')}</div>`);
 
             return `
               <div class="rpg-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;${isEquipped ? 'border-color:#dc5338;background:#fff4d9;' : ''}">
@@ -2145,11 +2157,19 @@
       document.querySelectorAll('.shop-buy-btn').forEach(btn => {
         btn.onclick = async () => {
           btn.disabled = true;
-          const { data } = await apiPost('/api/shop/buy', { item: btn.dataset.id });
+          const itemId = btn.dataset.id;
+          const { data } = await apiPost('/api/shop/buy', { item: itemId });
           if (data.ok) {
+            await refreshGameState();
+            if (String(itemId || '').startsWith('mt_')) {
+              setMounted(true, true);
+              sfx.mount();
+              showToast(data.message || '⚔️ Đã trang bị & triệu hồi Pháp Bảo / Thú Cưỡi!');
+              closeScreen();
+              return;
+            }
             sfx.win();
             showToast(data.message || '🛍️ Thành công!');
-            await refreshGameState();
             openShopScreen(shopActiveTab);
           } else {
             sfx.hit();
@@ -2811,10 +2831,8 @@
               const isShiny = shinySet.has(bid);
               const showPrism = previewPrismatic || isShiny;
               const isFollowing = activeComp === bid;
-              const isRidingThis = isFollowing && isMounted;
-              const mSt = getBossMountStats(bid);
               return `
-                <div class="rpg-card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;${isRidingThis ? 'border-color:#d97706;background:#fff8db;' : (isFollowing ? 'border-color:#dc5338;background:#fff4d9;' : (showPrism ? 'border-color:#a855f7;background:#faf5ff;' : (isCaught ? 'border-color:#419952;' : 'opacity:0.65;')))}">
+                <div class="rpg-card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;${isFollowing ? 'border-color:#dc5338;background:#fff4d9;' : (showPrism ? 'border-color:#a855f7;background:#faf5ff;' : (isCaught ? 'border-color:#419952;' : 'opacity:0.65;'))}">
                   <div style="display:flex;align-items:center;gap:8px;min-width:0;">
                     <img src="${Sprites.createBattleSpriteDataURL(b.svg_type || bid, '', showPrism)}" loading="lazy" decoding="async" onerror="if(!this.dataset.r){this.dataset.r='1';this.src=this.src.split('?')[0]+'?r='+Date.now();}else if(this.dataset.r==='1'){this.dataset.r='2';this.src=StudyBossSprites.createFallbackBossDataURL('${escHtml(b.svg_type || bid)}',${showPrism ? 'true' : 'false'});}" width="54" height="54" class="pixel-sprite-img ${showPrism ? 'prismatic-sprite' : ''}" style="${(isCaught || previewPrismatic) ? '' : 'filter:brightness(0.15) contrast(1.4);'}" alt="${escHtml(b.name)}" />
                     <div style="min-width:0;">
@@ -2822,20 +2840,14 @@
                       <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:2px;">
                         ${isShiny ? '<span class="prismatic-badge">✨ SHINY</span>' : (previewPrismatic ? '<span class="prismatic-badge">✨ PREVIEW</span>' : '')}
                         <span style="font-size:10px;color:#5c3a21;">${escHtml(b.rarity_label || '')}</span>
-                        ${isCaught ? `<span style="font-size:10px;font-weight:700;color:#2b6cb0;">${mSt.isFlying ? '🪽' : '🐎'} +${mSt.pct}%</span>` : ''}
                       </div>
                     </div>
                   </div>
                   ${isCaught
-                    ? `<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex-shrink:0;">
-                        <button class="rpg-btn ${isRidingThis ? 'primary' : 'blue'} mount-boss-btn" data-bid="${escHtml(bid)}" type="button" style="white-space:nowrap;font-size:11px;padding:4px 8px;">
-                          ${isRidingThis ? '⬇️ Xuống thú' : (mSt.isFlying ? '🪽 Cưỡi bay' : '🐎 Cưỡi ngay')}
-                        </button>
-                        ${isFollowing
-                          ? '<span style="font-size:10px;font-weight:700;color:#dc5338;white-space:nowrap;">🐾 Đang đồng hành</span>'
-                          : `<button class="rpg-btn green set-comp-btn" data-bid="${escHtml(bid)}" type="button" style="white-space:nowrap;font-size:10px;padding:3px 7px;">🐾 Đi theo</button>`
-                        }
-                      </div>`
+                    ? (isFollowing
+                        ? '<span style="font-size:11px;font-weight:700;color:#dc5338;white-space:nowrap;">🐾 Đang đi theo</span>'
+                        : `<button class="rpg-btn green set-comp-btn" data-bid="${escHtml(bid)}" type="button" style="white-space:nowrap;font-size:11px;">🐾 Cho đi theo</button>`
+                      )
                     : '<span style="font-size:11px;color:#8a5b35;white-space:nowrap;">🔒 Chưa bắt</span>'
                   }
                 </div>
@@ -2854,7 +2866,6 @@
         };
         const recallBtn = document.getElementById('recall-companion');
         if (recallBtn) recallBtn.onclick = async () => {
-          await setMounted(false, true);
           await apiPost('/api/boss/companion', { boss_id: '' });
           await refreshGameState();
           sfx.confirm();
@@ -2863,7 +2874,6 @@
         };
         document.querySelectorAll('.set-comp-btn').forEach(btn => {
           btn.onclick = async () => {
-            await setMounted(false, true);
             const { data } = await apiPost('/api/boss/companion', { boss_id: btn.dataset.bid });
             if (data.ok) {
               sfx.win();
@@ -2871,26 +2881,6 @@
               await refreshGameState();
               openBagScreen('bosses');
             }
-          };
-        });
-        document.querySelectorAll('.mount-boss-btn').forEach(btn => {
-          btn.onclick = async () => {
-            const bid = btn.dataset.bid;
-            if (gameData.active_companion === bid && isMounted) {
-              await setMounted(false);
-              openBagScreen('bosses');
-              return;
-            }
-            if (gameData.active_companion !== bid) {
-              const { data } = await apiPost('/api/boss/companion', { boss_id: bid });
-              if (!data.ok) {
-                showToast(data.message || 'Không thể triệu hồi Boss này!');
-                return;
-              }
-              await refreshGameState();
-            }
-            await setMounted(true);
-            closeScreen();
           };
         });
         return;
@@ -3118,7 +3108,7 @@
             <div style="font-size:12px;line-height:1.45;">
               • Đi lại: <b>WASD / Phím mũi tên</b> hoặc <b>Click chuột trên bản đồ</b>.<br/>
               • Nói chuyện NPC: bấm <b>E / Space</b> hoặc <b>Click thẳng vào NPC</b>.<br/>
-              • Mở nhanh không cần đi bộ: <b>1</b> (Quiz/Boss), <b>2</b> (Lịch học), <b>3</b> (Shop), <b>4</b> (Bài giảng), <b>B</b> (Túi đồ & Pokédex), <b>M</b> (Bật/Tắt 🐎 Cưỡi Boss).
+              • Mở nhanh không cần đi bộ: <b>1</b> (Quiz/Boss), <b>2</b> (Lịch học), <b>3</b> (Shop), <b>4</b> (Bài giảng), <b>B</b> (Túi đồ & Pokédex), <b>M</b> (Bật/Tắt ⚔️ Ngự Kiếm / Thú Cưỡi mua ở Shop).
             </div>
           </div>
           <div class="rpg-card">
@@ -3463,7 +3453,10 @@
     const companion = { x: 240, y: 174, facing: 1 };
     const companionEl = document.getElementById('world-companion');
     const companionImg = document.getElementById('world-companion-img');
+    const mountEl = document.getElementById('world-mount');
+    const mountImg = document.getElementById('world-mount-img');
     let lastCompanionSrc = '';
+    let lastMountSrc = '';
     const playerPal = { hat: '#d45a35', shirt: '#5b728a', accent: '#7c5333', pants: '#3e5e80' };
 
     // Dialogue box helpers
@@ -3706,14 +3699,13 @@
       }
 
       player.moving = (vx !== 0 || vy !== 0);
-      const activeCompId = gameData.active_companion || '';
-      const ridingNow = Boolean(isMounted && activeCompId);
-      const mountStats = ridingNow ? getBossMountStats(activeCompId) : { mult: 1.0, isFlying: false, isShiny: false };
+      const mStats = isMounted ? getActiveMountStats() : null;
+      const ridingNow = Boolean(isMounted && mStats);
       if (player.moving) {
         const len = Math.hypot(vx, vy) || 1;
         vx /= len; vy /= len;
         player.dir = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'right' : 'left') : (vy > 0 ? 'down' : 'up');
-        const effSpeed = player.speed * mountStats.mult;
+        const effSpeed = player.speed * (ridingNow ? mStats.mult : 1.0);
         const totalDist = effSpeed * dt;
         const subSteps = Math.max(1, Math.ceil(totalDist / 3));
         const stepX = (vx * totalDist) / subSteps;
@@ -3726,29 +3718,27 @@
         if (!moved) { player.target = null; player.targetNpc = null; }
         player.animTime += dt * (ridingNow ? 11 : 8);
         player.stepTimer += dt;
-        const stepInterval = ridingNow ? 0.21 : 0.28;
+        const stepInterval = ridingNow ? 0.22 : 0.28;
         if (player.stepTimer > stepInterval) {
           player.stepTimer = 0;
           if (ridingNow) {
-            playTone(mountStats.isFlying ? 310 : 125, 0.03, 'triangle', 0.02);
+            playTone(mStats.isFlying ? 330 : 130, 0.028, 'triangle', 0.018);
           } else {
             sfx.step();
           }
         }
-        if (ridingNow && Math.random() < 0.55) {
-          const prismCols = ['#7ef9ff', '#ff8ce0', '#ffe873', '#c89bff'];
-          const col = mountStats.isShiny
-            ? prismCols[Math.floor(Math.random() * prismCols.length)]
-            : (mountStats.isFlying ? 'rgba(185, 240, 255, 0.85)' : 'rgba(248, 232, 198, 0.82)');
+        if (ridingNow && Math.random() < 0.65) {
+          const palette = mStats.trail || ['#fef08a', '#5eead4'];
+          const col = palette[Math.floor(Math.random() * palette.length)];
           mountTrail.push({
-            x: player.x - vx * 7 + (Math.random() - 0.5) * 6,
-            y: player.y + 1 + (Math.random() - 0.5) * 3,
-            life: 0.42,
-            maxLife: 0.42,
-            size: mountStats.isShiny ? 2.5 : 2,
+            x: player.x - vx * 9 + (Math.random() - 0.5) * 7,
+            y: player.y + (mStats.isFlying ? -3 : 1) + (Math.random() - 0.5) * 4,
+            life: 0.45,
+            maxLife: 0.45,
+            size: mStats.id === 'mt_jade_dragon' ? 2.6 : 2.1,
             color: col
           });
-          if (mountTrail.length > 28) mountTrail.shift();
+          if (mountTrail.length > 32) mountTrail.shift();
         }
       } else {
         player.animTime = 0;
@@ -3761,22 +3751,17 @@
         if (mountTrail[i].life <= 0) mountTrail.splice(i, 1);
       }
 
-      // Smooth Boss Companion follower OR locked under rider when mounted
-      if (activeCompId) {
-        if (ridingNow) {
-          companion.x = player.x;
-          companion.y = player.y;
-          companion.facing = playerFacing;
-        } else {
-          const dx = player.x - companion.x;
-          const dy = player.y - companion.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist > 24) {
-            const followSpd = Math.min(player.speed * 1.05, (dist - 20) * 5.2);
-            companion.x += (dx / dist) * followSpd * dt;
-            companion.y += (dy / dist) * followSpd * dt;
-            if (Math.abs(dx) > 1.5) companion.facing = dx > 0 ? 1 : -1;
-          }
+      // Smooth Boss Companion follower ALWAYS trails faithfully behind player (even while riding a Shop Mount!)
+      if (gameData.active_companion) {
+        const dx = player.x - companion.x;
+        const dy = player.y - companion.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 26) {
+          const effPlayerSpd = player.speed * (ridingNow ? mStats.mult : 1.0);
+          const followSpd = Math.min(effPlayerSpd * 1.08, (dist - 22) * 5.6);
+          companion.x += (dx / dist) * followSpd * dt;
+          companion.y += (dy / dist) * followSpd * dt;
+          if (Math.abs(dx) > 1.5) companion.facing = dx > 0 ? 1 : -1;
         }
       }
     }
@@ -3786,11 +3771,11 @@
       ctx.drawImage(bgCanvas, 0, 0);
       Sprites.drawAnimatedDetails(ctx, t);
 
-      // Draw pixel dust / wind / shiny sparkle trail behind mounted Boss
+      // Draw pixel dust / sword-qi / cloud-mist / prismatic trail behind Shop Mount
       for (const p of mountTrail) {
         const a = Math.max(0, p.life / p.maxLife);
         ctx.save();
-        ctx.globalAlpha = a * 0.9;
+        ctx.globalAlpha = a * 0.92;
         ctx.fillStyle = p.color;
         ctx.fillRect(Math.round(p.x), Math.round(p.y), Math.round(p.size), Math.round(p.size));
         ctx.restore();
@@ -3811,29 +3796,52 @@
       else if (player.dir === 'right') playerFacing = 1;
       else playerFacing = 1;
 
-      const compId = gameData.active_companion || '';
-      const ridingNow = Boolean(isMounted && compId && companionEl && companionImg);
-      const mStats = ridingNow ? getBossMountStats(compId) : null;
+      const mStats = isMounted ? getActiveMountStats() : null;
+      const ridingNow = Boolean(isMounted && mStats && mountEl && mountImg);
       const walkStep = player.moving ? Math.abs(Math.sin(t * 12)) * 2.5 : 0;
       const walkTilt = player.moving ? Math.sin(t * 12) * 2.5 : 0;
       const rideBob = ridingNow
-        ? (mStats.isFlying ? (5 + Math.sin(t * 5.2) * 3.2) : (player.moving ? Math.abs(Math.sin(t * 14)) * 3.0 : Math.abs(Math.sin(t * 3.2)) * 1.0))
+        ? (mStats.isFlying ? (5.5 + Math.sin(t * 4.8) * 3.0) : (player.moving ? Math.abs(Math.sin(t * 14)) * 3.2 : Math.abs(Math.sin(t * 3.0)) * 0.8))
         : 0;
-      const riderSeatPct = (ridingNow && mStats.isFlying) ? -128 : -120;
 
       playerActorEl.style.left = ((player.x / W) * 100).toFixed(2) + '%';
       playerActorEl.style.top = ((player.y / H) * 100).toFixed(2) + '%';
       playerActorEl.style.zIndex = String(Math.round(player.y) + (ridingNow ? 2 : 0));
       playerActorEl.classList.toggle('riding', ridingNow);
       playerActorEl.style.transform = ridingNow
-        ? `translate(-50%, calc(${riderSeatPct}% - ${rideBob.toFixed(1)}px)) scale(0.84)`
+        ? `translate(-50%, calc(${mStats.seatY}% - ${rideBob.toFixed(1)}px)) scale(${mStats.scale || 0.86})`
         : `translate(-50%, calc(-94% - ${walkStep.toFixed(1)}px))`;
       playerActorEl.classList.toggle('aura-gold', eqAvatar === 'av_dragon' || eqAvatar === 'av_royal');
       playerActorEl.classList.toggle('aura-cyan', eqAvatar === 'av_celestial' || eqAvatar === 'av_cyber');
       if (playerActorImg) {
-        const tilt = ridingNow ? (player.moving ? Math.sin(t * 14) * 3.5 : 0) : walkTilt;
+        const tilt = ridingNow
+          ? (mStats.isFlying ? (player.moving ? playerFacing * 3.5 : 0) : (player.moving ? Math.sin(t * 14) * 3.0 : 0))
+          : walkTilt;
         playerActorImg.style.transform = `scaleX(${playerFacing}) rotate(${tilt.toFixed(1)}deg)`;
       }
+
+      // Render Shop Mount underneath player when riding
+      if (ridingNow) {
+        const wantMountSrc = Sprites.getMountSpriteUrl(mStats.id);
+        if (lastMountSrc !== wantMountSrc) {
+          mountImg.src = wantMountSrc;
+          lastMountSrc = wantMountSrc;
+        }
+        mountEl.style.display = 'block';
+        mountEl.style.width = mStats.w;
+        mountEl.style.height = mStats.h;
+        mountEl.style.left = ((player.x / W) * 100).toFixed(2) + '%';
+        mountEl.style.top = ((player.y / H) * 100).toFixed(2) + '%';
+        mountEl.style.zIndex = String(Math.round(player.y) + 1);
+        const mountTilt = (mStats.isFlying && player.moving) ? 3.5 : 0;
+        mountEl.style.transform = `translate(-50%, calc(${mStats.mountY}% - ${rideBob.toFixed(1)}px)) scaleX(${playerFacing}) rotate(${mountTilt}deg)`;
+        mountEl.className = mStats.aura || '';
+      } else if (mountEl) {
+        mountEl.style.display = 'none';
+      }
+
+      // Render Boss Companion trailing behind player
+      const compId = gameData.active_companion || '';
       if (compId && companionEl && companionImg) {
         const compShiny = (gameData.shiny_bosses || []).includes(compId);
         const wantSrc = Sprites.createBattleSpriteDataURL(compId, '', compShiny);
@@ -3841,21 +3849,15 @@
           companionImg.src = wantSrc;
           lastCompanionSrc = wantSrc;
         }
-        const bouncePx = ridingNow ? rideBob : Math.abs(Math.sin(t * 5.5)) * 4;
-        const drawX = ridingNow ? player.x : companion.x;
-        const drawY = ridingNow ? player.y : companion.y;
-        const drawFacing = ridingNow ? playerFacing : companion.facing;
+        const bouncePx = Math.abs(Math.sin(t * 5.5)) * 4;
         companionEl.style.display = 'block';
-        companionEl.style.left = ((drawX / W) * 100).toFixed(2) + '%';
-        companionEl.style.top = ((drawY / H) * 100).toFixed(2) + '%';
-        companionEl.style.zIndex = String(Math.round(drawY) + (ridingNow ? 1 : 0));
-        companionEl.style.transform = `translate(-50%, calc(${ridingNow ? '-84%' : '-88%'} - ${bouncePx.toFixed(1)}px)) scaleX(${drawFacing})`;
+        companionEl.style.left = ((companion.x / W) * 100).toFixed(2) + '%';
+        companionEl.style.top = ((companion.y / H) * 100).toFixed(2) + '%';
+        companionEl.style.zIndex = String(Math.round(companion.y));
+        companionEl.style.transform = `translate(-50%, calc(-88% - ${bouncePx.toFixed(1)}px)) scaleX(${companion.facing})`;
         companionEl.classList.toggle('shiny', compShiny);
-        companionEl.classList.toggle('mounted', ridingNow);
-        companionEl.classList.toggle('flying', Boolean(ridingNow && mStats && mStats.isFlying));
       } else if (companionEl) {
         companionEl.style.display = 'none';
-        companionEl.classList.remove('mounted', 'flying');
       }
 
       // Subtle atmospheric lighting overlay based on equipped theme

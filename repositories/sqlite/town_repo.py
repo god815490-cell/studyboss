@@ -14,6 +14,7 @@ def query_town_extra_state(repo, acc_id: str) -> Dict[str, Any]:
     shiny_bosses: List[str] = []
     active_companion = ""
     equipped_relic = ""
+    equipped_mount = ""
     all_questions: List[Dict[str, Any]] = []
     all_flashcards: List[Dict[str, Any]] = []
 
@@ -27,6 +28,7 @@ def query_town_extra_state(repo, acc_id: str) -> Dict[str, Any]:
             shiny_bosses = list(inv_raw.get("shiny_bosses") or [])
             active_companion = str(inv_raw.get("active_companion") or "")
             equipped_relic = str((inv_raw.get("equipped") or {}).get("relic") or "")
+            equipped_mount = str((inv_raw.get("equipped") or {}).get("mount") or "")
 
         q_rows = cur.execute(
             """
@@ -88,6 +90,7 @@ def query_town_extra_state(repo, acc_id: str) -> Dict[str, Any]:
         "shiny_bosses": shiny_bosses,
         "active_companion": active_companion,
         "equipped_relic": equipped_relic,
+        "equipped_mount": equipped_mount,
         "all_questions": all_questions,
         "all_flashcards": all_flashcards,
     }

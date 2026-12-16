@@ -136,6 +136,12 @@ SHOP_CATALOG_SEED = [
     ("relic_atk", "relic", "Nhẫn Sát Thương", "Trả lời đúng gây thêm +35% sát thương lên Boss", "💍", 400, 1, "relic_atk"),
     ("relic_gold", "relic", "Túi Vàng Tri Thức", "Tăng +30% Vàng nhận được khi thắng Quiz & bắt Boss", "💰", 320, 1, "relic_gold"),
     ("relic_xp", "relic", "Huy Hiệu Học Bá", "Tăng +25% EXP nhận được để lên cấp nhanh hơn", "⚡", 320, 1, "relic_xp"),
+    ("mt_broom", "mount", "Chổi Bay Phù Thủy", "Pháp bảo bay ma thuật (+35% tốc độ di chuyển & vệt sao tím)", "🧹", 300, 1, "mt_broom"),
+    ("mt_cloud", "mount", "Cân Đẩu Vân", "Đám mây tiên gia Tề Thiên (+50% tốc độ bay & vệt mây vàng)", "☁️", 550, 1, "mt_cloud"),
+    ("mt_sword", "mount", "Thanh Vân Phi Kiếm", "Ngự Kiếm Phi Hành kiểu Tu Tiên (+65% tốc độ & vệt kiếm khí ngọc bích)", "⚔️", 800, 1, "mt_sword"),
+    ("mt_cyber", "mount", "Mô Tô Hover Neon", "Siêu xe bay năng lượng tương lai (+75% tốc độ & vệt tia điện Cyan)", "🏍️", 1000, 1, "mt_cyber"),
+    ("mt_kirin", "mount", "Bạch Kỳ Lân Thánh Thú", "Thần thú Kỳ Lân trắng bờm vàng (+85% tốc độ & hào quang thánh khiết)", "🦄", 1300, 1, "mt_kirin"),
+    ("mt_jade_dragon", "mount", "Thanh Long Ngự Thiên", "Huyền thoại! Rồng Thanh Long tiên giới (+100% tốc độ & vệt sao cầu vồng)", "🐉", 1800, 1, "mt_jade_dragon"),
 ]
 
 DEFAULT_RAID_LOGS = [

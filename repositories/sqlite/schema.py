@@ -374,7 +374,7 @@ def init_sqlite_schema(repo, force_reset: bool = False) -> None:
             if not boot or boot["sv"] != SCHEMA_VERSION or not boot["has_guest"]:
                 needs_rebuild = True
             else:
-                sync_done = boot["ssv"] == "v2_22bosses_8heroes"
+                sync_done = boot["ssv"] == "v3_6shop_mounts"
         except Exception as exc:
             logger.warning("Không đọc được app_meta.schema_version (%s); tiến hành khởi tạo mới schema.", exc)
             needs_rebuild = True
@@ -422,13 +422,13 @@ def init_sqlite_schema(repo, force_reset: bool = False) -> None:
                     seed_account_world(cur, acc_pair[0], acc_pair[1], is_starter_hero=acc_pair[2])
                 ensure_gauss_studio_schema(cur)
                 cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
-                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v2_22bosses_8heroes')")
+                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v3_6shop_mounts')")
                 conn.commit()
             elif not sync_done:
                 run_safe_migrations(cur)
                 from repositories.sqlite.starter_content import sync_existing_accounts_starter_content
                 sync_existing_accounts_starter_content(cur)
-                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v2_22bosses_8heroes')")
+                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v3_6shop_mounts')")
                 conn.commit()
             elif not is_turso:
                 run_safe_migrations(cur)

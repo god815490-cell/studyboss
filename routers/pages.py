@@ -379,6 +379,7 @@ def town_state_api(request: Request):
     shiny_bosses = extra["shiny_bosses"]
     active_companion = extra["active_companion"]
     equipped_relic = extra["equipped_relic"]
+    equipped_mount = extra.get("equipped_mount", "")
     all_questions = extra["all_questions"]
     all_flashcards = extra["all_flashcards"]
 
@@ -408,6 +409,7 @@ def town_state_api(request: Request):
             "shiny_bosses": shiny_bosses,
             "active_companion": active_companion,
             "equipped_relic": equipped_relic,
+            "equipped_mount": equipped_mount,
             "realms": [
                 {
                     "id": r.get("id"),
