@@ -12,9 +12,23 @@
   ],
   "routes": [
     {
-      "src": "/static/(.*)",
+      "src": "/static/img/(.*)",
       "headers": {
         "Cache-Control": "public, max-age=31536000, immutable"
+      },
+      "dest": "/static/img/$1"
+    },
+    {
+      "src": "/static/katex/(.*)",
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable"
+      },
+      "dest": "/static/katex/$1"
+    },
+    {
+      "src": "/static/(.*)",
+      "headers": {
+        "Cache-Control": "public, max-age=0, must-revalidate"
       },
       "dest": "/static/$1"
     },

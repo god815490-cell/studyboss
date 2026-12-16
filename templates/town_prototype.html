@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/static/katex/katex.min.css" />
   <script defer src="/static/katex/katex.min.js"></script>
   <script defer src="/static/katex/auto-render.min.js"></script>
-  <script src="/static/js/pixel_sprites.js"></script>
+  <script src="/static/js/pixel_sprites.js?v=mnt2"></script>
   <style>
     :root {
       --parchment: #fbf2dc;
@@ -1066,7 +1066,7 @@
     function getActiveMountStats() {
       const mid = getActiveMountId();
       if (!mid) return null;
-      const cfg = Sprites.getMountConfig(mid);
+      const cfg = (Sprites.getMountConfig && Sprites.getMountConfig(mid)) || null;
       const item = (gameData.shop_items || []).find(i => i.id === mid);
       if (!cfg) return null;
       return {
@@ -2114,11 +2114,12 @@
               av_cyber: 'linear-gradient(135deg,#cffafe,#e0e7ff)',
               av_mage: 'linear-gradient(135deg,#f3e8ff,#fef3c7)'
             }[it.id] || '#efe0bd';
-            const mCfg = it.category === 'mount' ? Sprites.getMountConfig(it.id) : null;
+            const mCfg = it.category === 'mount' && Sprites.getMountConfig ? Sprites.getMountConfig(it.id) : null;
+            const mountSrc = it.category === 'mount' ? (Sprites.getMountSpriteUrl ? Sprites.getMountSpriteUrl(it.id) : `/static/img/mounts/${it.id}.png?v=mnt1`) : '';
             const previewHtml = it.category === 'avatar'
               ? `<div style="width:72px;height:72px;flex-shrink:0;background:${avatarTierBg};border:2px solid #8a5b35;display:flex;align-items:center;justify-content:center;padding:3px;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.45);"><img src="${Sprites.createAvatarPreviewDataURL(it.id)}" width="64" height="64" class="pixel-sprite-img" style="width:64px;height:64px;object-fit:contain;" alt="${escHtml(it.name)}" /></div>`
               : (it.category === 'mount'
-                ? `<div style="width:82px;height:68px;flex-shrink:0;background:${(mCfg && mCfg.tierBg) || '#efe0bd'};border:2px solid #8a5b35;display:flex;align-items:center;justify-content:center;padding:4px;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.45);"><img src="${Sprites.getMountSpriteUrl(it.id)}" width="72" height="58" class="pixel-sprite-img" style="width:72px;height:58px;object-fit:contain;" alt="${escHtml(it.name)}" /></div>`
+                ? `<div style="width:82px;height:68px;flex-shrink:0;background:${(mCfg && mCfg.tierBg) || '#efe0bd'};border:2px solid #8a5b35;display:flex;align-items:center;justify-content:center;padding:4px;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.45);"><img src="${mountSrc}" width="72" height="58" class="pixel-sprite-img" style="width:72px;height:58px;object-fit:contain;" alt="${escHtml(it.name)}" /></div>`
                 : `<div style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:26px;background:#efe0bd;border:2px solid #8a5b35;flex-shrink:0;">${escHtml(it.icon || '🎁')}</div>`);
 
             return `
