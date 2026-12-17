@@ -149,14 +149,39 @@ def compute_dynamic_calendar_and_stats(cur: sqlite3.Cursor, acc_id: str, bosses:
     accuracy_pct = int((total_correct / total_answered) * 100) if total_answered > 0 else 0
     bosses_defeated = sum(1 for b in bosses if b.get("defeated"))
 
+    recent_rows = cur.execute(
+        """
+        SELECT id, log_date, event_type, xp_earned, gold_earned, is_correct, meta_text
+        FROM activity_logs
+        WHERE account_id = ? AND event_type IN ('quiz', 'boss', 'boss_catch', 'flashcard')
+        ORDER BY id DESC
+        LIMIT 15
+        """,
+        (acc_id,),
+    ).fetchall()
+    recent_history = [
+        {
+            "id": int(r["id"]),
+            "date": str(r["log_date"] or ""),
+            "type": str(r["event_type"] or "quiz"),
+            "xp": int(r["xp_earned"] or 0),
+            "gold": int(r["gold_earned"] or 0),
+            "is_correct": None if r["is_correct"] is None else bool(r["is_correct"]),
+            "meta": str(r["meta_text"] or ""),
+        }
+        for r in recent_rows
+    ]
+
     return {
         **sched_payload,
         "stats_summary": {
             "total_answered": total_answered,
+            "total_correct": total_correct,
             "accuracy_pct": accuracy_pct,
             "bosses_defeated": bosses_defeated,
             "daily_xp_bars": daily_xp_bars,
             "weekly_xp_total": sum(xp_by_day.values()),
+            "recent_history": recent_history,
         },
     }
 
@@ -237,6 +262,15 @@ def log_activity(
         VALUES (?, ?, ?, ?, ?, ?, ?)
         """,
         (acc_id, today_str, event_type, int(xp_earned), int(gold_earned), is_correct, meta_text),
+    )
+    cur.execute(
+        """
+        DELETE FROM activity_logs
+        WHERE account_id = ? AND id NOT IN (
+            SELECT id FROM activity_logs WHERE account_id = ? ORDER BY id DESC LIMIT 250
+        )
+        """,
+        (acc_id, acc_id),
     )
 
 

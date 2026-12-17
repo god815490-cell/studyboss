@@ -3147,12 +3147,165 @@
       };
     }
 
-    function openStatsAndQuestsScreen() {
+    let statsTab = 'stats';
+    let statsHistFilter = 'all';
+    function openStatsAndQuestsScreen(tab) {
+      if (tab) statsTab = tab;
       const u = gameData.user || {};
       const quests = gameData.quests || [];
       const realms = gameData.realms || [];
+      const stats = gameData.stats_summary || {};
+      const quizBank = gameData.quiz_bank || [];
+      const bosses = gameData.boss_list || [];
+      const caughtCount = (gameData.caught_bosses || []).length;
+      const claimableCnt = quests.filter(q => q.done && !q.claimed).length;
 
-      openScreen('📊 THẺ HIỆP SĨ & NHIỆM VỤ HẰNG NGÀY', `
+      const tabsHtml = `
+        <div class="tab-row">
+          <button class="tab-btn ${statsTab === 'stats' ? 'active' : ''}" data-statstab="stats" type="button">📊 Thống Kê Quiz & Học Tập</button>
+          <button class="tab-btn ${statsTab === 'quests' ? 'active' : ''}" data-statstab="quests" type="button">📜 Nhiệm Vụ Hằng Ngày${claimableCnt ? ` (${claimableCnt} 🎁)` : ''}</button>
+        </div>
+      `;
+
+      if (statsTab === 'stats') {
+        const totalAns = Number(stats.total_answered || 0);
+        const totalCorr = Number(stats.total_correct || 0);
+        const accPct = Number(stats.accuracy_pct || 0);
+        const bossesDef = Number(stats.bosses_defeated || 0);
+        const weekXp = Number(stats.weekly_xp_total || 0);
+        const bars = Array.isArray(stats.daily_xp_bars) && stats.daily_xp_bars.length
+          ? stats.daily_xp_bars
+          : ['T2','T3','T4','T5','T6','T7','CN'].map(l => ({ label: l, xp: 0, height_pct: 4, is_today: false }));
+        const rawHist = Array.isArray(stats.recent_history) ? stats.recent_history : [];
+        const histList = rawHist.filter(h => {
+          if (statsHistFilter === 'quiz') return h.type === 'quiz';
+          if (statsHistFilter === 'boss') return h.type === 'boss' || h.type === 'boss_catch';
+          return true;
+        });
+        const accColor = accPct >= 75 ? '#166534' : (accPct >= 50 ? '#b45309' : '#b91c1c');
+
+        const realmCards = realms.map(r => {
+          const rQs = quizBank.filter(q => q.realm_id === r.id);
+          const solvedCnt = rQs.filter(q => q.solved).length;
+          const wrongQs = rQs.filter(q => Number(q.wrong_attempts || 0) > 0);
+          const pct = rQs.length ? Math.round((solvedCnt / rQs.length) * 100) : Number(r.progress || 0);
+          return `
+            <div class="rpg-card" style="padding:8px 10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <div style="font-weight:700;font-size:13px;">🗺️ ${escHtml(r.name)}</div>
+                <div style="font-size:11px;font-weight:700;color:#2b7a3d;">${solvedCnt}/${rQs.length} câu (${pct}%)</div>
+              </div>
+              <div style="margin:5px 0;height:7px;background:#e6d5b2;border:1px solid #8a5b35;border-radius:2px;overflow:hidden;">
+                <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#2b9348,#52b788);"></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:#5c3a21;">
+                <span>${wrongQs.length ? `⚠️ Có <b style="color:#b91c1c;">${wrongQs.length} câu hay sai</b> cần ôn lại` : '✅ Chưa có câu hay sai nào!'}</span>
+                ${wrongQs.length ? `<button class="rpg-btn primary stats-review-wrong-btn" data-realm="${escHtml(r.id)}" type="button" style="padding:2px 8px;font-size:11px;">🎯 Ôn câu sai</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const typeMeta = {
+          quiz: { icon: '📝', label: 'Quiz' },
+          boss: { icon: '⚔️', label: 'Đấu Boss' },
+          boss_catch: { icon: '🔴', label: 'Bắt Boss' },
+          flashcard: { icon: '🃏', label: 'Flashcard' }
+        };
+
+        const histHtml = histList.length ? `
+          <div style="display:flex;flex-direction:column;gap:5px;max-height:175px;overflow-y:auto;padding-right:3px;">
+            ${histList.map(h => {
+              const tm = typeMeta[h.type] || { icon: '📘', label: h.type };
+              const resTag = h.is_correct === true
+                ? '<span style="color:#166534;font-weight:700;">✅ Đúng</span>'
+                : (h.is_correct === false ? '<span style="color:#b91c1c;font-weight:700;">❌ Sai</span>' : '<span style="color:#2563eb;font-weight:700;">✨ Hoàn thành</span>');
+              const dShort = (h.date || '').split('-').slice(1).reverse().join('/');
+              const rewards = [h.xp ? `+${h.xp} EXP` : '', h.gold ? `+${h.gold}🪙` : ''].filter(Boolean).join(' · ');
+              return `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;background:#fffaf0;border:1px solid #d7be93;border-radius:3px;font-size:12px;">
+                  <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                    <span style="color:#7c5a3a;font-size:11px;">[${escHtml(dShort || '--')}]</span>
+                    <b>${tm.icon} ${tm.label}</b> · ${resTag}${h.meta ? ` <span style="color:#5c3a21;">· ${escHtml(h.meta.slice(0, 36))}</span>` : ''}
+                  </div>
+                  <span style="font-size:11px;font-weight:700;color:#b44225;white-space:nowrap;">${rewards || '—'}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : `
+          <div class="rpg-card" style="text-align:center;font-size:12px;color:#5c3a21;padding:12px;">
+            Chưa có lượt làm Quiz/Boss nào trong bộ lọc này — hãy vào Đấu Trường thử ngay 1 trận nhé!
+            <div style="margin-top:8px;"><button class="rpg-btn green" type="button" id="stats-quick-quiz-btn">⚔️ Làm Quiz khởi động ngay</button></div>
+          </div>
+        `;
+
+        openScreen('📊 THỐNG KÊ HỌC TẬP & LỊCH SỬ QUIZ', `
+          ${tabsHtml}
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
+            <div class="rpg-card" style="text-align:center;padding:8px 6px;">
+              <div style="font-size:11px;color:#5c3a21;">Câu làm tuần này</div>
+              <div style="font-size:20px;font-weight:800;color:#361d0f;">${totalAns}</div>
+              <div style="font-size:10px;color:#6e4a31;">${totalAns ? `${totalCorr} câu đúng` : 'Bắt đầu ngay!'}</div>
+            </div>
+            <div class="rpg-card" style="text-align:center;padding:8px 6px;">
+              <div style="font-size:11px;color:#5c3a21;">Tỷ lệ chính xác</div>
+              <div style="font-size:20px;font-weight:800;color:${totalAns ? accColor : '#6e4a31'};">${totalAns ? `${accPct}%` : '—'}</div>
+              <div style="font-size:10px;color:#6e4a31;">${totalAns ? (accPct >= 75 ? 'Rất chắc bài!' : 'Ôn thêm câu sai') : 'Chưa có dữ liệu'}</div>
+            </div>
+            <div class="rpg-card" style="text-align:center;padding:8px 6px;">
+              <div style="font-size:11px;color:#5c3a21;">Boss & Bộ sưu tập</div>
+              <div style="font-size:20px;font-weight:800;color:#b44225;">${bossesDef} ⚔️</div>
+              <div style="font-size:10px;color:#6e4a31;">Đã bắt ${caughtCount}/${bosses.length} Boss</div>
+            </div>
+          </div>
+
+          <div class="rpg-card" style="margin-bottom:10px;padding:9px 11px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;margin-bottom:8px;">
+              <span>📈 BIỂU ĐỒ EXP TUẦN NÀY (T2 → CN)</span>
+              <span style="color:#2563eb;">Tổng: +${weekXp.toLocaleString('vi-VN')} EXP</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:82px;padding-top:14px;">
+              ${bars.map(b => `
+                <div style="display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;">
+                  <div style="font-size:9px;font-weight:700;color:${b.is_today ? '#b44225' : '#6e4a31'};margin-bottom:2px;">${b.xp > 0 ? b.xp : ''}</div>
+                  <div style="width:100%;max-width:28px;height:${Math.max(6, Number(b.height_pct || 4))}%;background:${b.is_today ? 'linear-gradient(180deg,#f59e0b,#dc5338)' : (b.xp > 0 ? 'linear-gradient(180deg,#60a5fa,#2563eb)' : '#e5d4b3')};border:1px solid ${b.is_today ? '#7c2d12' : '#8a5b35'};border-radius:2px 2px 0 0;"></div>
+                  <div style="font-size:10px;font-weight:${b.is_today ? '800' : '600'};color:${b.is_today ? '#b44225' : '#5c3a21'};margin-top:3px;">${escHtml(b.label)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px;">📚 ĐỘ PHỦ KIẾN THỨC & CÂU HAY SAI THEO MÔN:</div>
+          <div class="grid-2" style="margin-bottom:10px;">${realmCards}</div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+            <span style="font-weight:700;font-size:13px;">🕒 LỊCH SỬ ${histList.length} LƯỢT GẦN NHẤT:</span>
+            <span style="display:flex;gap:4px;">
+              <button class="rpg-btn ${statsHistFilter === 'all' ? 'primary' : ''}" data-hfilter="all" type="button" style="padding:2px 7px;font-size:11px;">Tất cả</button>
+              <button class="rpg-btn ${statsHistFilter === 'quiz' ? 'primary' : ''}" data-hfilter="quiz" type="button" style="padding:2px 7px;font-size:11px;">Quiz</button>
+              <button class="rpg-btn ${statsHistFilter === 'boss' ? 'primary' : ''}" data-hfilter="boss" type="button" style="padding:2px 7px;font-size:11px;">Boss</button>
+            </span>
+          </div>
+          ${histHtml}
+        `);
+
+        document.querySelectorAll('.tab-btn[data-statstab]').forEach(b => {
+          b.onclick = () => { sfx.confirm(); openStatsAndQuestsScreen(b.dataset.statstab); };
+        });
+        document.querySelectorAll('[data-hfilter]').forEach(b => {
+          b.onclick = () => { sfx.confirm(); statsHistFilter = b.dataset.hfilter; openStatsAndQuestsScreen('stats'); };
+        });
+        document.querySelectorAll('.stats-review-wrong-btn').forEach(b => {
+          b.onclick = () => { sfx.battleStart(); flashScreen(); setTimeout(() => startPokemonBattle('quiz', b.dataset.realm), 180); };
+        });
+        const quickBtn = document.getElementById('stats-quick-quiz-btn');
+        if (quickBtn) quickBtn.onclick = () => { sfx.confirm(); openQuizArenaMenu(); };
+        return;
+      }
+
+      openScreen('📜 THẺ HIỆP SĨ & NHIỆM VỤ HẰNG NGÀY', `
+        ${tabsHtml}
         <div class="rpg-card" style="margin-bottom:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <div>
@@ -3187,6 +3340,9 @@
         </div>
       `);
 
+      document.querySelectorAll('.tab-btn[data-statstab]').forEach(b => {
+        b.onclick = () => { sfx.confirm(); openStatsAndQuestsScreen(b.dataset.statstab); };
+      });
       document.querySelectorAll('.claim-quest-btn').forEach(btn => {
         btn.onclick = async () => {
           btn.disabled = true;
@@ -3199,7 +3355,7 @@
             if (qObj) qObj.claimed = true;
             mergeApiUserPatch(data);
             scheduleBackgroundSync(1500);
-            openStatsAndQuestsScreen();
+            openStatsAndQuestsScreen('quests');
           } else {
             btn.disabled = false;
             showToast(data.message || 'Chưa thể nhận thưởng!');
@@ -3805,7 +3961,7 @@
     };
     document.getElementById('btn-quick-shop').onclick = () => { sfx.confirm(); openShopScreen(); };
     document.getElementById('btn-bag').onclick = () => { sfx.confirm(); openBagScreen(); };
-    document.getElementById('btn-stats').onclick = () => { sfx.confirm(); openStatsAndQuestsScreen(); };
+    document.getElementById('btn-stats').onclick = () => { sfx.confirm(); openStatsAndQuestsScreen('stats'); };
     document.getElementById('btn-ai').onclick = () => { sfx.confirm(); openAiLabScreen('chat'); };
     document.getElementById('btn-account-pill').onclick = () => { sfx.confirm(); openAccountScreen(); };
     document.getElementById('btn-mount-pill').onclick = () => { setMounted(!isMounted); };
@@ -3817,7 +3973,7 @@
     document.getElementById('btn-upload-pill').onclick = () => { sfx.confirm(); openAiLabScreen('upload'); };
     document.getElementById('btn-help-pill').onclick = () => { sfx.confirm(); openHelpGuideScreen(); };
     document.getElementById('btn-notify-pill').onclick = () => { sfx.confirm(); openNotifyScreen(); };
-    document.getElementById('hud-quest').onclick = () => { sfx.confirm(); openStatsAndQuestsScreen(); };
+    document.getElementById('hud-quest').onclick = () => { sfx.confirm(); openStatsAndQuestsScreen('quests'); };
     document.getElementById('btn-sound').onclick = function () {
       soundOn = !soundOn;
       this.textContent = soundOn ? '🔊' : '🔇';
