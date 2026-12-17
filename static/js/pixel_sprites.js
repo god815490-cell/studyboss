@@ -189,7 +189,7 @@ window.StudyBossSprites = (() => {
   const HD_CHARACTER_SPRITES = new Set([
     'av_knight', 'av_trainer', 'av_ninja', 'av_mage',
     'av_cyber', 'av_dragon', 'av_royal', 'av_celestial',
-    'npc_quiz', 'npc_schedule', 'npc_shop', 'npc_ai'
+    'npc_quiz', 'npc_schedule', 'npc_shop', 'npc_ai', 'npc_librarian'
   ]);
 
   function getCharacterSpriteUrl(id, facingUp = false) {

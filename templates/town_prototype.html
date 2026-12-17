@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/static/katex/katex.min.css" />
   <script defer src="/static/katex/katex.min.js"></script>
   <script defer src="/static/katex/auto-render.min.js"></script>
-  <script src="/static/js/pixel_sprites.js?v=mnt3"></script>
+  <script src="/static/js/pixel_sprites.js?v=mnt4"></script>
   <style>
     :root {
       --parchment: #fbf2dc;
@@ -3789,6 +3789,28 @@
             { label: 'Đóng', fn: () => hideDialogue() }
           ]
         )
+      },
+      {
+        id: 'librarian',
+        name: 'NPC Thủ Thư',
+        speaker: 'THỦ THƯ HỌC VIỆN',
+        x: 336, y: 84, interactX: 336, interactY: 84,
+        palette: { hair: '#7a3a2a', hat: null, shirt: '#227c56', accent: '#f8eed6', pants: '#382e3e', glasses: true },
+        onTalk: () => {
+          const st = gameData.stats_summary || {};
+          const realmCnt = (gameData.realms || []).length;
+          const ansCnt = Number(st.total_answered || 0);
+          const accTxt = ansCnt ? ` (tuần này đã giải ${ansCnt} câu · chính xác ${Number(st.accuracy_pct || 0)}%)` : '';
+          showDialogue(
+            'THỦ THƯ HỌC VIỆN',
+            `Chào ${gameData.user.name || 'em'}! Thư viện Học Viện đang lưu ${realmCnt} giáo trình${accTxt}. Em muốn ôn Sổ Tay Bài Giảng hay xem Thống Kê Quiz?`,
+            [
+              { label: '📖 Sổ Tay Bài Giảng & Flashcard', primary: true, fn: () => openLectureCodexScreen() },
+              { label: '📊 Xem Thống Kê Quiz', fn: () => openStatsAndQuestsScreen('stats') },
+              { label: 'Đóng', fn: () => hideDialogue() }
+            ]
+          );
+        }
       },
       {
         id: 'shop',
