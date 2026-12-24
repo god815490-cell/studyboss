@@ -72,7 +72,7 @@ STARTER_BOSSES = [
     ("thunder_griffin", "Điểu Sư Điện Từ", "Boss Bão Tố · Đỉnh Maxwell", "vat-ly", 1150, 1150, r"Định luật Faraday & Lực Lorentz $\vec{F} = q(\vec{v}\times\vec{B})$", r"Sấm sét cảm ứng điện từ sẽ đánh tan mọi công thức thuộc vẹt!", "thunder_griffin", "#facc15", 330, 165, 0),
     ("shadow_knight", "Kỵ Sĩ Bóng Đêm", "Boss Pháo Đài · Đấu Trường Cực Trị", "giai-tich-1", 1250, 1250, r"Tìm cực đại, cực tiểu & điểm uốn $f''(x) = 0$", r"Thanh kiếm cực trị của ta chưa từng nương tay với ai quên xét dấu!", "shadow_knight", "#6366f1", 360, 180, 0),
     ("crystal_beetle", "Bọ Pha Lê Quang Học", "Boss Hang Pha Lê · Lăng Kính Giao Thoa", "vat-ly", 980, 980, r"Giao thoa ánh sáng & định luật khúc xạ Snell", r"Lớp giáp pha lê của ta sẽ tán sắc mọi đòn tấn công thiếu chính xác!", "crystal_beetle", "#ec4899", 285, 140, 0),
-    ("magma_tortoise", "Rùa Dung Nham Cơ Học", "Boss Núi Lửa · Lò Bảo Toàn", "vat-ly", 1300, 1300, r"Bảo toàn động lượng & cơ năng $W = W_đ + W_t$", r"Mai đá dung nham của ta nặng hàng tấn — hãy dùng định luật Newton mà đẩy!", "magma_tortoise", "#ef4444", 350, 175, 0),
+    ("magma_tortoise", "Rùa Dung Nham Cơ Học", "Boss Núi Lửa · Lò Bảo Toàn", "vat-ly", 1300, 1300, r"Bảo toàn động lượng & cơ năng $W = W_{\text{đ}} + W_t$", r"Mai đá dung nham của ta nặng hàng tấn — hãy dùng định luật Newton mà đẩy!", "magma_tortoise", "#ef4444", 350, 175, 0),
     ("void_serpent", "Xà Vương Không Gian", "Boss Huyền Thoại · Khe Nứt Vector", "xac-suat", 1450, 1450, r"Phân phối chuẩn nhiều chiều & tích phân đường", r"Ta uốn cong cả không gian đa chiều — ngươi đủ bản lĩnh thu phục ta không?", "void_serpent", "#a855f7", 450, 220, 0),
     ("voltchu", "Chuột Điện Voltchu", "StudyMon Thường · Thảo Nguyên Điện Từ", "vat-ly", 620, 620, r"Định luật Ohm & dòng điện cơ bản", r"Pika-Volt! Hãy chứng minh kiến thức điện học của cậu đi!", "voltchu", "#facc15", 170, 85, 0),
     ("pyrokit", "Cáo Lửa Pyrokit", "StudyMon Hiếm · Đồi Nhiệt Lượng", "vat-ly", 880, 880, r"Nhiệt dung riêng & truyền nhiệt", r"Đuôi lửa của tớ sẽ thử thách khả năng tính nhiệt động của cậu!", "pyrokit", "#f97316", 240, 120, 0),
@@ -85,12 +85,12 @@ STARTER_BOSSES = [
 
 BLOOM_EXTRA_QUESTIONS = [
     ("giai-tich-1", 7, 1, "CH.1 · GIỚI HẠN CƠ BẢN", 1, "remember", r"Giới hạn cơ bản $\lim_{x \to 0} \frac{\sin x}{x}$ có giá trị bằng bao nhiêu?", [r"$0$", r"$1$", r"$\infty$", r"$-1$"], 1, r"Đây là giới hạn lượng giác cơ bản: $\lim_{x\to 0}\frac{\sin x}{x} = 1$."),
-    ("giai-tich-1", 8, 2, "CH.2 · ĐẠO HÀM CƠ BẢN", 2, "understand", r"Đạo hàm của hàm số $f(x) = e^{3x}$ là?", [r"$e^{3x}$", r"$3e^{3x}$", r"$3xe^{3x-1}$", r"$\frac{1}{3}e^{3x}$"], 1, r"Theo quy tắc chuỗi: $(e^{u})' = u' e^u \Rightarrow (e^{3x})' = 3e^{3x}$."),
-    ("giai-tich-1", 9, 2, "CH.2 · ĐẠO HÀM & TIẾP TUYẾN", 3, "apply", r"Hệ số góc tiếp tuyến của đồ thị $y = x^3 - 3x + 1$ tại điểm có hoành độ $x = 2$ là?", [r"$6$", r"$12$", r"$9$", r"$3$"], 2, r"$y' = 3x^2 - 3 \Rightarrow y'(2) = 3(4) - 3 = 9$."),
-    ("giai-tich-1", 10, 3, "CH.3 · TÍCH PHÂN TỪNG PHẦN", 3, "apply", r"Nguyên hàm $\int x e^x\,dx$ bằng?", [r"$(x - 1)e^x + C$", r"$x e^x + C$", r"$(x + 1)e^x + C$", r"$\frac{x^2}{2}e^x + C$"], 0, r"Đặt $u = x, dv = e^x dx \Rightarrow \int x e^x dx = x e^x - e^x + C = (x-1)e^x + C$."),
-    ("giai-tich-1", 11, 3, "CH.3 · BẪY TÍCH PHÂN SUY RỘNG", 4, "analyze_trap", r"Tích phân suy rộng $\int_1^{+\infty} \frac{1}{x^p}\,dx$ hội tụ khi và chỉ khi?", [r"$p > 0$", r"$p \ge 1$", r"$p < 1$", r"$p > 1$"], 3, r"Khi $p = 1$, $\int_1^\infty \frac{dx}{x} = \ln x|_1^\infty = +\infty$ (phân kỳ). Do đó chỉ hội tụ khi $p > 1$."),
-    ("giai-tich-1", 12, 4, "CH.4 · CHUỖI SỐ & HỘI TỤ", 5, "evaluate", r"Chuỗi điều hòa đan dấu $\sum_{n=1}^{\infty} \frac{(-1)^{n-1}}{n}$ có tính chất nào?", [r"Hội tụ tuyệt đối", r"Bán hội tụ (hội tụ có điều kiện)", r"Phân kỳ ra $+\infty$", r"Phân kỳ dao động"], 1, r"Theo tiêu chuẩn Leibniz chuỗi hội tụ, nhưng $\sum \frac{1}{n}$ phân kỳ nên nó là bán hội tụ."),
-    ("giai-tich-1", 13, 4, "CH.4 · CỰC TRỊ & TỐI ƯU", 5, "evaluate", r"Hàm số $f(x) = x^3 - 3x^2 + 2$ có điểm uốn tại hoành độ nào?", [r"$x = 0$", r"$x = 2$", r"$x = 1$", r"$x = -1$"], 2, r"$f''(x) = 6x - 6 = 0 \Leftrightarrow x = 1$ và $f''(x)$ đổi dấu qua $x = 1$."),
+    ("giai-tich-1", 8, 2, "CH.1 · QUY TẮC L'HÔPITAL", 2, "understand", r"Áp dụng quy tắc L'Hôpital, giới hạn $\lim_{x \to 0} \frac{e^x - 1}{x}$ bằng?", [r"$0$", r"$1$", r"$e$", r"$\infty$"], 1, r"Dạng vô định $\frac{0}{0}$: áp dụng L'Hôpital lấy đạo hàm tử và mẫu được $\lim_{x\to 0}\frac{e^x}{1} = e^0 = 1$."),
+    ("giai-tich-1", 9, 3, "CH.2 · ĐẠO HÀM & TIẾP TUYẾN", 3, "apply", r"Hệ số góc tiếp tuyến của đồ thị $y = x^3 - 3x + 1$ tại điểm có hoành độ $x = 2$ là?", [r"$6$", r"$12$", r"$9$", r"$3$"], 2, r"$y' = 3x^2 - 3 \Rightarrow y'(2) = 3(4) - 3 = 9$."),
+    ("giai-tich-1", 10, 4, "CH.3 · TÍCH PHÂN TỪNG PHẦN", 3, "apply", r"Nguyên hàm $\int x e^x\,dx$ bằng?", [r"$(x - 1)e^x + C$", r"$x e^x + C$", r"$(x + 1)e^x + C$", r"$\frac{x^2}{2}e^x + C$"], 0, r"Đặt $u = x, dv = e^x dx \Rightarrow \int x e^x dx = x e^x - e^x + C = (x-1)e^x + C$."),
+    ("giai-tich-1", 11, 4, "CH.3 · BẪY TÍCH PHÂN SUY RỘNG", 4, "analyze_trap", r"Tích phân suy rộng $\int_1^{+\infty} \frac{1}{x^p}\,dx$ hội tụ khi và chỉ khi?", [r"$p > 0$", r"$p \ge 1$", r"$p < 1$", r"$p > 1$"], 3, r"Khi $p = 1$, $\int_1^\infty \frac{dx}{x} = \ln x|_1^\infty = +\infty$ (phân kỳ). Do đó chỉ hội tụ khi $p > 1$."),
+    ("giai-tich-1", 12, 6, "CH.6 · CHUỖI SỐ & HỘI TỤ", 5, "evaluate", r"Chuỗi điều hòa đan dấu $\sum_{n=1}^{\infty} \frac{(-1)^{n-1}}{n}$ có tính chất nào?", [r"Hội tụ tuyệt đối", r"Bán hội tụ (hội tụ có điều kiện)", r"Phân kỳ ra $+\infty$", r"Phân kỳ dao động"], 1, r"Theo tiêu chuẩn Leibniz chuỗi hội tụ, nhưng $\sum \frac{1}{n}$ phân kỳ nên nó là bán hội tụ."),
+    ("giai-tich-1", 13, 5, "CH.5 · ỨNG DỤNG & ĐIỂM UỐN", 5, "evaluate", r"Hàm số $f(x) = x^3 - 3x^2 + 2$ có điểm uốn tại hoành độ nào?", [r"$x = 0$", r"$x = 2$", r"$x = 1$", r"$x = -1$"], 2, r"$f''(x) = 6x - 6 = 0 \Leftrightarrow x = 1$ và $f''(x)$ đổi dấu qua $x = 1$."),
     ("xac-suat", 3, 1, "CH.1 · KHÔNG GIAN MẪU", 1, "remember", r"Tung 1 đồng xu cân đối 2 lần. Xác suất để cả 2 lần đều ra mặt Sấp là?", [r"$0.5$", r"$0.75$", r"$0.125$", r"$0.25$"], 3, r"Hai lần tung độc lập nên $P(SS) = 0.5 \times 0.5 = 0.25$."),
     ("xac-suat", 4, 1, "CH.1 · BIẾN CỐ ĐỘC LẬP", 2, "understand", r"Nếu $A$ và $B$ là hai biến cố độc lập với $P(A)=0.4, P(B)=0.5$ thì $P(A \cup B)$ bằng?", [r"$0.7$", r"$0.9$", r"$0.2$", r"$0.8$"], 0, r"$P(A \cup B) = P(A) + P(B) - P(A)P(B) = 0.4 + 0.5 - 0.2 = 0.7$."),
     ("xac-suat", 5, 2, "CH.2 · PHÂN PHỐI NHỊ THỨC", 3, "apply", r"Biến ngẫu nhiên $X \sim B(n=10, p=0.3)$ có kỳ vọng $E(X)$ và phương sai $\text{Var}(X)$ lần lượt là?", [r"$3$ và $2.1$", r"$3$ và $0.9$", r"$7$ và $2.1$", r"$3$ và $3$"], 0, r"Với phân phối nhị thức: $E(X) = np = 3$, $\text{Var}(X) = np(1-p) = 10(0.3)(0.7) = 2.1$."),
@@ -99,14 +99,14 @@ BLOOM_EXTRA_QUESTIONS = [
     ("xac-suat", 8, 3, "CH.3 · PHÂN TÍCH PHƯƠNG SAI TỔNG", 4, "analyze_trap", r"Nếu $X, Y$ độc lập có $\text{Var}(X)=2, \text{Var}(Y)=3$, thì $\text{Var}(2X - Y)$ bằng bao nhiêu?", [r"$1$", r"$5$", r"$11$", r"$7$"], 2, r"$\text{Var}(aX + bY) = a^2\text{Var}(X) + b^2\text{Var}(Y) = 4(2) + (-1)^2(3) = 11$ (chú ý dấu trừ bình phương thành cộng!)."),
     ("xac-suat", 9, 4, "CH.4 · KIỂM ĐỊNH GIẢ THUYẾT", 5, "evaluate", r"Trong kiểm định giả thuyết với mức ý nghĩa $\alpha = 0.05$, khi nào ta bác bỏ giả thuyết gốc $H_0$?", [r"Khi $p\text{-value} < 0.05$", r"Khi $p\text{-value} > 0.05$", r"Khi $p\text{-value} = 1$", r"Khi kích thước mẫu $n < 30$"], 0, r"Nếu $p\text{-value} < \alpha$, bằng chứng thống kê đủ mạnh để bác bỏ $H_0$."),
     ("xac-suat", 10, 4, "CH.4 · ĐỊNH LÝ BAYES NÂNG CAO", 5, "evaluate", r"Một xét nghiệm có độ nhạy 99% và tỷ lệ dương tính giả 1%. Nếu tỷ lệ mắc bệnh thực tế chỉ 0.1%, xác suất mắc bệnh thật khi test dương tính là khoảng?", [r"Khoảng $99\%$", r"Khoảng $90\%$", r"Dưới $10\%$ (Nghịch lý tỷ lệ nền)", r"Đúng $50\%$"], 2, r"Theo Bayes: $P(D|+) \approx \frac{0.99 \times 0.001}{0.99 \times 0.001 + 0.01 \times 0.999} \approx 9\%$ — minh họa kinh điển của Base Rate Fallacy!"),
-    ("vat-ly", 2, 1, "CH.1 · ĐƠN VỊ & ĐỘNG NĂNG", 1, "remember", r"Biểu thức động năng tịnh tiến của vật khối lượng $m$ chuyển động với vận tốc $v$ là?", [r"$W_đ = mv$", r"$W_đ = mgh$", r"$W_đ = mv^2$", r"$W_đ = \frac{1}{2}mv^2$"], 3, r"Động năng tịnh tiến: $W_đ = \frac{1}{2}mv^2$."),
-    ("vat-ly", 3, 2, "CH.2 · NGUYÊN LÝ I NHIỆT ĐỘNG", 2, "understand", r"Trong quá trình đẳng tích ($V = \text{const}$) của khí lý tưởng, công cơ học $A$ bằng bao nhiêu?", [r"$A = 0$", r"$A = p\Delta V > 0$", r"$A = nRT$", r"$A = Q$"], 0, r"Vì thể tích không đổi ($\Delta V = 0$) nên công $A = -\int p\,dV = 0$."),
+    ("vat-ly", 2, 1, "CH.1 · ĐƠN VỊ & ĐỘNG NĂNG", 1, "remember", r"Biểu thức động năng tịnh tiến của vật khối lượng $m$ chuyển động với vận tốc $v$ là?", [r"$W_{\text{đ}} = mv$", r"$W_{\text{đ}} = mgh$", r"$W_{\text{đ}} = mv^2$", r"$W_{\text{đ}} = \frac{1}{2}mv^2$"], 3, r"Động năng tịnh tiến: $W_{\text{đ}} = \frac{1}{2}mv^2$."),
+    ("vat-ly", 3, 2, "CH.2 · NGUYÊN LÝ I NHIỆT ĐỘNG", 2, "understand", r"Trong quá trình đẳng tích ($V = \text{const}$) của khí lý tưởng, công cơ học $A$ bằng bao nhiêu?", [r"$A = 0$", r"$A = p\Delta V > 0$", r"$A = nRT$", r"$A = Q$"], 0, r"Vì thể tích không đổi ($\Delta V = 0$) nên công $A = \int p\,dV = 0$."),
     ("vat-ly", 4, 1, "CH.1 · BẢO TOÀN ĐỘNG LƯỢNG", 3, "apply", r"Vật $m_1 = 2\text{ kg}$ chạy $v_1 = 6\text{ m/s}$ va chạm mềm vào vật $m_2 = 4\text{ kg}$ đứng yên. Vận tốc hệ sau va chạm là?", [r"$1\text{ m/s}$", r"$2\text{ m/s}$", r"$3\text{ m/s}$", r"$4\text{ m/s}$"], 1, r"Bảo toàn động lượng: $v = \frac{m_1 v_1}{m_1 + m_2} = \frac{2 \times 6}{2 + 4} = 2\text{ m/s}$."),
     ("vat-ly", 5, 3, "CH.3 · LỰC LORENTZ", 3, "apply", r"Hạt mang điện $q$ bay vuông góc vào từ trường đều $\vec{B}$ với vận tốc $v$. Quỹ đạo của hạt là?", [r"Đường thẳng đều", r"Đường Parabol", r"Đường tròn đều", r"Đứng yên"], 2, r"Lực Lorentz luôn vuông góc với $\vec{v}$, đóng vai trò lực hướng tâm nên quỹ đạo là đường tròn đều."),
     ("vat-ly", 6, 3, "CH.3 · BẪY CẢM ỨNG ĐIỆN TỪ", 4, "analyze_trap", r"Một khung dây dẫn chuyển động tịnh tiến đều trong một từ trường đều rộng vô hạn. Suất điện động cảm ứng trong khung bằng?", [r"Tỉ lệ thuận với $v$", r"Tỉ lệ thuận với $B$", r"Đạt cực đại", r"Bằng $0$"], 3, r"Từ thông $\Phi_B = B S \cos\alpha$ KHÔNG ĐỔI theo thời gian $\Rightarrow \mathcal{E}_c = -\frac{d\Phi_B}{dt} = 0$!"),
     ("vat-ly", 7, 2, "CH.2 · HIỆU SUẤT CARNOT", 4, "analyze_trap", r"Động cơ nhiệt lý tưởng Carnot hoạt động giữa nguồn nóng $600\text{ K}$ và nguồn lạnh $300\text{ K}$ có hiệu suất cực đại là?", [r"$50\%$", r"$100\%$", r"$75\%$", r"$25\%$"], 0, r"Hiệu suất Carnot: $H = 1 - \frac{T_2}{T_1} = 1 - \frac{300}{600} = 50\%$."),
     ("vat-ly", 8, 4, "CH.4 · HIỆU ỨNG QUANG ĐIỆN", 5, "evaluate", r"Để xảy ra hiện tượng quang điện ngoài trên kim loại có công thoát $A$, bước sóng ánh sáng kích thích $\lambda$ phải thỏa mãn?", [r"$\lambda \ge \frac{hc}{A}$", r"$\lambda \le \frac{hc}{A}$", r"Cường độ sáng càng lớn càng tốt bất kể $\lambda$", r"$\lambda = 0$"], 1, r"Năng lượng photon $\frac{hc}{\lambda} \ge A \Leftrightarrow \lambda \le \frac{hc}{A} = \lambda_0$."),
-    ("vat-ly", 9, 4, "CH.4 · TỔNG HỢP NGUYÊN LÝ II & ENTROPY", 5, "evaluate", r"Theo Nguyên lý II Nhiệt động lực học, trong một hệ cô lập, quá trình tự diễn biến bất thuận nghịch luôn làm Entropy $S$ thay đổi thế nào?", [r"$\Delta S < 0$", r"$\Delta S = 0$", r"$\Delta S > 0$", r"Không xác định"], 2, r"Trong hệ cô lập, mọi quá trình thực (bất thuận nghịch) đều làm tăng Entropy: $\Delta S > 0$."),
+    ("vat-ly", 9, 2, "CH.2 · NGUYÊN LÝ II & ENTROPY", 5, "evaluate", r"Theo Nguyên lý II Nhiệt động lực học, trong một hệ cô lập, quá trình tự diễn biến bất thuận nghịch luôn làm Entropy $S$ thay đổi thế nào?", [r"$\Delta S < 0$", r"$\Delta S = 0$", r"$\Delta S > 0$", r"Không xác định"], 2, r"Trong hệ cô lập, mọi quá trình thực (bất thuận nghịch) đều làm tăng Entropy: $\Delta S > 0$."),
 ]
 
 SHOP_CATALOG_SEED = [
@@ -173,11 +173,30 @@ def ensure_vip_test_account(cur: sqlite3.Cursor) -> None:
         "shiny_bosses": ["rayquaza", "dragon", "phoenix"],
         "active_companion": "rayquaza",
     }
-    exists = cur.execute("SELECT 1 FROM accounts WHERE id = 'tester'").fetchone()
+    exists = cur.execute("SELECT inventory_json FROM accounts WHERE id = 'tester'").fetchone()
     if exists:
+        try:
+            cur_inv = json.loads(exists["inventory_json"] or "{}")
+        except Exception:
+            cur_inv = {}
+        merged_owned = dict(cur_inv.get("owned") or {})
+        for k, v in owned_all.items():
+            merged_owned[k] = max(int(merged_owned.get(k, 0)), v)
+        merged_eq = dict(vip_inv["equipped"])
+        merged_eq.update({k: v for k, v in (cur_inv.get("equipped") or {}).items() if v})
+        merged_caught = list(dict.fromkeys(list(cur_inv.get("caught_bosses") or []) + vip_inv["caught_bosses"]))
+        merged_shiny = list(dict.fromkeys(list(cur_inv.get("shiny_bosses") or []) + vip_inv["shiny_bosses"]))
+        merged_inv = {
+            **cur_inv,
+            "owned": merged_owned,
+            "equipped": merged_eq,
+            "caught_bosses": merged_caught,
+            "shiny_bosses": merged_shiny,
+            "active_companion": cur_inv.get("active_companion") or vip_inv["active_companion"],
+        }
         cur.execute(
             "UPDATE accounts SET gold = MAX(gold, 99999), inventory_json = ? WHERE id = 'tester'",
-            (json.dumps(vip_inv, ensure_ascii=False),),
+            (json.dumps(merged_inv, ensure_ascii=False),),
         )
         return
 
@@ -240,6 +259,7 @@ def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
             rid, qnum, nnum, chap, diff, bloom, qtxt, opts, corr, expl = q
             if (acc_id, rid) not in owned_realms:
                 continue
+            opts_j = json.dumps(opts, ensure_ascii=False)
             cur.execute(
                 """
                 INSERT OR IGNORE INTO questions
@@ -248,5 +268,13 @@ def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
                  confidence_score, confidence_level, ai_source, solved, wrong_attempts)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 0, 0.95, 'high', 'Bộ Đề Chuẩn Bloom', 0, 0)
                 """,
-                (acc_id, rid, qnum, nnum, chap, diff, bloom, qtxt, json.dumps(opts, ensure_ascii=False), corr, expl),
+                (acc_id, rid, qnum, nnum, chap, diff, bloom, qtxt, opts_j, corr, expl),
+            )
+            cur.execute(
+                """
+                UPDATE questions
+                SET node_num = ?, chapter = ?, question = ?, options_json = ?, correct = ?, explanation = ?
+                WHERE account_id = ? AND realm_id = ? AND q_num = ? AND ai_source = 'Bộ Đề Chuẩn Bloom'
+                """,
+                (nnum, chap, qtxt, opts_j, corr, expl, acc_id, rid, qnum),
             )

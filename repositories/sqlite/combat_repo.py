@@ -178,7 +178,7 @@ def _boss_use_item(
     cnt = owned_map.get(action, 0)
     hidden_indices = []
     if cnt <= 0:
-        return None, "Bạn đã hết vật phẩm này! Hãy mua thêm trong Cửa hàng phép thuật.", hidden_indices
+        return (400, {"ok": False, "message": "Bạn đã hết vật phẩm này! Hãy mua thêm trong Cửa hàng phép thuật."}), "", hidden_indices
 
     if action == "heal":
         if user["hearts"] < user["max_hearts"]:
@@ -189,7 +189,7 @@ def _boss_use_item(
                 (json.dumps(inv_data), acc_id),
             )
             return None, "❤️ Đã dùng Bình máu: Hồi phục +1 Tim!", hidden_indices
-        return None, "Tim của bạn đang đầy!", hidden_indices
+        return (400, {"ok": False, "message": "Tim của bạn đang đầy!"}), "", hidden_indices
 
     if action == "fifty":
         ver = verify_question_sql(cur, acc_id, question_id, 0, realm_id)

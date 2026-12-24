@@ -274,40 +274,48 @@ def get_realm_generation_context(repo, acc_id: str, realm_id: str) -> Optional[D
 def insert_generated_questions_tx(
     repo, acc_id: str, realm_id: str, realm_name: str, items: List[Dict[str, Any]], next_qnum: int, diff: int, bloom_lvl: str
 ) -> int:
-    """Lưu câu hỏi AI mới sinh vào DB (tự động xáo trộn đáp án đều A/B/C/D trước khi lưu!)."""
+    """Lưu câu hỏi AI mới sinh vào DB (lọc trùng, kiểm tra đủ 4 đáp án khác nhau, xáo trộn đều A/B/C/D)."""
     added = 0
+    letter_map = {"A": 0, "B": 1, "C": 2, "D": 3}
     with repo.atomic_transaction() as (conn, cur):
+        seen_q = {
+            str(r["question"] or "").strip().lower()
+            for r in cur.execute("SELECT question FROM questions WHERE account_id = ? AND realm_id = ?", (acc_id, realm_id)).fetchall()
+        }
         for item in items[:4]:
             qtxt = str(item.get("question") or "").strip()
             opts = item.get("options") or []
-            if not qtxt or not isinstance(opts, list) or len(opts) < 2:
+            if not qtxt or qtxt.lower() in seen_q or not isinstance(opts, list) or len(opts) < 4:
                 continue
-            clean_opts = [str(o) for o in opts[:4]]
-            corr = int(item.get("correct") or 0) % len(clean_opts)
-
-            # Shuffle options so DB itself never gets biased toward A or B
+            clean_opts = [str(o).strip() for o in opts[:4]]
+            if any(not o for o in clean_opts) or len({o.lower() for o in clean_opts}) < 4:
+                continue
+            raw_c = item.get("correct", 0)
+            if isinstance(raw_c, str) and raw_c.strip().upper() in letter_map:
+                corr = letter_map[raw_c.strip().upper()]
+            else:
+                try:
+                    corr = int(raw_c) % 4
+                except (TypeError, ValueError):
+                    corr = 0
             indexed = list(enumerate(clean_opts))
             random.shuffle(indexed)
             shuffled_opts = [text for _, text in indexed]
             new_corr = next(i for i, (orig_i, _) in enumerate(indexed) if orig_i == corr)
-
             chap = str(item.get("chapter") or f"AI · {realm_name}")[:80]
             expl = str(item.get("explanation") or "Xem lại công thức cốt lõi trong bài giảng.")
             src_ex = str(item.get("source_excerpt") or "")[:300]
-            src_pg = int(item.get("source_page") or 0)
+            try:
+                src_pg = max(0, int(item.get("source_page") or 0))
+            except (TypeError, ValueError):
+                src_pg = 0
             cur.execute(
-                """
-                INSERT INTO questions
-                (account_id, realm_id, q_num, node_num, chapter, difficulty, bloom_level, question,
-                 options_json, correct, explanation, source_excerpt, source_page,
-                 confidence_score, confidence_level, ai_source, solved, wrong_attempts)
-                VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0.92, 'high', 'AI RAG Sinh Đề Theo Độ Hiếm Boss', 0, 0)
-                """,
-                (
-                    acc_id, realm_id, next_qnum, chap, diff, bloom_lvl, qtxt,
-                    json.dumps(shuffled_opts, ensure_ascii=False), new_corr, expl, src_ex, src_pg,
-                ),
+                "INSERT INTO questions (account_id, realm_id, q_num, node_num, chapter, difficulty, bloom_level, question, "
+                "options_json, correct, explanation, source_excerpt, source_page, confidence_score, confidence_level, ai_source, solved, wrong_attempts) "
+                "VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0.92, 'high', 'AI RAG Sinh Đề Theo Độ Hiếm Boss', 0, 0)",
+                (acc_id, realm_id, next_qnum, chap, diff, bloom_lvl, qtxt, json.dumps(shuffled_opts, ensure_ascii=False), new_corr, expl, src_ex, src_pg),
             )
+            seen_q.add(qtxt.lower())
             next_qnum += 1
             added += 1
     return added
@@ -410,38 +418,15 @@ def list_push_subscriptions_sql(repo, acc_id: str) -> List[Dict[str, str]]:
 
 class TownRepoMixin:
     """Mixin gom nhóm phương thức Town RPG, Boss Catch, RAG Gen & Web Push cho SqliteDataRepository."""
-
-    def get_town_extra_state(self, acc_id: str) -> Dict[str, Any]:
-        return query_town_extra_state(self, acc_id)
-
-    def catch_boss(self, acc_id: str, boss_id: str, ball_type: str, is_shiny: bool = False):
-        return catch_boss_tx(self, acc_id, boss_id, ball_type, is_shiny)
-
-    def set_active_companion(self, acc_id: str, boss_id: str):
-        return set_active_companion_tx(self, acc_id, boss_id)
-
-    def get_realm_generation_context(self, acc_id: str, realm_id: str) -> Optional[Dict[str, Any]]:
-        return get_realm_generation_context(self, acc_id, realm_id)
-
-    def insert_generated_questions(
-        self, acc_id: str, realm_id: str, realm_name: str, items: List[Dict[str, Any]], next_qnum: int, diff: int, bloom_lvl: str
-    ) -> int:
+    def get_town_extra_state(self, acc_id: str) -> Dict[str, Any]: return query_town_extra_state(self, acc_id)
+    def catch_boss(self, acc_id: str, boss_id: str, ball_type: str, is_shiny: bool = False): return catch_boss_tx(self, acc_id, boss_id, ball_type, is_shiny)
+    def set_active_companion(self, acc_id: str, boss_id: str): return set_active_companion_tx(self, acc_id, boss_id)
+    def get_realm_generation_context(self, acc_id: str, realm_id: str) -> Optional[Dict[str, Any]]: return get_realm_generation_context(self, acc_id, realm_id)
+    def insert_generated_questions(self, acc_id: str, realm_id: str, realm_name: str, items: List[Dict[str, Any]], next_qnum: int, diff: int, bloom_lvl: str) -> int:
         return insert_generated_questions_tx(self, acc_id, realm_id, realm_name, items, next_qnum, diff, bloom_lvl)
-
-    def seed_uploaded_realm_bosses(self, acc_id: str, realm_id: str, clean_name: str) -> None:
-        return seed_uploaded_realm_bosses_tx(self, acc_id, realm_id, clean_name)
-
-    def ensure_push_table(self) -> None:
-        return ensure_push_table_tx(self)
-
-    def save_push_subscription(self, acc_id: str, endpoint: str, sub: Dict[str, Any], device_label: str = "") -> None:
-        return save_push_subscription_tx(self, acc_id, endpoint, sub, device_label)
-
-    def remove_push_subscription(self, endpoint: str) -> None:
-        return remove_push_subscription_tx(self, endpoint)
-
-    def count_push_subscriptions(self, acc_id: str) -> int:
-        return count_push_subscriptions_sql(self, acc_id)
-
-    def list_push_subscriptions(self, acc_id: str) -> List[Dict[str, str]]:
-        return list_push_subscriptions_sql(self, acc_id)
+    def seed_uploaded_realm_bosses(self, acc_id: str, realm_id: str, clean_name: str) -> None: return seed_uploaded_realm_bosses_tx(self, acc_id, realm_id, clean_name)
+    def ensure_push_table(self) -> None: return ensure_push_table_tx(self)
+    def save_push_subscription(self, acc_id: str, endpoint: str, sub: Dict[str, Any], device_label: str = "") -> None: return save_push_subscription_tx(self, acc_id, endpoint, sub, device_label)
+    def remove_push_subscription(self, endpoint: str) -> None: return remove_push_subscription_tx(self, endpoint)
+    def count_push_subscriptions(self, acc_id: str) -> int: return count_push_subscriptions_sql(self, acc_id)
+    def list_push_subscriptions(self, acc_id: str) -> List[Dict[str, str]]: return list_push_subscriptions_sql(self, acc_id)

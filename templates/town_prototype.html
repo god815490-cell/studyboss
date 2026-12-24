@@ -828,10 +828,11 @@
       .hud-exp-text { font-size: 11px; margin-bottom: 2px; }
       .exp-bar-track { height: 7px; margin-bottom: 3px; }
       .hud-meta-row { font-size: 11px; }
+      #hud-relic-row, #hud-mount-row, #hud-comp-row { display: none !important; }
 
       #hud-top-bar {
         position: fixed;
-        top: 74px;
+        top: 76px;
         left: 6px;
         right: 6px;
         transform: none;
@@ -1608,7 +1609,9 @@
       const bossId = boss.boss_id || boss.id || 'dragon';
 
       // Auto-reset Boss HP & Player Hearts in DB if rematching, Boss HP is 0, or Player Hearts is 0
-      const dbHearts = Number((gameData.user && gameData.user.hearts) ?? 3);
+      const eqRelic = gameData.equipped_relic || '';
+      const maxHearts = eqRelic === 'relic_heart' ? 4 : 3;
+      let dbHearts = Number((gameData.user && gameData.user.hearts) ?? maxHearts);
       if (mode === 'boss' && (forceResetBoss || Number(boss.hp || 0) <= 0 || dbHearts <= 0)) {
         const { data: rData } = await apiPost('/api/boss/action', { action: 'reset', boss_id: bossId, realm_id: realmId });
         if (rData && rData.ok && rData.boss) {
@@ -1617,12 +1620,12 @@
           if (bRef) { bRef.hp = rData.boss.hp; bRef.max_hp = rData.boss.max_hp; }
         }
         mergeApiUserPatch(rData);
+        dbHearts = Number((rData && rData.user && rData.user.hearts) ?? maxHearts);
       }
 
       const bossRarity = boss.rarity || 'rare';
       let ordered = mode === 'boss' ? filterQuestionsForBoss(basePool, bossRarity) : filterQuestionsForBoss(basePool, 'all');
 
-      const eqRelic = gameData.equipped_relic || '';
       let qIdx = 0;
       const askedIds = new Set();
       let comboStreak = 0;
@@ -1631,12 +1634,11 @@
       let totalCorrect = 0;
       const wrongList = [];
       let isShinyBoss = (mode === 'boss' && Math.random() < 0.12);
-      const maxHearts = eqRelic === 'relic_heart' ? 4 : 3;
-      let playerHearts = maxHearts;
+      let playerHearts = mode === 'boss' ? Math.max(1, Math.min(maxHearts, dbHearts)) : maxHearts;
       let eliminatedOpts = new Set();
 
       let enemyHp = mode === 'boss' ? Number(boss.hp || boss.max_hp || 500) : 100;
-      const enemyMaxHp = mode === 'boss' ? Math.max(1, Number(boss.max_hp || 1000)) : 100;
+      let enemyMaxHp = mode === 'boss' ? Math.max(1, Number(boss.max_hp || 1000)) : 100;
       const realmName = ((gameData.realms || []).find(r => r.id === realmId) || {}).name || 'Học Thuật';
       const enemyName = mode === 'boss' ? (boss.name || 'Rồng Đạo Hàm') : ('Quái Quiz · ' + realmName);
       const enemyKind = mode === 'boss' ? (boss.svg_type || bossId) : realmId;
@@ -1893,9 +1895,9 @@
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:9px;">
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               ${mode === 'boss' ? `
-                <button class="rpg-btn" type="button" id="item-heal">❤️ Hồi máu (${inv.heal || 0})</button>
-                <button class="rpg-btn" type="button" id="item-fifty">🎯 50/50 (${inv.fifty || 0})</button>
-                <button class="rpg-btn" type="button" id="item-skip">⏭️ Bỏ qua (${inv.skip || 0})</button>
+                <button class="rpg-btn" type="button" id="item-heal" ${(inv.heal || 0) <= 0 || playerHearts >= maxHearts ? 'disabled' : ''}>❤️ Hồi máu (${inv.heal || 0})</button>
+                <button class="rpg-btn" type="button" id="item-fifty" ${(inv.fifty || 0) <= 0 || eliminatedOpts.size > 0 ? 'disabled' : ''}>🎯 50/50 (${inv.fifty || 0})</button>
+                <button class="rpg-btn" type="button" id="item-skip" ${(inv.skip || 0) <= 0 ? 'disabled' : ''}>⏭️ Bỏ qua (${inv.skip || 0})</button>
               ` : ''}
               <button class="rpg-btn blue" type="button" id="battle-ai-gen">✨ AI Sinh Đề Mới</button>
             </div>
@@ -2009,7 +2011,9 @@
             const { data } = await apiPost('/api/boss/action', { action: 'heal', boss_id: boss.boss_id || boss.id, realm_id: realmId });
             if (data.ok) {
               sfx.win();
-              playerHearts = Math.min(maxHearts, playerHearts + 1);
+              playerHearts = (data.user && typeof data.user.hearts === 'number')
+                ? Math.min(maxHearts, Math.max(0, data.user.hearts))
+                : Math.min(maxHearts, playerHearts + 1);
               decrementLocalItemCount('heal', 1);
               mergeApiUserPatch(data);
               renderTurn('💚 Đã dùng Bình máu! Hồi +1 Tim!');
@@ -2127,7 +2131,11 @@
                 });
               }
               sfx.hit();
-              playerHearts = Math.max(0, playerHearts - 1);
+              if (mode === 'boss' && d.user && typeof d.user.hearts === 'number') {
+                playerHearts = Math.max(0, d.user.hearts);
+              } else {
+                playerHearts = Math.max(0, playerHearts - 1);
+              }
               document.getElementById('hero-sprite')?.classList.add('shake-hit');
             }
 
