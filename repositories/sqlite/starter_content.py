@@ -215,21 +215,24 @@ def ensure_vip_test_account(cur: sqlite3.Cursor) -> None:
 
 
 def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
-    """Đồng bộ cửa hàng, 22 Boss, tài khoản Test VIP, starter RAG chunks và bộ câu hỏi Bloom chuẩn (100% FK-safe)."""
+    """Đồng bộ cửa hàng, 22 Boss, tài khoản Test VIP, starter RAG chunks và bộ câu hỏi Bloom chuẩn (100% FK-safe, tối ưu Turso <1s)."""
     from repositories.sqlite.seed_data import STARTER_REALMS, seed_account_world
 
     cur.executemany("INSERT OR REPLACE INTO shop_catalog VALUES (?,?,?,?,?,?,?,?)", SHOP_CATALOG_SEED)
     ensure_vip_test_account(cur)
     cur.execute("UPDATE boss_progress SET realm_id = 'vat-ly' WHERE realm_id = 'vat-ly-dai-cuong'")
-    acc_rows = cur.execute("SELECT id, name FROM accounts").fetchall()
-    owned_realms = {(r["account_id"], r["id"]) for r in cur.execute("SELECT account_id, id FROM realms").fetchall()}
-    chunked_realms = {(r["account_id"], r["realm_id"]) for r in cur.execute("SELECT DISTINCT account_id, realm_id FROM realm_chunks").fetchall()}
-
-    starter_ids = {"guest", "peter", "linh", "minh", "an"}
     cur.execute(
         "UPDATE realm_nodes SET page_start = ((num - 1) * 18) + 1, page_end = num * 18 "
         "WHERE realm_id IN ('giai-tich-1', 'xac-suat', 'vat-ly') AND page_start = 1 AND page_end = 1"
     )
+    # Chỉ đồng bộ các tài khoản thật + starter (bỏ qua các phiên khách tạm guest_% để Turso cold-start < 1s)
+    acc_rows = cur.execute("SELECT id, name FROM accounts WHERE id NOT LIKE 'guest_%'").fetchall()
+    owned_realms = {(r["account_id"], r["id"]) for r in cur.execute("SELECT account_id, id FROM realms WHERE account_id NOT LIKE 'guest_%'").fetchall()}
+    chunked_realms = {(r["account_id"], r["realm_id"]) for r in cur.execute("SELECT DISTINCT account_id, realm_id FROM realm_chunks WHERE account_id NOT LIKE 'guest_%'").fetchall()}
+    boss_counts = {r["account_id"]: int(r["c"]) for r in cur.execute("SELECT account_id, COUNT(*) AS c FROM boss_progress WHERE account_id NOT LIKE 'guest_%' GROUP BY account_id").fetchall()}
+    bloom_counts = {r["account_id"]: int(r["c"]) for r in cur.execute("SELECT account_id, COUNT(*) AS c FROM questions WHERE account_id NOT LIKE 'guest_%' AND ai_source = 'Bộ Đề Chuẩn Bloom' GROUP BY account_id").fetchall()}
+
+    starter_ids = {"guest", "peter", "linh", "minh", "an"}
     for row in acc_rows:
         acc_id = row["id"]
         if acc_id in starter_ids and not any(a == acc_id for a, _ in owned_realms):
@@ -237,11 +240,9 @@ def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
             for rid in ("giai-tich-1", "xac-suat", "vat-ly"):
                 owned_realms.add((acc_id, rid))
                 chunked_realms.add((acc_id, rid))
+            boss_counts[acc_id] = len(STARTER_BOSSES)
+            bloom_counts[acc_id] = len(BLOOM_EXTRA_QUESTIONS)
 
-    cur.execute(
-        "UPDATE realm_nodes SET page_start = ((num - 1) * 18) + 1, page_end = num * 18 "
-        "WHERE realm_id IN ('giai-tich-1', 'xac-suat', 'vat-ly') AND page_start = 1 AND page_end = 1"
-    )
     for row in acc_rows:
         acc_id = row["id"]
         for sr in STARTER_REALMS:
@@ -253,36 +254,33 @@ def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
                         (acc_id, sr["id"], max(1, int(n["num"]) * 18), ctext),
                     )
                 chunked_realms.add((acc_id, sr["id"]))
-        for b in STARTER_BOSSES:
-            cur.execute(
-                """
-                INSERT OR IGNORE INTO boss_progress
-                (account_id, boss_id, name, chapter_label, realm_id, hp, max_hp, weakness, quote,
-                 svg_type, accent_color, reward_xp, reward_gold, defeated, phase2_matched_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]')
-                """,
-                (acc_id, *b),
-            )
-        for q in BLOOM_EXTRA_QUESTIONS:
-            rid, qnum, nnum, chap, diff, bloom, qtxt, opts, corr, expl = q
-            if (acc_id, rid) not in owned_realms:
-                continue
-            opts_j = json.dumps(opts, ensure_ascii=False)
-            cur.execute(
-                """
-                INSERT OR IGNORE INTO questions
-                (account_id, realm_id, q_num, node_num, chapter, difficulty, bloom_level, question,
-                 options_json, correct, explanation, source_excerpt, source_page,
-                 confidence_score, confidence_level, ai_source, solved, wrong_attempts)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 0, 0.95, 'high', 'Bộ Đề Chuẩn Bloom', 0, 0)
-                """,
-                (acc_id, rid, qnum, nnum, chap, diff, bloom, qtxt, opts_j, corr, expl),
-            )
-            cur.execute(
-                """
-                UPDATE questions
-                SET node_num = ?, chapter = ?, question = ?, options_json = ?, correct = ?, explanation = ?
-                WHERE account_id = ? AND realm_id = ? AND q_num = ? AND ai_source = 'Bộ Đề Chuẩn Bloom'
-                """,
-                (nnum, chap, qtxt, opts_j, corr, expl, acc_id, rid, qnum),
-            )
+        if boss_counts.get(acc_id, 0) < len(STARTER_BOSSES):
+            for b in STARTER_BOSSES:
+                cur.execute(
+                    "INSERT OR IGNORE INTO boss_progress "
+                    "(account_id, boss_id, name, chapter_label, realm_id, hp, max_hp, weakness, quote, "
+                    "svg_type, accent_color, reward_xp, reward_gold, defeated, phase2_matched_json) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]')",
+                    (acc_id, *b),
+                )
+        if bloom_counts.get(acc_id, 0) < len(BLOOM_EXTRA_QUESTIONS):
+            for q in BLOOM_EXTRA_QUESTIONS:
+                rid, qnum, nnum, chap, diff, bloom, qtxt, opts, corr, expl = q
+                if (acc_id, rid) not in owned_realms:
+                    continue
+                cur.execute(
+                    "INSERT OR IGNORE INTO questions "
+                    "(account_id, realm_id, q_num, node_num, chapter, difficulty, bloom_level, question, "
+                    "options_json, correct, explanation, source_excerpt, source_page, "
+                    "confidence_score, confidence_level, ai_source, solved, wrong_attempts) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 0, 0.95, 'high', 'Bộ Đề Chuẩn Bloom', 0, 0)",
+                    (acc_id, rid, qnum, nnum, chap, diff, bloom, qtxt, json.dumps(opts, ensure_ascii=False), corr, expl),
+                )
+
+    # Cập nhật chuẩn hóa nội dung & node_num cho bộ Bloom toàn cục trong 1 đợt batch duy nhất (23 lệnh)
+    for rid, qnum, nnum, chap, diff, bloom, qtxt, opts, corr, expl in BLOOM_EXTRA_QUESTIONS:
+        cur.execute(
+            "UPDATE questions SET node_num = ?, chapter = ?, question = ?, options_json = ?, correct = ?, explanation = ? "
+            "WHERE realm_id = ? AND q_num = ? AND ai_source = 'Bộ Đề Chuẩn Bloom'",
+            (nnum, chap, qtxt, json.dumps(opts, ensure_ascii=False), corr, expl, rid, qnum),
+        )
