@@ -35,6 +35,7 @@
       margin: 0;
       padding: 0;
       width: 100%;
+      max-width: 100vw;
       height: 100%;
       overflow: hidden;
       background: #141c12;
@@ -420,12 +421,12 @@
     /* Dialogue Box */
     #dialogue-box {
       position: absolute;
-      bottom: 12px;
+      bottom: 74px;
       left: 50%;
       transform: translateX(-50%);
       width: min(68%, 620px);
       padding: 13px 16px 11px;
-      z-index: 25;
+      z-index: 28;
       transition: opacity 0.16s ease, transform 0.16s ease;
     }
 
@@ -581,10 +582,13 @@
 
     #screen-window {
       width: min(96%, 760px);
+      max-width: min(96vw, 760px);
       max-height: 92%;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       padding: 14px 16px;
+      overflow: hidden;
     }
 
     .win-header {
@@ -596,10 +600,12 @@
       margin-bottom: 10px;
       gap: 10px;
       flex-shrink: 0;
+      min-width: 0;
     }
 
-    .win-title { font-size: 19px; font-weight: 700; color: #3a1f10; }
-    .win-body { overflow-y: auto; flex: 1; padding-right: 4px; }
+    .win-title { font-size: 19px; font-weight: 700; color: #3a1f10; min-width: 0; overflow-wrap: anywhere; }
+    .win-body { overflow-y: auto; overflow-x: hidden; flex: 1; padding-right: 4px; min-width: 0; }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; }
 
     /* Battle Arena */
     .battle-arena {
@@ -701,7 +707,7 @@
 
     .battle-moves {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
     }
 
@@ -716,6 +722,8 @@
       border: 2px solid #4a2d1b;
       cursor: pointer;
       box-shadow: inset 0 -2px 0 #d5b884;
+      max-width: 100%;
+      min-width: 0;
       overflow-x: auto;
       overflow-wrap: anywhere;
       line-height: 1.45;
@@ -725,13 +733,15 @@
     .move-btn.correct { background: #48b861; color: #fff; }
     .move-btn.wrong { background: #dc5344; color: #fff; }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
     .rpg-card {
       font-family: 'Nunito', system-ui, sans-serif;
       background: #fff9eb;
       border: 2px solid #8a5b35;
       padding: 10px;
       border-radius: 3px;
+      max-width: 100%;
+      min-width: 0;
       overflow-wrap: anywhere;
     }
 
@@ -802,14 +812,14 @@
         height: 100dvh;
         flex-direction: column;
         justify-content: center;
-        padding-top: 126px;
-        padding-bottom: 70px;
+        padding-top: 158px;
+        padding-bottom: 66px;
       }
       #game-stage {
         width: 100vw;
         height: calc(100vw * 9 / 16);
-        max-height: calc(100dvh - 198px);
-        max-width: calc((100dvh - 198px) * 16 / 9);
+        max-height: calc(100dvh - 226px);
+        max-width: calc((100dvh - 226px) * 16 / 9);
         box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7), 0 0 0 3px #3d2415;
       }
       #hud-controls { display: none; }
@@ -821,43 +831,43 @@
         left: 6px;
         right: 6px;
         min-width: 0;
-        padding: 5px 9px;
+        padding: 4px 9px;
         z-index: 30;
       }
-      .hud-name-row { font-size: 13px; padding-bottom: 2px; margin-bottom: 3px; }
-      .hud-exp-text { font-size: 11px; margin-bottom: 2px; }
-      .exp-bar-track { height: 7px; margin-bottom: 3px; }
+      .hud-name-row { font-size: 12.5px; padding-bottom: 2px; margin-bottom: 2px; }
+      .hud-exp-text { font-size: 10.5px; margin-bottom: 2px; }
+      .exp-bar-track { height: 6px; margin-bottom: 2px; }
       .hud-meta-row { font-size: 11px; }
       #hud-relic-row, #hud-mount-row, #hud-comp-row { display: none !important; }
 
       #hud-top-bar {
         position: fixed;
-        top: 90px;
+        top: 96px;
         left: 6px;
         right: 6px;
         transform: none;
         display: flex;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        justify-content: flex-start;
-        gap: 5px;
+        flex-wrap: wrap;
+        overflow-x: visible;
+        justify-content: center;
+        gap: 4px;
         padding-bottom: 2px;
         z-index: 30;
-        -webkit-overflow-scrolling: touch;
       }
-      .mini-pill { font-size: 11px; padding: 4px 8px; white-space: nowrap; flex-shrink: 0; }
+      .mini-pill { font-size: 10.5px; padding: 3px 7px; white-space: nowrap; flex-shrink: 0; }
 
       #dialogue-box {
         position: fixed;
         left: 50%;
         bottom: calc(66px + env(safe-area-inset-bottom, 0px));
-        width: 95vw;
+        width: calc(100vw - 16px);
+        max-width: calc(100vw - 16px);
         padding: 10px 12px;
         z-index: 32;
       }
       #dialogue-text { font-size: 13px; min-height: 30px; }
       #dialogue-actions { gap: 5px; margin-top: 7px; }
-      .rpg-btn { font-size: 12px; padding: 5px 9px; }
+      .rpg-btn { font-size: 12px; padding: 5px 9px; max-width: 100%; }
 
       #hud-dock {
         position: fixed;
@@ -873,17 +883,19 @@
       .dock-icon { font-size: 19px; }
       .dock-label { font-size: 9px; }
 
-      #screen-overlay { position: fixed; inset: 0; padding: 8px; z-index: 50; }
-      #screen-window { width: 96vw; max-height: 92dvh; padding: 11px 12px; }
+      #screen-overlay { position: fixed; inset: 0; padding: 8px; z-index: 50; width: 100vw; max-width: 100vw; overflow: hidden; }
+      #screen-window { width: calc(100vw - 16px); max-width: calc(100vw - 16px); max-height: 92dvh; padding: 11px 12px; }
       .win-title { font-size: 15px; }
-      .battle-arena { padding: 8px 10px; }
-      .battle-hud-card { min-width: 0; flex: 1; padding: 5px 7px; }
-      #enemy-sprite { width: 78px !important; height: 78px !important; }
-      #hero-sprite { width: 60px !important; height: 50px !important; }
+      .battle-arena { padding: 8px 10px; max-width: 100%; overflow: hidden; }
+      .battle-row { gap: 6px; max-width: 100%; min-width: 0; }
+      .battle-hud-card { min-width: 0; flex: 1; padding: 5px 7px; max-width: 100%; }
+      .battle-dialog { max-width: 100%; min-width: 0; font-size: 13px; padding: 9px 10px; }
+      #enemy-sprite { width: 72px !important; height: 72px !important; flex-shrink: 0; }
+      #hero-sprite { width: 56px !important; height: 48px !important; flex-shrink: 0; }
       .npc-label { font-size: 9px; padding: 1px 5px; }
       .sign-label { font-size: 7.5px; padding: 1px 3px; }
-      #pixel-toast { position: fixed; top: 126px; max-width: 92vw; text-align: center; font-size: 12px; }
-      .battle-moves, .grid-2 { grid-template-columns: 1fr; }
+      #pixel-toast { position: fixed; top: 162px; max-width: 92vw; text-align: center; font-size: 12px; }
+      .battle-moves, .grid-2 { grid-template-columns: minmax(0, 1fr); }
     }
   </style>
 </head>
@@ -2563,6 +2575,25 @@
       return s;
     }
 
+    function wrapFormulaLatex(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      if (s.includes('$') || /^\\\(|^\\\[/.test(s)) return s;
+      return `$$${s}$$`;
+    }
+
+    function safeMathExcerpt(raw, maxLen = 130) {
+      const full = String(raw || '').trim();
+      if (full.length <= maxLen) return full;
+      let cut = full.slice(0, maxLen);
+      const dollarCount = cut.replace(/\\\$/g, '').split('$').length - 1;
+      if (dollarCount % 2 === 1) {
+        const lastDollar = cut.lastIndexOf('$');
+        if (lastDollar > 20) cut = cut.slice(0, lastDollar).trim();
+      }
+      return cut + '…';
+    }
+
     function formatAiReplyCard(replyObj) {
       if (typeof replyObj === 'string') return formatAiTextHtml(replyObj);
       if (!replyObj || typeof replyObj !== 'object') return '';
@@ -2576,7 +2607,7 @@
       let html = `${srcBadge}<div>${formatAiTextHtml(text)}</div>`;
       if (formulas.length) {
         html += `<div style="margin-top:7px;display:flex;flex-direction:column;gap:4px;">` +
-          formulas.map(f => `<div style="padding:5px 8px;background:#ffffff;border:1px dashed #a78bfa;overflow-x:auto;font-size:14px;">${escHtml(f)}</div>`).join('') +
+          formulas.map(f => `<div style="padding:5px 8px;background:#ffffff;border:1px dashed #a78bfa;overflow-x:auto;font-size:14px;">${escHtml(wrapFormulaLatex(f))}</div>`).join('') +
           `</div>`;
       }
       if (citations.length) {
@@ -2585,7 +2616,7 @@
             if (typeof c === 'string') return escHtml(c);
             const pgNum = c.page_num || c.page;
             const pg = c.label ? `${escHtml(c.label)} ` : (pgNum ? `[Trang ${pgNum}] ` : '');
-            const ex = c.excerpt ? escHtml(String(c.excerpt).slice(0, 120)) : '';
+            const ex = c.excerpt ? escHtml(safeMathExcerpt(c.excerpt, 130)) : '';
             return `<div style="margin-top:2px;">• <b>${pg}</b>${ex}</div>`;
           }).join('') + `</div>`;
       }
@@ -3997,7 +4028,9 @@
       }
     });
 
+    let welcomeDialogueDismissed = false;
     function hideDialogue() {
+      welcomeDialogueDismissed = true;
       clearInterval(typeTimer);
       typeTimer = null;
       dlgBox.classList.add('hidden');
@@ -4110,12 +4143,13 @@
     const worldLabelsEl = document.getElementById('world-labels');
     const npcLabelEls = {};
     const npcActorEls = {};
+    const initPlayerSrc = Sprites.getCharacterSpriteUrl('av_knight', true);
     const playerActorEl = document.createElement('div');
     playerActorEl.className = 'world-actor is-player';
-    playerActorEl.innerHTML = `<img id="world-player-img" src="${Sprites.getCharacterSpriteUrl('av_trainer')}" alt="Player" />`;
+    playerActorEl.innerHTML = `<img id="world-player-img" src="${initPlayerSrc}" alt="Player" />`;
     worldLabelsEl.appendChild(playerActorEl);
     const playerActorImg = document.getElementById('world-player-img');
-    let lastPlayerSrc = '';
+    let lastPlayerSrc = initPlayerSrc;
     let playerFacing = 1;
 
     const mapSigns = [
@@ -4413,6 +4447,7 @@
     // Boot!
     preloadAllMounts();
     refreshGameState().then(() => {
+      if (welcomeDialogueDismissed || overlay.classList.contains('open')) return;
       showDialogue(
         'GIÁO SƯ AI',
         `Chào ${gameData.user.name || 'bạn'}! Chào mừng đến Thị Trấn StudyBoss — toàn bộ Quiz, Đấu Boss, Cửa Hàng, Lịch Học và AI đều chạy 100% ngay trong game này!`,

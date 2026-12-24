@@ -1,5 +1,6 @@
 """Dữ liệu khởi tạo Boss, Độ hiếm, Bộ câu hỏi Bloom mở rộng và Cửa hàng PokéMart."""
 
+import datetime
 import json
 import sqlite3
 
@@ -194,22 +195,25 @@ def ensure_vip_test_account(cur: sqlite3.Cursor) -> None:
             "shiny_bosses": merged_shiny,
             "active_companion": cur_inv.get("active_companion") or vip_inv["active_companion"],
         }
+        today_iso = datetime.date.today().isoformat()
         cur.execute(
-            "UPDATE accounts SET is_admin = 0, gold = MAX(gold, 99999), inventory_json = ? WHERE id = 'tester'",
-            (json.dumps(merged_inv, ensure_ascii=False),),
+            "UPDATE accounts SET is_admin = 0, gold = MAX(gold, 99999), streak = MAX(streak, 30), "
+            "last_active_date = ?, inventory_json = ? WHERE id = 'tester'",
+            (today_iso, json.dumps(merged_inv, ensure_ascii=False)),
         )
         return
 
     prog = calculate_level_progress(total_xp_from_level(25, 1200))
     pw_hash = hash_password("123456")
+    today_iso = datetime.date.today().isoformat()
     cur.execute(
         "INSERT OR IGNORE INTO accounts (id, name, full_name, title, email, password_hash, is_admin, avatar_icon, "
         "theme_id, frame_id, level, xp, xp_next, total_xp, streak, gold, freeze_count, hearts, max_hearts, goal, "
         "daily_minutes, reminder_time, rpg_class, last_claimed_week, raid_damage, last_quest_reset_date, "
         "active_mine_id, inventory_json, last_active_date, last_freeze_date) "
         "VALUES ('tester','Tester VIP','Tài Khoản Test Full Đồ','Chiến Binh Tinh Tú · VIP','test@studyboss.vn',?,0,'✨',"
-        "'night','frame_gold',?,?,?,?,30,99999,10,5,5,'high_score',30,'20:30','Chiến binh','',25000,'',0,?,'','')",
-        (pw_hash, prog["level"], prog["current_level_xp"], prog["xp_next"], prog["total_xp"], json.dumps(vip_inv, ensure_ascii=False)),
+        "'night','frame_gold',?,?,?,?,30,99999,10,5,5,'high_score',30,'20:30','Chiến binh','',25000,'',0,?,?,'')",
+        (pw_hash, prog["level"], prog["current_level_xp"], prog["xp_next"], prog["total_xp"], json.dumps(vip_inv, ensure_ascii=False), today_iso),
     )
     seed_account_world(cur, "tester", "Tester VIP", is_starter_hero=True)
 

@@ -178,7 +178,7 @@ def catch_boss_tx(repo, acc_id: str, boss_id: str, ball_type: str, is_shiny: boo
             shiny_tag = "✨ SHINY PRISMATIC " if effective_shiny else ""
             msg = f"🎉 BẮT THÀNH CÔNG! {shiny_tag}[{rmeta['label']}] {boss_row['name']} đã vào đội hình của bạn!"
         else:
-            msg = f"💨 Ôi không! [{rmeta['label']}] {boss_row['name']} đã phá bóng thoát ra! (Tỷ lệ: {int(chance * 100)}%)"
+            msg = f"💨 Ôi không! [{rmeta['label']}] {boss_row['name']} đã phá bóng thoát ra! (Tỷ lệ: {round(chance * 100)}%)"
 
         cur.execute("UPDATE accounts SET inventory_json = ? WHERE id = ?", (json.dumps(inv_data, ensure_ascii=False), acc_id))
 

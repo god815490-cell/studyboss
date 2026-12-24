@@ -212,23 +212,29 @@ def update_streak_on_activity(cur: sqlite3.Cursor, acc_id: str, today: Optional[
     today_obj = today or datetime.date.today()
     today_str = today_obj.isoformat()
     yesterday_str = (today_obj - datetime.timedelta(days=1)).isoformat()
+    two_days_ago_str = (today_obj - datetime.timedelta(days=2)).isoformat()
 
     row = cur.execute(
-        "SELECT streak, last_active_date, last_freeze_date FROM accounts WHERE id = ?",
+        "SELECT streak, freeze_count, last_active_date, last_freeze_date FROM accounts WHERE id = ?",
         (acc_id,),
     ).fetchone()
     if not row:
         return
 
     cur_streak = int(row["streak"] or 0)
+    freeze_cnt = int(row["freeze_count"] or 0)
     last_active = (row["last_active_date"] or "").strip()
     last_freeze = (row["last_freeze_date"] or "").strip()
 
     if last_active == today_str:
         return
 
+    used_freeze = False
     if last_active == yesterday_str or last_freeze == yesterday_str:
         new_streak = max(1, cur_streak + 1)
+    elif last_active == two_days_ago_str and freeze_cnt > 0 and cur_streak > 0:
+        new_streak = max(1, cur_streak + 1)
+        used_freeze = True
     elif not last_active:
         had_yesterday = cur.execute(
             "SELECT 1 FROM activity_logs WHERE account_id = ? AND log_date = ? LIMIT 1",
@@ -238,10 +244,16 @@ def update_streak_on_activity(cur: sqlite3.Cursor, acc_id: str, today: Optional[
     else:
         new_streak = 1
 
-    cur.execute(
-        "UPDATE accounts SET streak = ?, last_active_date = ? WHERE id = ?",
-        (new_streak, today_str, acc_id),
-    )
+    if used_freeze:
+        cur.execute(
+            "UPDATE accounts SET streak = ?, freeze_count = ?, last_active_date = ?, last_freeze_date = ? WHERE id = ?",
+            (new_streak, max(0, freeze_cnt - 1), today_str, yesterday_str, acc_id),
+        )
+    else:
+        cur.execute(
+            "UPDATE accounts SET streak = ?, last_active_date = ? WHERE id = ?",
+            (new_streak, today_str, acc_id),
+        )
 
 
 def log_activity(
