@@ -70,7 +70,16 @@ def query_town_extra_state(repo, acc_id: str) -> Dict[str, Any]:
             """,
             (acc_id,),
         ).fetchall()
+        today_dt = datetime.date.today()
         for fr in fc_rows:
+            nxt = fr["next_review_date"] or ""
+            m_pct = 0
+            if nxt:
+                try:
+                    d_left = (datetime.date.fromisoformat(nxt[:10]) - today_dt).days
+                    m_pct = 100 if d_left >= 5 else (60 if d_left >= 2 else 20)
+                except ValueError:
+                    m_pct = 100
             all_flashcards.append({
                 "id": fr["id"],
                 "realm_id": fr["realm_id"],
@@ -79,8 +88,8 @@ def query_town_extra_state(repo, acc_id: str) -> Dict[str, Any]:
                 "front": fr["front"] or "",
                 "prompt": fr["prompt"] or "",
                 "back": fr["back"] or "",
-                "next_review_date": fr["next_review_date"] or "",
-                "mastery": 100 if fr["next_review_date"] else 0,
+                "next_review_date": nxt,
+                "mastery": m_pct,
             })
     finally:
         repo._close_conn(conn)

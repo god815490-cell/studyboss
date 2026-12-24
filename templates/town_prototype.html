@@ -2816,9 +2816,17 @@
 
     function openLectureCodexScreen(realmIdOverride, nodeIdxOverride, modeOverride) {
       const realms = gameData.realms || [];
-      if (realmIdOverride) { codexRealmId = realmIdOverride; codexNodeIdx = 0; fcIndex = 0; fcFlipped = false; }
+      if (realmIdOverride && realmIdOverride !== codexRealmId) {
+        codexRealmId = realmIdOverride;
+        codexNodeIdx = 0;
+        fcIndex = 0;
+        fcFlipped = false;
+      }
       if (typeof nodeIdxOverride === 'number') codexNodeIdx = nodeIdxOverride;
-      if (modeOverride) { codexMode = modeOverride; fcFlipped = false; }
+      if (modeOverride && modeOverride !== codexMode) {
+        codexMode = modeOverride;
+        fcFlipped = false;
+      }
       if (!codexRealmId || !realms.some(r => r.id === codexRealmId)) {
         codexRealmId = (realms[0] && realms[0].id) || 'giai-tich-1';
       }
@@ -2894,11 +2902,11 @@
           b.onclick = () => { sfx.confirm(); openLectureCodexScreen(activeRealm.id, codexNodeIdx, b.dataset.cmode); };
         });
         const flipBtn = document.getElementById('fc-flip-btn');
-        if (flipBtn) flipBtn.onclick = () => { sfx.confirm(); fcFlipped = true; openLectureCodexScreen(activeRealm.id, codexNodeIdx, 'flashcard'); };
+        if (flipBtn) flipBtn.onclick = () => { sfx.confirm(); fcFlipped = true; openLectureCodexScreen(); };
         const prevBtn = document.getElementById('fc-prev-btn');
-        if (prevBtn) prevBtn.onclick = () => { sfx.confirm(); fcIndex = (fcIndex - 1 + realmFcs.length) % realmFcs.length; fcFlipped = false; openLectureCodexScreen(activeRealm.id, codexNodeIdx, 'flashcard'); };
+        if (prevBtn) prevBtn.onclick = () => { sfx.confirm(); fcIndex = (fcIndex - 1 + realmFcs.length) % realmFcs.length; fcFlipped = false; openLectureCodexScreen(); };
         const nextBtn = document.getElementById('fc-next-btn');
-        if (nextBtn) nextBtn.onclick = () => { sfx.confirm(); fcIndex = (fcIndex + 1) % realmFcs.length; fcFlipped = false; openLectureCodexScreen(activeRealm.id, codexNodeIdx, 'flashcard'); };
+        if (nextBtn) nextBtn.onclick = () => { sfx.confirm(); fcIndex = (fcIndex + 1) % realmFcs.length; fcFlipped = false; openLectureCodexScreen(); };
         const bossBtn = document.getElementById('codex-fight-boss');
         if (bossBtn) bossBtn.onclick = () => { sfx.confirm(); openQuizArenaMenu(activeRealm.id); };
 
@@ -2910,12 +2918,12 @@
             if (data.ok) {
               sfx.win();
               showToast(data.message || '✨ Đã ghi nhận lượt ôn Flashcard!');
-              fc.mastery = ratingVal === 'good' ? 100 : (ratingVal === 'hard' ? 50 : 0);
+              fc.mastery = ratingVal === 'good' ? 100 : (ratingVal === 'hard' ? 60 : 20);
               mergeApiUserPatch(data);
               scheduleBackgroundSync(2000);
               fcIndex = (fcIndex + 1) % Math.max(1, realmFcs.length);
               fcFlipped = false;
-              openLectureCodexScreen(activeRealm.id, codexNodeIdx, 'flashcard');
+              openLectureCodexScreen();
             } else {
               sfx.hit();
               showToast(data.message || 'Không thể lưu lượt ôn thẻ!');
