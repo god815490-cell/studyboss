@@ -1858,10 +1858,10 @@
                     ${mode === 'boss' ? `<span style="font-size:10px;padding:1px 5px;color:#fff;background:${rCol};">${escHtml(rLabel)}</span>` : `<span>LV.${q.difficulty || 3}</span>`}
                   </span>
                 </div>
-                <div class="hp-track"><div class="hp-fill" style="width:${ePct}%;background:${eCol};"></div></div>
+                <div class="hp-track"><div id="enemy-hp-fill" class="hp-fill" style="width:${ePct}%;background:${eCol};"></div></div>
                 <div style="font-size:11px;display:flex;justify-content:space-between;margin-top:2px;">
                   <span style="color:#8c3d19;font-weight:700;">${mode === 'boss' ? (isShinyBoss ? '✨ Đã kích hoạt Prismatic (x2 Vàng!)' : `🔥 Combo: ${comboStreak}/3 → Shiny`) : ''}</span>
-                  <span>HP ${enemyHp}/${enemyMaxHp}</span>
+                  <span id="enemy-hp-text">HP ${enemyHp}/${enemyMaxHp}</span>
                 </div>
               </div>
               <img id="enemy-sprite" src="${enemySprite}" width="${isShinyBoss ? 124 : 112}" height="${isShinyBoss ? 124 : 112}" class="pixel-sprite-img ${isShinyBoss ? 'prismatic-sprite' : ''}" alt="Enemy" />
@@ -1873,10 +1873,10 @@
                 <div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px;">
                   <span>${escHtml((gameData.user.name || 'BẠN').toUpperCase())}</span><span>LV.${gameData.user.level || 1}</span>
                 </div>
-                <div class="hp-track"><div class="hp-fill" style="width:${pPct}%;background:${pCol};"></div></div>
+                <div class="hp-track"><div id="hero-hp-fill" class="hp-fill" style="width:${pPct}%;background:${pCol};"></div></div>
                 <div style="font-size:11px;display:flex;justify-content:space-between;margin-top:2px;">
                   <span style="color:#8c3d19;">${relicObj ? `${relicObj.icon} ${escHtml(relicObj.name)}` : ''}</span>
-                  <span>${'❤️'.repeat(playerHearts)}${'🖤'.repeat(Math.max(0, maxHearts - playerHearts))}</span>
+                  <span id="hero-hearts-text">${'❤️'.repeat(playerHearts)}${'🖤'.repeat(Math.max(0, maxHearts - playerHearts))}</span>
                 </div>
               </div>
             </div>
@@ -2189,6 +2189,19 @@
               const bRef = (gameData.boss_list || []).find(x => (x.boss_id || x.id) === bossId);
               if (bRef && typeof d.boss.hp === 'number') bRef.hp = d.boss.hp;
             }
+            // Cập nhật thanh HP Boss & Tim người chơi ngay lập tức khi đòn đánh trúng
+            const nextEPct = Math.max(0, Math.min(100, Math.round((enemyHp / enemyMaxHp) * 100)));
+            const nextECol = nextEPct > 50 ? '#48c765' : (nextEPct > 25 ? '#f2c144' : '#e0503e');
+            const eFillEl = document.getElementById('enemy-hp-fill');
+            const eTxtEl = document.getElementById('enemy-hp-text');
+            if (eFillEl) { eFillEl.style.width = `${nextEPct}%`; eFillEl.style.background = nextECol; }
+            if (eTxtEl) eTxtEl.textContent = `HP ${enemyHp}/${enemyMaxHp}`;
+            const nextPPct = Math.max(0, Math.min(100, Math.round((playerHearts / maxHearts) * 100)));
+            const nextPCol = nextPPct > 50 ? '#48c765' : (nextPPct > 25 ? '#f2c144' : '#e0503e');
+            const pFillEl = document.getElementById('hero-hp-fill');
+            const pTxtEl = document.getElementById('hero-hearts-text');
+            if (pFillEl) { pFillEl.style.width = `${nextPPct}%`; pFillEl.style.background = nextPCol; }
+            if (pTxtEl) pTxtEl.textContent = `${'❤️'.repeat(playerHearts)}${'🖤'.repeat(Math.max(0, maxHearts - playerHearts))}`;
             mergeApiUserPatch(d);
             scheduleBackgroundSync(2200);
 
@@ -2400,8 +2413,10 @@
             const eqEpoch = stateSyncEpoch;
             apiPost('/api/shop/buy', { item: itemId }).then(({ data }) => {
               if (data && data.ok && eqEpoch === stateSyncEpoch) {
-                if (data.shop) gameData.shop_items = data.shop;
+                const nextShop = data.shop_items || data.shop;
+                if (Array.isArray(nextShop)) gameData.shop_items = nextShop;
                 if (data.user) gameData.user = { ...(gameData.user || {}), ...data.user };
+                if (data.inventory && gameData.user) gameData.user.inventory = { ...(gameData.user.inventory || {}), ...data.inventory };
                 syncHud();
               }
             }).catch(() => {});
@@ -2411,9 +2426,14 @@
           btn.disabled = true;
           const { data } = await apiPost('/api/shop/buy', { item: itemId });
           if (data.ok) {
-            if (data.shop) gameData.shop_items = data.shop;
+            stateSyncEpoch += 1;
+            const nextShop = data.shop_items || data.shop;
+            if (Array.isArray(nextShop)) gameData.shop_items = nextShop;
             if (data.user) gameData.user = { ...(gameData.user || {}), ...data.user };
-            applyShopEquipOptimistic(itemId);
+            if (data.inventory && gameData.user) gameData.user.inventory = { ...(gameData.user.inventory || {}), ...data.inventory };
+            if (itemObj && itemObj.category !== 'consumable') {
+              applyShopEquipOptimistic(itemId);
+            }
             syncHud();
             if (String(itemId || '').startsWith('mt_')) {
               setMounted(true, true);
@@ -3427,7 +3447,7 @@
             <div class="rpg-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
               <div>
                 <div style="font-weight:700;font-size:14px;">${escHtml(q.title)}</div>
-                <div style="font-size:12px;color:#5c3a21;">Tiến độ: ${q.progress || 0}/${q.target || 1} · Thưởng: +${q.reward} ${q.reward_type === 'xp' ? 'EXP' : 'Vàng'}</div>
+                <div style="font-size:12px;color:#5c3a21;">Tiến độ: ${q.progress || 0}/${q.target || 1} · Thưởng: ${q.reward_type === 'xp' ? `+${q.reward} EXP · +40 Vàng` : `+${q.reward} Vàng · +25 EXP`}</div>
               </div>
               ${q.claimed
                 ? '<span style="font-size:12px;font-weight:700;color:#419952;">✓ Đã nhận</span>'
