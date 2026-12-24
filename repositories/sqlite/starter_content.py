@@ -195,7 +195,7 @@ def ensure_vip_test_account(cur: sqlite3.Cursor) -> None:
             "active_companion": cur_inv.get("active_companion") or vip_inv["active_companion"],
         }
         cur.execute(
-            "UPDATE accounts SET gold = MAX(gold, 99999), inventory_json = ? WHERE id = 'tester'",
+            "UPDATE accounts SET is_admin = 0, gold = MAX(gold, 99999), inventory_json = ? WHERE id = 'tester'",
             (json.dumps(merged_inv, ensure_ascii=False),),
         )
         return
@@ -207,7 +207,7 @@ def ensure_vip_test_account(cur: sqlite3.Cursor) -> None:
         "theme_id, frame_id, level, xp, xp_next, total_xp, streak, gold, freeze_count, hearts, max_hearts, goal, "
         "daily_minutes, reminder_time, rpg_class, last_claimed_week, raid_damage, last_quest_reset_date, "
         "active_mine_id, inventory_json, last_active_date, last_freeze_date) "
-        "VALUES ('tester','Tester VIP','Tài Khoản Test Full Đồ','Chiến Binh Tinh Tú · VIP','test@studyboss.vn',?,1,'✨',"
+        "VALUES ('tester','Tester VIP','Tài Khoản Test Full Đồ','Chiến Binh Tinh Tú · VIP','test@studyboss.vn',?,0,'✨',"
         "'night','frame_gold',?,?,?,?,30,99999,10,5,5,'high_score',30,'20:30','Chiến binh','',25000,'',0,?,'','')",
         (pw_hash, prog["level"], prog["current_level_xp"], prog["xp_next"], prog["total_xp"], json.dumps(vip_inv, ensure_ascii=False)),
     )
@@ -226,6 +226,10 @@ def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
     chunked_realms = {(r["account_id"], r["realm_id"]) for r in cur.execute("SELECT DISTINCT account_id, realm_id FROM realm_chunks").fetchall()}
 
     starter_ids = {"guest", "peter", "linh", "minh", "an"}
+    cur.execute(
+        "UPDATE realm_nodes SET page_start = ((num - 1) * 18) + 1, page_end = num * 18 "
+        "WHERE realm_id IN ('giai-tich-1', 'xac-suat', 'vat-ly') AND page_start = 1 AND page_end = 1"
+    )
     for row in acc_rows:
         acc_id = row["id"]
         if acc_id in starter_ids and not any(a == acc_id for a, _ in owned_realms):
@@ -234,6 +238,10 @@ def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
                 owned_realms.add((acc_id, rid))
                 chunked_realms.add((acc_id, rid))
 
+    cur.execute(
+        "UPDATE realm_nodes SET page_start = ((num - 1) * 18) + 1, page_end = num * 18 "
+        "WHERE realm_id IN ('giai-tich-1', 'xac-suat', 'vat-ly') AND page_start = 1 AND page_end = 1"
+    )
     for row in acc_rows:
         acc_id = row["id"]
         for sr in STARTER_REALMS:

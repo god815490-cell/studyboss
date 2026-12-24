@@ -155,9 +155,11 @@ class TursoCursor:
             return self
 
         upper = clean_sql.upper()
-        if upper.startswith("BEGIN"):
-            self._conn.in_transaction = True
-        elif upper.startswith("COMMIT") or upper.startswith("ROLLBACK"):
+        is_begin = upper.startswith("BEGIN")
+        if upper.startswith("ROLLBACK"):
+            self._conn._batch_reqs.clear()
+            self._conn.in_transaction = False
+        elif upper.startswith("COMMIT"):
             self._conn.flush_batch()
             self._conn.in_transaction = False
 
@@ -171,6 +173,8 @@ class TursoCursor:
         if self._conn._batch_reqs:
             self._conn.flush_batch()
         res = self._conn._send_pipeline([self._make_stmt_req(clean_sql, parameters)])[0]
+        if is_begin:
+            self._conn.in_transaction = True
         self._apply_result(res)
         return self
 
@@ -309,6 +313,10 @@ class TursoConnection:
         finally:
             self._batch_mode = False
 
+    def abort_batch(self) -> None:
+        self._batch_reqs.clear()
+        self._batch_mode = False
+
     def cursor(self) -> TursoCursor:
         return TursoCursor(self)
 
@@ -392,8 +400,10 @@ class TursoConnection:
     def _send_pipeline(self, requests: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         prefix_count = 0
         send_reqs = requests
+        saved_init: List[str] = []
         if self._pending_init_sql:
-            prefix = [{"type": "execute", "stmt": {"sql": s}} for s in self._pending_init_sql]
+            saved_init = list(self._pending_init_sql)
+            prefix = [{"type": "execute", "stmt": {"sql": s}} for s in saved_init]
             self._pending_init_sql = []
             prefix_count = len(prefix)
             send_reqs = prefix + list(requests)
@@ -402,7 +412,12 @@ class TursoConnection:
         if self._baton is not None:
             payload["baton"] = self._baton
 
-        data = self._http_post(payload)
+        try:
+            data = self._http_post(payload)
+        except Exception:
+            if saved_init:
+                self._pending_init_sql = saved_init + self._pending_init_sql
+            raise
         if data.get("base_url"):
             self._active_url = _normalize_pipeline_url(str(data["base_url"]))
         self._baton = data.get("baton")

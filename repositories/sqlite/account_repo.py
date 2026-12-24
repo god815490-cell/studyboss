@@ -30,6 +30,8 @@ def create_account_tx(
         return 422, {"ok": False, "message": "Họ tên không được để trống."}, None
     short_name = full_name.split()[-1]
     base_id = re.sub(r"[^a-z0-9]+", "", full_name.lower())[:12] or "knight"
+    if base_id == "guest" or base_id.startswith("guest"):
+        base_id = "hocvien"
 
     with repo.atomic_transaction() as (conn, cur):
         acc_id = base_id
@@ -66,11 +68,13 @@ def create_account_tx(
         )
         if hasattr(conn, "begin_batch"):
             conn.begin_batch()
+        _ok = False
         try:
             seed_account_world(cur, acc_id, short_name, is_starter_hero=False)
+            _ok = True
         finally:
             if hasattr(conn, "end_batch"):
-                conn.end_batch()
+                (conn.end_batch if _ok else getattr(conn, "abort_batch", conn.end_batch))()
 
     return 200, {
         "ok": True,
@@ -114,11 +118,13 @@ def create_ephemeral_guest_tx(repo) -> str:
         )
         if hasattr(conn, "begin_batch"):
             conn.begin_batch()
+        _ok = False
         try:
             seed_account_world(cur, guest_id, "Học viên", is_starter_hero=True)
+            _ok = True
         finally:
             if hasattr(conn, "end_batch"):
-                conn.end_batch()
+                (conn.end_batch if _ok else getattr(conn, "abort_batch", conn.end_batch))()
     return guest_id
 
 

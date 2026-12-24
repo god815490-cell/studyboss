@@ -28,7 +28,7 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 ACCOUNT_COOKIE_NAME = "studyboss_session"
 GUEST_COOKIE_NAME = "studyboss_guest_session"
 DEV_MODE = os.environ.get("DEV_MODE", "0") == "1"
-HTTPS_ONLY = os.environ.get("HTTPS_ONLY", "0") == "1"
+HTTPS_ONLY = os.environ.get("HTTPS_ONLY", "1" if os.environ.get("VERCEL") else "0") == "1"
 MAX_UPLOAD_SIZE = 15 * 1024 * 1024  # 15 MB
 UPLOAD_CHUNK_SIZE = 64 * 1024        # 64 KB
 
@@ -135,6 +135,9 @@ def set_ephemeral_guest_cookie(response, guest_id: str) -> None:
 
 
 def get_ephemeral_guest_id(request: Request) -> Optional[str]:
+    in_state = getattr(request.state, "ephemeral_guest_id", None)
+    if in_state and str(in_state).startswith("guest_"):
+        return str(in_state)
     raw_guest = request.cookies.get(GUEST_COOKIE_NAME)
     verified = database.verify_cookie_value(raw_guest)
     if verified and verified.startswith("guest_") and database.default_repo.account_exists(verified):
@@ -143,9 +146,14 @@ def get_ephemeral_guest_id(request: Request) -> Optional[str]:
 
 
 def prepare_ephemeral_guest_if_needed(request: Request) -> Optional[str]:
-    """Cấp phiên Khách tạm thời (chỉ khi chưa đăng nhập & truy cập từ trình duyệt thật, không ảnh hưởng TestClient)."""
+    """Cấp phiên Khách tạm thời (chỉ trên route giao diện/state thật, bỏ qua auth/static/health)."""
     path = request.url.path
-    if path.startswith("/static") or path in ("/api/health", "/sw.js", "/favicon.ico", "/robots.txt"):
+    if path.startswith("/static") or path in (
+        "/api/health", "/sw.js", "/favicon.ico", "/robots.txt",
+        "/api/login", "/api/logout", "/api/account/create", "/api/account/switch",
+    ):
+        return None
+    if not (path == "/" or path.startswith("/api/town") or path in ("/dashboard", "/quiz", "/boss", "/shop", "/calendar", "/stats", "/map", "/realm", "/quests", "/gauss", "/flashcard")):
         return None
     host = (request.headers.get("host") or "").split(":")[0].strip().lower()
     if host == "testserver":

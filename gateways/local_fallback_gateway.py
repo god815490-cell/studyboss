@@ -444,11 +444,25 @@ def _perturb_formula_or_number(text: str) -> List[str]:
             seen.add(c.casefold())
             variants.append(c)
 
+    # Nếu chuỗi chứa khối công thức $...$, chỉ biến đổi BÊN TRONG khối toán để tránh phá tên định lý (vd: Newton-Leibniz)
+    math_spans = list(re.finditer(r"\$[^$]+\$", text))
+
+    def _sub_in_math(pattern: str, repl: str) -> None:
+        if not math_spans:
+            _add(re.sub(pattern, repl, text, count=1))
+            return
+        for m in math_spans:
+            inner = m.group(0)
+            mutated = re.sub(pattern, repl, inner, count=1)
+            if mutated != inner:
+                _add(text[:m.start()] + mutated + text[m.end():])
+                break
+
     # 1. Đổi dấu + <-> - bên trong khối toán $...$
     if "+" in text:
-        _add(re.sub(r"\+", "-", text, count=1))
+        _sub_in_math(r"\+", "-")
     if "-" in text and "\\to" not in text:
-        _add(re.sub(r"(?<!\\)-", "+", text, count=1))
+        _sub_in_math(r"(?<!\\)-", "+")
 
     # 2. Biến đổi phân số \frac{A}{B} -> \frac{B}{A}
     frac_m = re.search(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", text)
@@ -458,21 +472,25 @@ def _perturb_formula_or_number(text: str) -> List[str]:
 
     # 3. Đổi bậc số mũ ^2 -> ^3 hoặc ^n -> ^{n-1}
     if "^2" in text:
-        _add(text.replace("^2", "^3", 1))
+        _sub_in_math(r"\^2", "^3")
     elif "^{2}" in text:
-        _add(text.replace("^{2}", "^{3}", 1))
+        _sub_in_math(r"\^\{2\}", "^{3}")
 
     # 4. Bỏ hệ số nhân \cdot hoặc nhân đôi hệ số nguyên
     if r"\cdot" in text:
-        _add(text.replace(r"\cdot", "+", 1))
+        _sub_in_math(r"\\cdot", "+")
 
-    # 5. Đổi nhẹ số nguyên độc lập trong biểu thức
-    num_m = re.search(r"(?<![a-zA-Z_\\])(\d+)(?![a-zA-Z_])", text)
+    # 5. Đổi nhẹ số nguyên độc lập trong biểu thức toán
+    target_region = math_spans[0].group(0) if math_spans else text
+    base_offset = math_spans[0].start() if math_spans else 0
+    num_m = re.search(r"(?<![a-zA-Z_\\])(\d+)(?![a-zA-Z_])", target_region)
     if num_m:
         val = int(num_m.group(1))
         for alt in (val + 1, max(0, val - 1), val * 2 if val > 0 else 2):
             if alt != val:
-                _add(text[:num_m.start(1)] + str(alt) + text[num_m.end(1):])
+                s_i = base_offset + num_m.start(1)
+                e_i = base_offset + num_m.end(1)
+                _add(text[:s_i] + str(alt) + text[e_i:])
                 if len(variants) >= 3:
                     break
 
@@ -1660,7 +1678,7 @@ _EXAMPLE_REQUEST_PHRASES = (
 )
 _STEP_REF_RE = re.compile(r"(?:buoc|bước|step)\s*#?\s*(\d+)", re.IGNORECASE)
 _QUAD_RE = re.compile(
-    r"([+-]?\s*\d*)\s*x\s*(?:\^2|²)\s*([+-]\s*\d*)\s*x\s*([+-]\s*\d+)\s*=\s*0",
+    r"(?<![0-9A-Za-zÀ-ỹ])([+-]?\s*(?:\d+\*?)?)x\s*(?:\^2|²)\s*([+-]\s*\d*)\s*\*?\s*x\s*([+-]\s*\d+)\s*=\s*0",
     re.IGNORECASE,
 )
 
@@ -1697,7 +1715,7 @@ def extract_referenced_step_no(text: str, total_steps: int) -> Optional[int]:
 
 
 def _parse_coeff(raw: str, default: int = 1) -> int:
-    s = re.sub(r"\s+", "", raw or "")
+    s = re.sub(r"[\s*]+", "", raw or "")
     if s in ("", "+"):
         return default
     if s == "-":

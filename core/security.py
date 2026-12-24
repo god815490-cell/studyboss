@@ -75,7 +75,7 @@ _MATH_SEGMENT_RE = re.compile(r"\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\
 _MISSING_BS_CMD_RE = re.compile(
     r"(?<![\\a-zA-Z])(frac(?=\{)|sqrt(?=[\{\[])|int(?=[_\^])|sum(?=[_\^])|lim(?=_)|infty\b|forall\b|mathbb(?=\{)|text(?=\{))"
 )
-_BROKEN_NEWLINE_LATEX_RE = re.compile(r"(\$\$?[^$\n]*?)\n(e\b|eq\b|abla\b|otin\b)([^$\n]*?\$\$?)")
+_BROKEN_NEWLINE_LATEX_RE = re.compile(r"(\$\$?[^$]*?)\n(e\b|eq\b|u\b|eg\b|exists\b|abla\b|otin\b|atural\b)([^$]*?\$\$?)")
 _INLINE_DOLLAR_SPACE_RE = re.compile(
     r"(?<!\\)(?<!\$)(?<!\d)\$(?!\$)([ \t]*)([^$\n]+?)([ \t]*)\$(?!\$)"
 )
@@ -224,8 +224,12 @@ def sanitize_latex(text: str) -> str:
         s,
     )
 
-    # Khôi phục \neq / \nabla / \notin bị tách dòng bên trong khối toán $...$ do single-backslash \n
-    s = _BROKEN_NEWLINE_LATEX_RE.sub(r"\1\\n\2\3", s)
+    # Khôi phục \neq / \nu / \neg / \nexists / \nabla / \notin bị tách dòng bên trong khối toán $...$ (hỗ trợ nhiều lần trong cùng biểu thức)
+    for _ in range(6):
+        repaired_nl = _BROKEN_NEWLINE_LATEX_RE.sub(r"\1\\n\2\3", s)
+        if repaired_nl == s:
+            break
+        s = repaired_nl
 
     s = _LATEX_DOUBLE_BS_RE.sub(r"\\\1", s)
 

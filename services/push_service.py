@@ -95,19 +95,55 @@ def ensure_push_table(repo) -> None:
     repo.ensure_push_table()
 
 
+from urllib.parse import urlparse
+
+
+_ALLOWED_PUSH_EXACT_HOSTS = {
+    "fcm.googleapis.com",
+    "android.googleapis.com",
+    "updates.push.services.mozilla.com",
+    "push.services.mozilla.com",
+    "web.push.apple.com",
+}
+_ALLOWED_PUSH_SUFFIXES = (
+    ".push.apple.com",
+    ".notify.windows.com",
+    ".push.services.mozilla.com",
+    ".push.samsungosp.com",
+)
+
+
+def _is_allowed_push_endpoint(endpoint: str) -> bool:
+    try:
+        parsed = urlparse(endpoint)
+        host = (parsed.hostname or "").strip().lower()
+        if parsed.scheme != "https" or not host or len(endpoint) > 1000:
+            return False
+        if host in _ALLOWED_PUSH_EXACT_HOSTS:
+            return True
+        return any(host.endswith(suf) for suf in _ALLOWED_PUSH_SUFFIXES)
+    except Exception:
+        return False
+
+
 def save_subscription(repo, acc_id: str, sub: Dict[str, Any], device_label: str = "") -> Tuple[bool, str]:
     endpoint = str(sub.get("endpoint") or "").strip()
     keys = sub.get("keys") or {}
-    if not endpoint or not keys.get("p256dh") or not keys.get("auth"):
+    if not endpoint or not isinstance(keys, dict) or not keys.get("p256dh") or not keys.get("auth"):
         return False, "Thiếu thông tin Push Subscription hợp lệ từ trình duyệt!"
-    repo.save_push_subscription(acc_id, endpoint, sub, device_label)
+    if not _is_allowed_push_endpoint(endpoint):
+        return False, "Endpoint Web Push không thuộc máy chủ thông báo HTTPS hợp lệ!"
+    clean_sub = {"endpoint": endpoint, "keys": {"p256dh": str(keys["p256dh"]), "auth": str(keys["auth"])}}
+    saved = repo.save_push_subscription(acc_id, endpoint, clean_sub, device_label)
+    if saved is False:
+        return False, "Thiết bị này đang gắn với tài khoản khác — hãy tắt thông báo ở tài khoản cũ trước."
     return True, "✅ Đã đăng ký thiết bị nhận Web Push thành công!"
 
 
-def remove_subscription(repo, endpoint: str) -> None:
+def remove_subscription(repo, endpoint: str, acc_id: Optional[str] = None) -> None:
     if not endpoint:
         return
-    repo.remove_push_subscription(endpoint)
+    repo.remove_push_subscription(endpoint, acc_id=acc_id)
 
 
 def count_account_subscriptions(repo, acc_id: str) -> int:
@@ -154,6 +190,9 @@ def send_push_to_account(
 
     for r in rows:
         ep = r["endpoint"]
+        if not _is_allowed_push_endpoint(ep):
+            stale_endpoints.append(ep)
+            continue
         try:
             sub_info = json.loads(r["subscription_json"])
             webpush(
@@ -168,14 +207,14 @@ def send_push_to_account(
             status_code = getattr(getattr(exc, "response", None), "status_code", None)
             if status_code in (404, 410):
                 stale_endpoints.append(ep)
-            last_err = str(exc)
+            last_err = f"HTTP {status_code}" if status_code else "Push service error"
             logger.warning("WebPush failed for %s: %s", ep[:40], exc)
         except Exception as exc:
-            last_err = str(exc)
+            last_err = "Push delivery error"
             logger.warning("WebPush unexpected error: %s", exc)
 
     for ep in stale_endpoints:
-        remove_subscription(repo, ep)
+        remove_subscription(repo, ep, acc_id=acc_id)
 
     return {
         "ok": sent > 0,
@@ -185,6 +224,6 @@ def send_push_to_account(
         "message": (
             f"🔔 Đã gửi thông báo Web Push tới {sent}/{len(rows)} thiết bị của bạn!"
             if sent > 0
-            else f"⚠️ Không thể gửi tới thiết bị ({last_err[:120]})."
+            else f"⚠️ Không thể gửi tới thiết bị ({last_err or 'thiết bị đã hủy quyền'})."
         ),
     }

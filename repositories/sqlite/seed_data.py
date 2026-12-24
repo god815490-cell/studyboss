@@ -219,15 +219,17 @@ def _seed_account_world_inner(cur: sqlite3.Cursor, acc_id: str, user_name: str, 
             ),
         )
         for n in r["nodes"]:
+            p_end = max(1, int(n["num"]) * 18)
+            p_start = max(1, p_end - 17)
             cur.execute(
                 """
                 INSERT OR IGNORE INTO realm_nodes
-                (account_id, realm_id, num, name, area, boss_id, boss_name, status, quiz_count, fc_count, accuracy, quote)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (account_id, realm_id, num, name, area, boss_id, boss_name, status, quiz_count, fc_count, accuracy, quote, page_start, page_end)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     acc_id, r["id"], n["num"], n["name"], n["area"], n["boss_id"], n["boss_name"],
-                    n["status"], n["quiz_count"], n["fc_count"], n["accuracy"], n["quote"],
+                    n["status"], n["quiz_count"], n["fc_count"], n["accuracy"], n["quote"], p_start, p_end,
                 ),
             )
             # Seed starter RAG chunk cho từng chương để Gia sư AI & AI Sinh Đề có ngữ cảnh trích dẫn [Trang X]
@@ -238,7 +240,7 @@ def _seed_account_world_inner(cur: sqlite3.Cursor, acc_id: str, user_name: str, 
                 (account_id, realm_id, page_num, chunk_index, content)
                 VALUES (?, ?, ?, 0, ?)
                 """,
-                (acc_id, r["id"], max(1, int(n["num"]) * 18), chunk_text),
+                (acc_id, r["id"], p_end, chunk_text),
             )
         for q in r["quiz_bank"]:
             conf_lvl = q.get("confidence_level", "high")

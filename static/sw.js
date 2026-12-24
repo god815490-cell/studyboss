@@ -49,6 +49,10 @@ self.addEventListener('notificationclick', (event) => {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if ('focus' in client) {
+          const curPath = (() => { try { return new URL(client.url).pathname; } catch (_) { return ''; } })();
+          if (targetUrl && curPath !== targetUrl && 'navigate' in client) {
+            return client.navigate(targetUrl).then(() => client.focus()).catch(() => client.focus());
+          }
           return client.focus();
         }
       }

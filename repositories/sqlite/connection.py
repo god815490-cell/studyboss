@@ -169,8 +169,13 @@ class SqliteConnectionMixin:
             self._cached_session_secret = val
             return self._cached_session_secret
         if os.environ.get("VERCEL"):
-            seed = (os.environ.get("GEMINI_API_KEY", "") or "studyboss-default") + "|studyboss-vercel-session-v1"
-            self._cached_session_secret = hashlib.sha256(seed.encode("utf-8")).hexdigest()
-            return self._cached_session_secret
+            # Không cache vĩnh viễn fallback nếu DB tạm lỗi; kết hợp các biến môi trường sẵn có
+            seed = "|".join([
+                os.environ.get("TURSO_AUTH_TOKEN", ""),
+                os.environ.get("GEMINI_API_KEY", ""),
+                os.environ.get("VERCEL_PROJECT_ID", ""),
+                "studyboss-vercel-session-v2",
+            ])
+            return hashlib.sha256(seed.encode("utf-8")).hexdigest()
         self._cached_session_secret = secrets.token_hex(32)
         return self._cached_session_secret

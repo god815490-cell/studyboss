@@ -117,6 +117,30 @@ class StudyService:
                 summary_source="Tóm tắt Offline (Trích xuất trọng tâm)",
             )
 
+        # Nếu cloud AI lỗi tạm và rơi xuống Offline fallback (có ai_warning), trả về ngay KHÔNG lưu cache vĩnh viễn
+        if str(gen.get("ai_warning") or "").strip():
+            return {
+                "node_id": int(node["id"]),
+                "num": int(node["num"]),
+                "realm_id": realm["id"],
+                "title": node.get("name") or f"Chương {node['num']}",
+                "page_start": node["page_start"],
+                "page_end": node["page_end"],
+                "overview": gen["overview"],
+                "detailed_summary": gen["detailed_summary"],
+                "chapter_summary": gen["detailed_summary"],
+                "concepts": gen.get("concepts") or [],
+                "formulas": gen.get("formulas") or [],
+                "key_points": gen["key_points"],
+                "pitfalls": gen["pitfalls"],
+                "citations": gen["citations"],
+                "summary_citations": gen["citations"],
+                "summary_source": gen["summary_source"],
+                "summary_updated_at": "",
+                "ai_warning": gen["ai_warning"],
+                "cached": False,
+            }
+
         updated_node = self.repo.update_node_summary(
             account_id,
             realm_id,

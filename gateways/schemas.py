@@ -91,6 +91,63 @@ class QuizQuestion(BaseModel):
             raise ValueError("Nội dung câu hỏi (question) không được để trống.")
         return safe_truncate_latex(s, 600)
 
+    @model_validator(mode="before")
+    @classmethod
+    def align_options_and_correct(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        raw_opts = data.get("options")
+        if not isinstance(raw_opts, list):
+            return data
+        # Parse raw correct index BEFORE deduplicating options so removing duplicates never shifts correct onto a wrong option
+        raw_c = data.get("correct", 0)
+        parsed_idx: Optional[int] = None
+        if isinstance(raw_c, str):
+            s = raw_c.strip().upper()
+            lmap = {"A": 0, "B": 1, "C": 2, "D": 3}
+            if s in lmap:
+                parsed_idx = lmap[s]
+            else:
+                for ch, idx in lmap.items():
+                    if s.startswith(f"{ch}.") or s.startswith(f"{ch})") or s == f"ĐÁP ÁN {ch}":
+                        parsed_idx = idx
+                        break
+                if parsed_idx is None and s.isdigit():
+                    parsed_idx = int(s)
+        elif isinstance(raw_c, (int, float)):
+            parsed_idx = int(raw_c)
+
+        orig_correct_norm = ""
+        if parsed_idx is not None and 0 <= parsed_idx < len(raw_opts):
+            orig_correct_norm = safe_truncate_latex(str(raw_opts[parsed_idx]), 300).casefold()
+
+        cleaned: List[str] = []
+        seen: set[str] = set()
+        remapped_correct = parsed_idx if (parsed_idx is not None and 0 <= parsed_idx <= 3) else 0
+        for opt in raw_opts:
+            cand = safe_truncate_latex(str(opt), 300)
+            norm = cand.casefold()
+            if cand and norm not in seen:
+                if orig_correct_norm and norm == orig_correct_norm:
+                    remapped_correct = len(cleaned)
+                cleaned.append(cand)
+                seen.add(norm)
+        if not cleaned:
+            raise ValueError("Danh sách đáp án (options) không được rỗng.")
+        pad_idx = 1
+        while len(cleaned) < 4:
+            fallback_opt = f"Trường hợp ngoại lệ bổ sung ({pad_idx})"
+            pad_idx += 1
+            if fallback_opt.casefold() not in seen:
+                cleaned.append(fallback_opt)
+                seen.add(fallback_opt.casefold())
+        if remapped_correct >= 4:
+            remapped_correct = 0
+        out = dict(data)
+        out["options"] = cleaned[:4]
+        out["correct"] = remapped_correct
+        return out
+
     @field_validator("options", mode="before")
     @classmethod
     def normalize_options(cls, v: Any) -> List[str]:
@@ -108,7 +165,7 @@ class QuizQuestion(BaseModel):
             raise ValueError("Danh sách đáp án (options) không được rỗng.")
         pad_idx = 1
         while len(cleaned) < 4:
-            fallback_opt = f"Phương án khác {pad_idx}"
+            fallback_opt = f"Trường hợp ngoại lệ bổ sung ({pad_idx})"
             pad_idx += 1
             if fallback_opt.casefold() not in seen:
                 cleaned.append(fallback_opt)
@@ -365,13 +422,29 @@ class AIAnalysisResult(BaseModel):
 
     @model_validator(mode="after")
     def reject_duplicate_learning_content(self):
-        question_keys = [item.question.strip().casefold() for item in self.quiz_bank]
-        if len(question_keys) != len(set(question_keys)):
-            raise ValueError("AI tạo ra các câu hỏi trùng nhau.")
+        seen_q: set[str] = set()
+        dedup_q = []
+        for item in self.quiz_bank:
+            k = item.question.strip().casefold()
+            if k not in seen_q:
+                seen_q.add(k)
+                item.id = len(dedup_q) + 1
+                dedup_q.append(item)
+        if not dedup_q:
+            raise ValueError("Danh sách câu hỏi không được rỗng sau khi lọc trùng.")
+        self.quiz_bank = dedup_q
 
-        flashcard_keys = [item.front.strip().casefold() for item in self.flashcards]
-        if len(flashcard_keys) != len(set(flashcard_keys)):
-            raise ValueError("AI tạo ra các flashcard trùng mặt trước.")
+        seen_fc: set[str] = set()
+        dedup_fc = []
+        for item in self.flashcards:
+            k = item.front.strip().casefold()
+            if k not in seen_fc:
+                seen_fc.add(k)
+                item.id = len(dedup_fc) + 1
+                dedup_fc.append(item)
+        if not dedup_fc:
+            raise ValueError("Danh sách flashcard không được rỗng sau khi lọc trùng.")
+        self.flashcards = dedup_fc
         return self
 
 

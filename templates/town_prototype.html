@@ -802,14 +802,14 @@
         height: 100dvh;
         flex-direction: column;
         justify-content: center;
-        padding-top: 96px;
+        padding-top: 126px;
         padding-bottom: 70px;
       }
       #game-stage {
         width: 100vw;
         height: calc(100vw * 9 / 16);
-        max-height: calc(100dvh - 170px);
-        max-width: calc((100dvh - 170px) * 16 / 9);
+        max-height: calc(100dvh - 198px);
+        max-width: calc((100dvh - 198px) * 16 / 9);
         box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7), 0 0 0 3px #3d2415;
       }
       #hud-controls { display: none; }
@@ -832,7 +832,7 @@
 
       #hud-top-bar {
         position: fixed;
-        top: 76px;
+        top: 90px;
         left: 6px;
         right: 6px;
         transform: none;
@@ -882,7 +882,7 @@
       #hero-sprite { width: 60px !important; height: 50px !important; }
       .npc-label { font-size: 9px; padding: 1px 5px; }
       .sign-label { font-size: 7.5px; padding: 1px 3px; }
-      #pixel-toast { position: fixed; top: 106px; max-width: 92vw; text-align: center; font-size: 12px; }
+      #pixel-toast { position: fixed; top: 126px; max-width: 92vw; text-align: center; font-size: 12px; }
       .battle-moves, .grid-2 { grid-template-columns: 1fr; }
     }
   </style>
@@ -1116,7 +1116,10 @@
       }
     }
 
+    let stateSyncEpoch = 0;
+
     function setActiveCompanionOptimistic(bossId, labelName) {
+      stateSyncEpoch++;
       gameData.active_companion = bossId || '';
       syncCompanionHud();
       if (bossId && typeof player !== 'undefined' && typeof companion !== 'undefined') {
@@ -1219,6 +1222,7 @@
     }
 
     function applyShopEquipOptimistic(itemId) {
+      stateSyncEpoch++;
       const items = gameData.shop_items || [];
       const target = items.find(i => i.id === itemId);
       if (!target) return false;
@@ -1316,7 +1320,8 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     async function apiPost(url, body) {
@@ -1336,11 +1341,12 @@
       }
     }
 
-    async function refreshGameState() {
+    async function refreshGameState(forceApply = false) {
+      const reqEpoch = stateSyncEpoch;
       try {
         const res = await fetch('/api/town/state');
         const json = await res.json();
-        if (json && json.ok) {
+        if (json && json.ok && (forceApply || reqEpoch === stateSyncEpoch)) {
           gameData = json;
           syncHud();
         }
@@ -1433,6 +1439,14 @@
 
     function openScreen(title, html) {
       hideDialogue();
+      if (typeof keys === 'object' && keys) {
+        Object.keys(keys).forEach(k => { keys[k] = false; });
+      }
+      if (typeof player !== 'undefined' && player) {
+        player.target = null;
+        player.targetNpc = null;
+        player.moving = false;
+      }
       winTitle.textContent = title;
       winBody.innerHTML = html;
       overlay.classList.add('open');
@@ -1469,7 +1483,7 @@
       const caughtSet = new Set(gameData.caught_bosses || []);
       const caughtInRealm = realmBosses.filter(b => caughtSet.has(b.boss_id || b.id)).length;
 
-      openScreen(`⚔️ ĐẤU TRƯỜNG GIÁO TRÌNH: ${escHtml(activeRealm.name).toUpperCase()}`, `
+      openScreen(`⚔️ ĐẤU TRƯỜNG GIÁO TRÌNH: ${(activeRealm.name || '').toUpperCase()}`, `
         <div style="font-size:12px;font-weight:700;color:#6c4b34;margin-bottom:5px;">📚 CHỌN GIÁO TRÌNH MUỐN ÔN TẬP:</div>
         <div class="tab-row">
           ${realms.map(r => {
@@ -1597,6 +1611,9 @@
     let activeBattleLabel = '';
 
     async function startPokemonBattle(mode, realmId, chosenBoss = null, forceResetBoss = false) {
+      activeBattleResume = null;
+      activeBattleLabel = '';
+      const initialMode = mode;
       const bank = (gameData.quiz_bank || []).filter(q => !realmId || q.realm_id === realmId);
       const basePool = bank.length ? bank : (gameData.quiz_bank || []);
       if (!basePool.length) {
@@ -1640,8 +1657,8 @@
       let enemyHp = mode === 'boss' ? Number(boss.hp || boss.max_hp || 500) : 100;
       let enemyMaxHp = mode === 'boss' ? Math.max(1, Number(boss.max_hp || 1000)) : 100;
       const realmName = ((gameData.realms || []).find(r => r.id === realmId) || {}).name || 'Học Thuật';
-      const enemyName = mode === 'boss' ? (boss.name || 'Rồng Đạo Hàm') : ('Quái Quiz · ' + realmName);
-      const enemyKind = mode === 'boss' ? (boss.svg_type || bossId) : realmId;
+      let enemyName = mode === 'boss' ? (boss.name || 'Rồng Đạo Hàm') : ('Quái Quiz · ' + realmName);
+      let enemyKind = mode === 'boss' ? (boss.svg_type || bossId) : realmId;
       const heroSprite = Sprites.createBattleSpriteDataURL('hero', getEquippedId('avatar'));
       if (isShinyBoss) setTimeout(() => sfx.shiny(), 240);
 
@@ -1725,6 +1742,9 @@
         if (retryWrongBtn) retryWrongBtn.onclick = () => {
           sfx.battleStart();
           mode = 'quiz';
+          isShinyBoss = false;
+          enemyName = 'Ôn câu sai · ' + realmName;
+          enemyKind = realmId;
           ordered = wrongList.map(w => w.qObj);
           ordered.forEach(item => delete item._optOrder);
           qIdx = 0; askedIds.clear(); comboStreak = 0; maxCombo = 0; totalAnswered = 0; totalCorrect = 0;
@@ -1738,7 +1758,7 @@
         document.getElementById('rep-retry-all').onclick = () => {
           sfx.battleStart();
           activeBattleResume = null;
-          startPokemonBattle(mode, realmId, chosenBoss, true);
+          startPokemonBattle(initialMode, realmId, chosenBoss, true);
         };
         document.getElementById('rep-open-codex').onclick = () => { sfx.confirm(); activeBattleResume = null; openLectureCodexScreen(realmId); };
         document.getElementById('rep-back-town').onclick = () => { sfx.confirm(); activeBattleResume = null; closeScreen(); };
@@ -1747,7 +1767,7 @@
       function renderTurn(logText) {
         // Strict no-repeat: if we exhausted every unique question in this realm, never loop back!
         if (qIdx >= ordered.length) {
-          openScreen(`✨ HOÀN THÀNH TOÀN BỘ CÂU HỎI — ${escHtml(realmName).toUpperCase()}`, `
+          openScreen(`✨ HOÀN THÀNH TOÀN BỘ CÂU HỎI — ${realmName.toUpperCase()}`, `
             <div class="rpg-card" style="text-align:center;padding:16px;margin-bottom:12px;">
               <div style="font-size:38px;margin-bottom:6px;">🎓</div>
               <div style="font-size:17px;font-weight:700;margin-bottom:6px;">Bạn đã làm hết ${ordered.length} câu hỏi không trùng lặp của ${escHtml(realmName)}!</div>
@@ -2062,10 +2082,22 @@
         }
 
         // Answer buttons (real API!)
+        let turnLocked = false;
+        const setTurnControlsDisabled = (flag) => {
+          document.querySelectorAll('#battle-moves .move-btn').forEach(b => {
+            const idxVal = Number(b.dataset.idx);
+            b.disabled = flag || eliminatedOpts.has(idxVal);
+          });
+          document.querySelectorAll('.catch-ball-btn, #item-heal, #item-fifty, #item-skip, #battle-buy-balls, #battle-ai-gen').forEach(b => {
+            b.disabled = flag;
+          });
+        };
         document.querySelectorAll('#battle-moves .move-btn').forEach(btn => {
           btn.onclick = async () => {
+            if (turnLocked) return;
+            turnLocked = true;
             const pick = Number(btn.dataset.idx);
-            document.querySelectorAll('#battle-moves .move-btn').forEach(b => b.disabled = true);
+            setTurnControlsDisabled(true);
 
             let res;
             if (mode === 'boss') {
@@ -2088,7 +2120,8 @@
             if (!d.ok) {
               sfx.hit();
               showToast(d.message || 'Lỗi máy chủ, đang đồng bộ lại trận...');
-              document.querySelectorAll('#battle-moves .move-btn').forEach(b => b.disabled = false);
+              turnLocked = false;
+              setTurnControlsDisabled(false);
               return;
             }
             const isCorrect = Boolean(d.correct || d.is_correct);
@@ -2167,6 +2200,7 @@
               explHead.textContent = statusLine;
               explBody.innerHTML = `<b>💡 Giải thích:</b> ${escHtml(explText)}`;
               renderMathIn(explBody);
+              explPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
               if (enemyHp <= 0) {
                 nextBtn.textContent = '🏆 Xem phần thưởng chiến thắng ▶';
@@ -2351,8 +2385,9 @@
               showToast(`✨ Đã trang bị ${itemObj.name}!`);
               openShopScreen(shopActiveTab);
             }
+            const eqEpoch = stateSyncEpoch;
             apiPost('/api/shop/buy', { item: itemId }).then(({ data }) => {
-              if (data && data.ok) {
+              if (data && data.ok && eqEpoch === stateSyncEpoch) {
                 if (data.shop) gameData.shop_items = data.shop;
                 if (data.user) gameData.user = { ...(gameData.user || {}), ...data.user };
                 syncHud();
@@ -2512,11 +2547,19 @@
     // =========================================================
     function formatAiTextHtml(rawText) {
       let s = escHtml(rawText || '');
+      // Bảo toàn khối KaTeX nhiều dòng ($$...$$ và \[...\]) trước khi đổi \n -> <br/>
+      const mathHolders = [];
+      s = s.replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]/g, (m) => {
+        const idx = mathHolders.length;
+        mathHolders.push(m);
+        return `@@MATHBLOCK_${idx}@@`;
+      });
       // Clean safe Markdown formatting: headings, **bold**, bullet points, line breaks
       s = s.replace(/^###\s*(.+)$/gm, '<div style="font-weight:700;color:#4c1d95;margin-top:4px;">$1</div>');
       s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
       s = s.replace(/^\s*[-•]\s+/gm, '• ');
       s = s.replace(/\n/g, '<br/>');
+      s = s.replace(/@@MATHBLOCK_(\d+)@@/g, (_, i) => mathHolders[Number(i)] || '');
       return s;
     }
 
@@ -2618,9 +2661,11 @@
             b.disabled = true;
             const { data } = await apiPost('/api/realm/delete', { realm_id: b.dataset.realm });
             if (data.ok) {
+              activeBattleResume = null;
+              activeBattleLabel = '';
               sfx.confirm();
               showToast(data.message || `🗑️ Đã xóa giáo trình ${rname}!`);
-              await refreshGameState();
+              await refreshGameState(true);
               openAiLabScreen('upload');
             } else {
               sfx.hit();
@@ -2677,7 +2722,7 @@
         </div>
       ` : '';
 
-      openScreen(`🤖 PHÒNG LAB GIÁO SƯ AI (${escHtml(gameData.ai_provider || 'Gauss')})`, `
+      openScreen(`🤖 PHÒNG LAB GIÁO SƯ AI (${gameData.ai_provider || 'Gauss'})`, `
         ${resumeBannerHtml}
         ${tabsHtml}
         <div class="chat-log" id="ai-chat-log">
@@ -2736,21 +2781,27 @@
         btn.disabled = true;
 
         const { data } = await apiPost('/api/gauss/ask', { question: q, realm_id: realmId });
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
         const waitEl = document.getElementById(waitId);
+        const curLogEl = document.getElementById('ai-chat-log');
         if (data.ok) {
           sfx.blip();
-          waitEl.innerHTML = `<b>Giáo sư AI:</b> ${formatAiReplyCard(data.reply)}`;
-          renderMathIn(waitEl);
+          mergeApiUserPatch(data);
           gameData.gauss_chat = (gameData.gauss_chat || []).concat([
             { role: 'user', realm_id: realmId, text: q },
             { role: 'assistant', realm_id: realmId, text: (data.reply && data.reply.text) || '', formula: (data.reply && data.reply.formula) || [], citations: (data.reply && data.reply.citations) || [] }
           ]);
+          if (waitEl) {
+            waitEl.innerHTML = `<b>Giáo sư AI:</b> ${formatAiReplyCard(data.reply)}`;
+            renderMathIn(waitEl);
+          }
         } else {
           sfx.hit();
-          waitEl.innerHTML = `<b>Giáo sư AI:</b> ⚠️ ${escHtml(data.message || 'Chưa kết nối được AI.')}`;
+          if (waitEl) {
+            waitEl.innerHTML = `<b>Giáo sư AI:</b> ⚠️ ${escHtml(data.message || 'Chưa kết nối được AI.')}`;
+          }
         }
-        logEl.scrollTop = logEl.scrollHeight;
+        if (curLogEl) curLogEl.scrollTop = curLogEl.scrollHeight;
       };
     }
 
@@ -2796,7 +2847,7 @@
         if (fcIndex >= realmFcs.length) fcIndex = 0;
         const fc = realmFcs[fcIndex] || null;
 
-        openScreen(`🃏 FLASHCARD SRS — ${escHtml(activeRealm.name).toUpperCase()}`, `
+        openScreen(`🃏 FLASHCARD SRS — ${(activeRealm.name || '').toUpperCase()}`, `
           ${realmTabsHtml}
           ${fc ? `
             <div class="rpg-card" style="padding:16px;text-align:center;background:${fcFlipped ? '#f2fbf4' : '#fff9eb'};border:3px solid ${fcFlipped ? '#2b9348' : '#8a5b35'};margin-bottom:12px;">
@@ -2853,12 +2904,13 @@
 
         document.querySelectorAll('.fc-rate-btn').forEach(btn => {
           btn.onclick = async () => {
-            btn.disabled = true;
-            const { data } = await apiPost('/api/flashcard/review', { flashcard_id: fc.id, rating: btn.dataset.rating });
+            document.querySelectorAll('.fc-rate-btn').forEach(b => b.disabled = true);
+            const ratingVal = btn.dataset.rating;
+            const { data } = await apiPost('/api/flashcard/review', { flashcard_id: fc.id, rating: ratingVal });
             if (data.ok) {
               sfx.win();
               showToast(data.message || '✨ Đã ghi nhận lượt ôn Flashcard!');
-              fc.mastery = 100;
+              fc.mastery = ratingVal === 'good' ? 100 : (ratingVal === 'hard' ? 50 : 0);
               mergeApiUserPatch(data);
               scheduleBackgroundSync(2000);
               fcIndex = (fcIndex + 1) % Math.max(1, realmFcs.length);
@@ -2867,7 +2919,7 @@
             } else {
               sfx.hit();
               showToast(data.message || 'Không thể lưu lượt ôn thẻ!');
-              btn.disabled = false;
+              document.querySelectorAll('.fc-rate-btn').forEach(b => b.disabled = false);
             }
           };
         });
@@ -2879,7 +2931,7 @@
       const keyPoints = (node && Array.isArray(node.key_points)) ? node.key_points : [];
       const pitfalls = (node && Array.isArray(node.pitfalls)) ? node.pitfalls : [];
 
-      openScreen(`📖 SỔ TAY TÓM TẮT BÀI GIẢNG — ${escHtml(activeRealm.name).toUpperCase()}`, `
+      openScreen(`📖 SỔ TAY TÓM TẮT BÀI GIẢNG — ${(activeRealm.name || '').toUpperCase()}`, `
         ${realmTabsHtml}
 
         <div class="rpg-card" style="margin-bottom:10px;background:#fff4d9;">
@@ -3148,10 +3200,12 @@
         b.onclick = () => { sfx.confirm(); openBagScreen(b.dataset.bagtab); };
       });
       document.getElementById('bag-open-shop').onclick = () => openShopScreen('balls');
-      document.getElementById('bag-use-freeze').onclick = async () => {
+      const freezeBtn = document.getElementById('bag-use-freeze');
+      if (freezeBtn) freezeBtn.onclick = async () => {
+        freezeBtn.disabled = true;
         const { data } = await apiPost('/api/freeze/use', {});
-        if (data.ok) { sfx.win(); showToast(data.message || '❄️ Đã kích hoạt Khiên Streak!'); await refreshGameState(); openBagScreen('items'); }
-        else { sfx.hit(); showToast(data.message || 'Không có Khiên Streak!'); }
+        if (data.ok) { sfx.win(); showToast(data.message || '❄️ Đã kích hoạt Khiên Streak!'); await refreshGameState(true); openBagScreen('items'); }
+        else { sfx.hit(); showToast(data.message || 'Không có Khiên Streak!'); freezeBtn.disabled = false; }
       };
     }
 
@@ -3224,7 +3278,7 @@
         const histHtml = histList.length ? `
           <div style="display:flex;flex-direction:column;gap:5px;max-height:175px;overflow-y:auto;padding-right:3px;">
             ${histList.map(h => {
-              const tm = typeMeta[h.type] || { icon: '📘', label: h.type };
+              const tm = typeMeta[h.type] || { icon: '📘', label: escHtml(h.type || 'Hoạt động') };
               const resTag = h.is_correct === true
                 ? '<span style="color:#166534;font-weight:700;">✅ Đúng</span>'
                 : (h.is_correct === false ? '<span style="color:#b91c1c;font-weight:700;">❌ Sai</span>' : '<span style="color:#2563eb;font-weight:700;">✨ Hoàn thành</span>');
@@ -3396,14 +3450,16 @@
             <button class="rpg-btn primary" type="button" id="auth-logout-btn">🚪 Đăng xuất</button>
           </div>
         `);
-        document.getElementById('auth-logout-btn').onclick = async () => {
+        document.getElementById('auth-logout-btn').onclick = async function () {
+          this.disabled = true;
           activeBattleResume = null;
           activeBattleLabel = '';
+          clearTimeout(bgSyncTimer);
           await unsubscribeNativeWebPush();
           const { data } = await apiPost('/api/logout', {});
           sfx.confirm();
           showToast(data.message || '👋 Đã đăng xuất!');
-          await refreshGameState();
+          await refreshGameState(true);
           openAccountScreen('login');
         };
         return;
@@ -3448,25 +3504,32 @@
       const loginForm = document.getElementById('pixel-login-form');
       if (loginForm) loginForm.onsubmit = async e => {
         e.preventDefault();
+        const subBtn = loginForm.querySelector('button[type="submit"]');
+        if (subBtn) subBtn.disabled = true;
         const email = document.getElementById('login-email').value.trim();
         const password = document.getElementById('login-pass').value;
         const { data } = await apiPost('/api/login', { email, password });
         if (data.ok) {
           activeBattleResume = null;
           activeBattleLabel = '';
+          clearTimeout(bgSyncTimer);
           sfx.win();
           showToast(data.message || '🎉 Đăng nhập thành công!');
-          await refreshGameState();
+          await refreshGameState(true);
           closeScreen();
         } else {
           sfx.hit();
-          document.getElementById('auth-err').textContent = data.message || 'Email hoặc mật khẩu không đúng!';
+          const errEl = document.getElementById('auth-err');
+          if (errEl) errEl.textContent = data.message || 'Email hoặc mật khẩu không đúng!';
+          if (subBtn) subBtn.disabled = false;
         }
       };
 
       const regForm = document.getElementById('pixel-reg-form');
       if (regForm) regForm.onsubmit = async e => {
         e.preventDefault();
+        const subBtn = regForm.querySelector('button[type="submit"]');
+        if (subBtn) subBtn.disabled = true;
         const full_name = document.getElementById('reg-name').value.trim();
         const email = document.getElementById('reg-email').value.trim();
         const password = document.getElementById('reg-pass').value;
@@ -3475,13 +3538,16 @@
         if (data.ok) {
           activeBattleResume = null;
           activeBattleLabel = '';
+          clearTimeout(bgSyncTimer);
           sfx.win();
           showToast(data.message || '🎉 Tạo tài khoản thành công!');
-          await refreshGameState();
+          await refreshGameState(true);
           closeScreen();
         } else {
           sfx.hit();
-          document.getElementById('auth-err').textContent = data.message || 'Không thể tạo tài khoản!';
+          const errEl = document.getElementById('auth-err');
+          if (errEl) errEl.textContent = data.message || 'Không thể tạo tài khoản!';
+          if (subBtn) subBtn.disabled = false;
         }
       };
     }
@@ -3618,31 +3684,35 @@
     }
 
     async function subscribeNativeWebPush() {
-      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-        return { ok: false, message: 'Trình duyệt chưa hỗ trợ PushManager (trên iPhone hãy Thêm vào Màn hình chính trước!).' };
-      }
-      if (Notification.permission !== 'granted') {
-        const perm = await Notification.requestPermission();
-        if (perm !== 'granted') return { ok: false, message: 'Bạn chưa cấp quyền Thông báo cho trình duyệt!' };
-      }
-      const reg = swRegistration || await navigator.serviceWorker.ready;
-      const keyRes = await fetch('/api/push/vapid-public-key');
-      const keyJson = await keyRes.json();
-      if (!keyJson || !keyJson.ok || !keyJson.public_key) {
-        return { ok: false, message: 'Không lấy được khóa VAPID từ máy chủ!' };
-      }
-      let sub = await reg.pushManager.getSubscription();
-      if (!sub) {
-        sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(keyJson.public_key)
+      try {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+          return { ok: false, message: 'Trình duyệt chưa hỗ trợ PushManager (trên iPhone hãy Thêm vào Màn hình chính trước!).' };
+        }
+        if (Notification.permission !== 'granted') {
+          const perm = await Notification.requestPermission();
+          if (perm !== 'granted') return { ok: false, message: 'Bạn chưa cấp quyền Thông báo cho trình duyệt!' };
+        }
+        const reg = swRegistration || await navigator.serviceWorker.ready;
+        const keyRes = await fetch('/api/push/vapid-public-key');
+        const keyJson = await keyRes.json();
+        if (!keyJson || !keyJson.ok || !keyJson.public_key) {
+          return { ok: false, message: 'Không lấy được khóa VAPID từ máy chủ!' };
+        }
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(keyJson.public_key)
+          });
+        }
+        const { data } = await apiPost('/api/push/subscribe', {
+          subscription: sub.toJSON(),
+          device_label: navigator.userAgent.slice(0, 50)
         });
+        return data;
+      } catch (err) {
+        return { ok: false, message: 'Trình duyệt từ chối đăng ký Web Push (chế độ Ẩn danh hoặc mất mạng).' };
       }
-      const { data } = await apiPost('/api/push/subscribe', {
-        subscription: sub.toJSON(),
-        device_label: navigator.userAgent.slice(0, 50)
-      });
-      return data;
     }
 
     async function unsubscribeNativeWebPush() {
@@ -3959,6 +4029,7 @@
       else if (k === '4') { sfx.confirm(); openLectureCodexScreen(); }
     });
     window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+    window.addEventListener('blur', () => { Object.keys(keys).forEach(k => { keys[k] = false; }); });
 
     canvas.addEventListener('click', e => {
       if (overlay.classList.contains('open') || isDialogueOpen()) return;

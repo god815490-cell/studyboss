@@ -158,11 +158,13 @@ def call_gemini_json(
     request_timeout = float(timeout) if timeout else get_gemini_timeout()
     raw_target_models = models or get_gemini_models("fast")
     # Nếu có nhiều model, tạm đẩy model vừa bị 503/timeout trong 60s qua xuống cuối để failover tức thì (<2s)
+    cooling_set: set[str] = set()
     if len(raw_target_models) > 1:
         now_mono = time.monotonic()
         with _MODEL_COOLDOWN_LOCK:
             healthy = [m for m in raw_target_models if _MODEL_COOLDOWN_UNTIL.get(m.removeprefix("models/").strip(), 0.0) <= now_mono]
             cooling = [m for m in raw_target_models if m not in healthy]
+        cooling_set = {m.removeprefix("models/").strip() for m in cooling}
         target_models = healthy + cooling
     else:
         target_models = list(raw_target_models)
@@ -181,6 +183,8 @@ def call_gemini_json(
             contents[-1]["parts"][0]["text"] += "\n" + t_text
         else:
             contents.append({"role": t_role, "parts": [{"text": t_text}]})
+    while contents and contents[0]["role"] == "model":
+        contents.pop(0)
     if contents and contents[-1]["role"] == "user":
         contents[-1]["parts"][0]["text"] += "\n\n" + prompt
     else:
@@ -189,9 +193,19 @@ def call_gemini_json(
     on_vercel = bool(os.environ.get("VERCEL"))
     for idx_m, raw_model in enumerate(target_models):
         model = raw_model.removeprefix("models/").strip()
+        is_cooling = model in cooling_set
         has_fallback_left = idx_m < len(target_models) - 1
-        # Nếu còn model dự phòng nhanh phía sau, giới hạn timeout model chính (7.5s trên Vercel, 12s local) để chuyển dự phòng kịp thời
-        per_model_timeout = min(request_timeout, 5.5 if on_vercel else 12.0) if (has_fallback_left and "lite" not in model.lower()) else request_timeout
+        has_healthy_fallback = any(
+            m.removeprefix("models/").strip() not in cooling_set
+            for m in target_models[idx_m + 1 :]
+        )
+        # Không bao giờ cấp full timeout/2 lần thử cho model đang cooldown; chỉ giữ 4.5s/1 lần thử
+        if is_cooling:
+            per_model_timeout = min(request_timeout, 4.5 if on_vercel else 8.0)
+        elif has_fallback_left and "lite" not in model.lower():
+            per_model_timeout = min(request_timeout, 5.5 if on_vercel else 12.0)
+        else:
+            per_model_timeout = request_timeout
         # Gọi trực tiếp Native Gemini endpoint (KHÔNG đính ?key= trên URL, KHÔNG chuyển hướng key AQ. sang Vertex AI)
         url = f"{GEMINI_API_BASE_URL}/{model}:generateContent"
         gen_config: Dict[str, Any] = {
@@ -206,7 +220,12 @@ def call_gemini_json(
             gen_config["thinkingConfig"] = thinking_cfg
 
         dropped_thinking = False
-        max_attempts = 3 if len(target_models) == 1 else (1 if (on_vercel and has_fallback_left) else 2)
+        if len(target_models) == 1:
+            max_attempts = 3
+        elif on_vercel and (is_cooling or has_healthy_fallback):
+            max_attempts = 1
+        else:
+            max_attempts = 2
         attempt = 0
         while attempt < max_attempts:
             payload: Dict[str, Any] = {
@@ -269,6 +288,8 @@ def call_gemini_json(
                 raw_text = "\n".join(text_parts).strip()
                 parsed = parse_llm_json_safe(raw_text)
                 _LAST_USED_MODEL_LOCAL.model = model
+                with _MODEL_COOLDOWN_LOCK:
+                    _MODEL_COOLDOWN_UNTIL.pop(model, None)
                 return sanitize_obj(parsed)
 
             except urllib.error.HTTPError as http_err:

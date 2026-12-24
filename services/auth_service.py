@@ -1,5 +1,6 @@
 """Service điều phối xác thực (PBKDF2-SHA256), quản lý tài khoản, onboarding & cài đặt (0 raw SQL)."""
 
+import os
 from typing import Optional, Tuple
 
 from core.interfaces import StudyRepository
@@ -72,6 +73,8 @@ class AuthService:
         return 200, {"ok": True, "theme": theme, "message": "🎨 Đã đổi giao diện chủ đề!"}
 
     def reset_database(self, acc_id: str) -> Tuple[int, dict]:
+        if os.environ.get("DEV_MODE", "0") != "1":
+            return 403, {"ok": False, "message": "🔒 Chức năng Reset Database bị khóa ở môi trường Production (chỉ mở khi bật DEV_MODE=1)."}
         user = self.repo.get_user_summary(acc_id)
         if not user or not user.get("is_admin"):
             return 403, {"ok": False, "message": "🔒 Chỉ tài khoản Quản trị viên đã đăng nhập mới có quyền Reset Database!"}

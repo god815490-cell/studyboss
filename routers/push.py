@@ -3,7 +3,8 @@
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from dependencies import get_active_acc_id, get_repo
+from dependencies import auth_rate_limiter, get_active_acc_id, get_repo
+from schemas.requests import PushSubscribeRequest, PushTestRequest, PushUnsubscribeRequest
 from services.push_service import (
     count_account_subscriptions,
     ensure_vapid_keys,
@@ -30,35 +31,31 @@ def api_push_vapid_key(request: Request):
 
 
 @router.post("/api/push/subscribe")
-async def api_push_subscribe(request: Request):
-    body = await request.json()
-    sub = body.get("subscription") if isinstance(body, dict) else None
-    device_label = str((body or {}).get("device_label") or request.headers.get("user-agent", "")[:60])
-    if not isinstance(sub, dict):
-        return JSONResponse({"ok": False, "message": "Dữ liệu subscription không hợp lệ!"}, status_code=400)
+def api_push_subscribe(request: Request, payload: PushSubscribeRequest):
+    device_label = str(payload.device_label or request.headers.get("user-agent", "")[:60])
     acc_id = get_active_acc_id(request)
     repo = get_repo()
-    ok, msg = save_subscription(repo, acc_id, sub, device_label=device_label)
+    ok, msg = save_subscription(repo, acc_id, payload.subscription, device_label=device_label)
     cnt = count_account_subscriptions(repo, acc_id)
     return JSONResponse({"ok": ok, "message": msg, "subscribed_count": cnt}, status_code=200 if ok else 400)
 
 
 @router.post("/api/push/unsubscribe")
-async def api_push_unsubscribe(request: Request):
-    body = await request.json()
-    endpoint = str((body or {}).get("endpoint") or "").strip()
-    repo = get_repo()
-    remove_subscription(repo, endpoint)
+def api_push_unsubscribe(request: Request, payload: PushUnsubscribeRequest):
     acc_id = get_active_acc_id(request)
+    repo = get_repo()
+    remove_subscription(repo, payload.endpoint.strip(), acc_id=acc_id)
     cnt = count_account_subscriptions(repo, acc_id)
     return JSONResponse({"ok": True, "subscribed_count": cnt, "message": "🔕 Đã hủy nhận Web Push trên thiết bị này."})
 
 
 @router.post("/api/push/send-test")
-async def api_push_send_test(request: Request):
-    body = await request.json()
-    kind = str((body or {}).get("kind") or "cal").strip().lower()
+def api_push_send_test(request: Request, payload: PushTestRequest):
     acc_id = get_active_acc_id(request)
+    client_ip = request.client.host if request.client else "local"
+    if not auth_rate_limiter.check(f"push_test:{acc_id}:{client_ip}"):
+        return JSONResponse({"ok": False, "message": "⏳ Gửi thử thông báo quá nhanh — vui lòng đợi 1 phút!"}, status_code=429)
+    kind = payload.kind
     repo = get_repo()
     user = repo.get_user_summary(acc_id)
     acc_name = user.get("name") or "Học viên"

@@ -55,7 +55,7 @@ def query_town_extra_state(repo, acc_id: str) -> Dict[str, Any]:
                 "bloom_level": qr["bloom_level"] or "understand",
                 "question": qr["question"] or "",
                 "options": opts,
-                "explanation": qr["explanation"] or "",
+                "explanation": (qr["explanation"] or "") if qr["solved"] else "",
                 "solved": bool(qr["solved"]),
                 "wrong_attempts": int(qr["wrong_attempts"] or 0),
                 "ai_source": qr["ai_source"] or "",
@@ -278,6 +278,10 @@ def insert_generated_questions_tx(
     added = 0
     letter_map = {"A": 0, "B": 1, "C": 2, "D": 3}
     with repo.atomic_transaction() as (conn, cur):
+        if not cur.execute("SELECT 1 FROM realms WHERE account_id = ? AND id = ?", (acc_id, realm_id)).fetchone():
+            return 0
+        m_row = cur.execute("SELECT COALESCE(MAX(q_num), 0) AS m FROM questions WHERE account_id = ? AND realm_id = ?", (acc_id, realm_id)).fetchone()
+        next_qnum = max(int(next_qnum or 1), int((m_row["m"] if m_row else 0) or 0) + 1)
         seen_q = {
             str(r["question"] or "").strip().lower()
             for r in cur.execute("SELECT question FROM questions WHERE account_id = ? AND realm_id = ?", (acc_id, realm_id)).fetchall()
@@ -366,28 +370,29 @@ def ensure_push_table_tx(repo) -> None:
         )
 
 
-def save_push_subscription_tx(repo, acc_id: str, endpoint: str, sub: Dict[str, Any], device_label: str = "") -> None:
+def save_push_subscription_tx(repo, acc_id: str, endpoint: str, sub: Dict[str, Any], device_label: str = "") -> bool:
     ensure_push_table_tx(repo)
     now = datetime.datetime.now().isoformat()
     with repo.atomic_transaction() as (conn, cur):
+        existing = cur.execute("SELECT account_id FROM push_subscriptions WHERE endpoint = ?", (endpoint,)).fetchone()
+        if existing and existing["account_id"] != acc_id and not str(existing["account_id"]).startswith("guest_"):
+            return False
         cur.execute(
-            """
-            INSERT INTO push_subscriptions (endpoint, account_id, subscription_json, device_label, updated_at)
-            VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(endpoint) DO UPDATE SET
-                account_id = excluded.account_id,
-                subscription_json = excluded.subscription_json,
-                device_label = excluded.device_label,
-                updated_at = excluded.updated_at
-            """,
+            "INSERT INTO push_subscriptions (endpoint, account_id, subscription_json, device_label, updated_at) VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT(endpoint) DO UPDATE SET account_id = excluded.account_id, subscription_json = excluded.subscription_json, "
+            "device_label = excluded.device_label, updated_at = excluded.updated_at",
             (endpoint, acc_id, json.dumps(sub, ensure_ascii=False), device_label[:80], now),
         )
+    return True
 
 
-def remove_push_subscription_tx(repo, endpoint: str) -> None:
+def remove_push_subscription_tx(repo, endpoint: str, acc_id: Optional[str] = None) -> None:
     ensure_push_table_tx(repo)
     with repo.atomic_transaction() as (conn, cur):
-        cur.execute("DELETE FROM push_subscriptions WHERE endpoint = ?", (endpoint,))
+        if acc_id:
+            cur.execute("DELETE FROM push_subscriptions WHERE endpoint = ? AND account_id = ?", (endpoint, acc_id))
+        else:
+            cur.execute("DELETE FROM push_subscriptions WHERE endpoint = ?", (endpoint,))
 
 
 def count_push_subscriptions_sql(repo, acc_id: str) -> int:
@@ -426,7 +431,7 @@ class TownRepoMixin:
         return insert_generated_questions_tx(self, acc_id, realm_id, realm_name, items, next_qnum, diff, bloom_lvl)
     def seed_uploaded_realm_bosses(self, acc_id: str, realm_id: str, clean_name: str) -> None: return seed_uploaded_realm_bosses_tx(self, acc_id, realm_id, clean_name)
     def ensure_push_table(self) -> None: return ensure_push_table_tx(self)
-    def save_push_subscription(self, acc_id: str, endpoint: str, sub: Dict[str, Any], device_label: str = "") -> None: return save_push_subscription_tx(self, acc_id, endpoint, sub, device_label)
-    def remove_push_subscription(self, endpoint: str) -> None: return remove_push_subscription_tx(self, endpoint)
+    def save_push_subscription(self, acc_id: str, endpoint: str, sub: Dict[str, Any], device_label: str = "") -> bool: return save_push_subscription_tx(self, acc_id, endpoint, sub, device_label)
+    def remove_push_subscription(self, endpoint: str, acc_id: Optional[str] = None) -> None: return remove_push_subscription_tx(self, endpoint, acc_id=acc_id)
     def count_push_subscriptions(self, acc_id: str) -> int: return count_push_subscriptions_sql(self, acc_id)
     def list_push_subscriptions(self, acc_id: str) -> List[Dict[str, str]]: return list_push_subscriptions_sql(self, acc_id)

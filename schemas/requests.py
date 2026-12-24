@@ -198,3 +198,31 @@ class MapUnlockRequest(StrictRequest):
 
 class ThemeRequest(StrictRequest):
     theme: Literal["night", "sunset", "emerald", "void"] = "night"
+
+
+class BossCatchRequest(StrictRequest):
+    boss_id: str = Field(..., min_length=1, max_length=64)
+    ball_type: Literal["ball_basic", "ball_great", "ball_master"]
+    is_shiny: bool = False
+
+
+class BossCompanionRequest(StrictRequest):
+    boss_id: str = Field(default="", max_length=64)
+
+
+class BossGenerateRequest(StrictRequest):
+    realm_id: str = Field(default="giai-tich-1", min_length=1, max_length=80)
+    rarity: Literal["common", "rare", "epic", "legendary"] = "rare"
+
+
+class PushSubscribeRequest(StrictRequest):
+    subscription: Dict[str, Any]
+    device_label: Optional[str] = Field(default="", max_length=80)
+
+
+class PushUnsubscribeRequest(StrictRequest):
+    endpoint: str = Field(..., min_length=1, max_length=1000)
+
+
+class PushTestRequest(StrictRequest):
+    kind: Literal["cal", "streak", "boss"] = "cal"

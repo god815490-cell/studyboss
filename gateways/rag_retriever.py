@@ -12,13 +12,13 @@ from typing import Any, Dict, List, Optional, Tuple
 _PAGE_MARKER_RE = re.compile(r"\[Trang\s+(\d+)\]", re.IGNORECASE)
 
 _RAG_STOPWORDS = {
-    # Tiếng Việt
+    # Tiếng Việt (giữ lại các âm tiết khoa học như thế/cơ/ma/vi/từ/độ/tố/tính để không xóa thế năng, cơ năng, ma trận, vi phân, từ trường...)
     "là", "gì", "của", "và", "trong", "có", "cho", "với", "hãy", "giải", "thích",
-    "cách", "tính", "theo", "một", "các", "được", "về", "như", "thế", "nào",
-    "không", "khi", "từ", "bằng", "câu", "hỏi", "bài", "này", "đó", "tôi", "mình",
+    "cách", "theo", "một", "các", "được", "về", "như", "nào",
+    "không", "khi", "bằng", "câu", "hỏi", "bài", "này", "đó", "tôi", "mình",
     "bạn", "sao", "tại", "làm", "để", "nói", "biết", "nhé", "vậy", "nhỉ", "thì",
     "mà", "nhưng", "hoặc", "hay", "cũng", "đã", "đang", "sẽ", "rất", "quá", "hơn",
-    "nhất", "nên", "vì", "do", "bởi", "nếu", "thêm", "kĩ", "kỹ", "rõ", "lại",
+    "nhất", "nên", "vì", "bởi", "nếu", "thêm", "kĩ", "kỹ", "rõ", "lại",
     "ví", "dụ", "chưa", "hiểu", "chi", "tiết", "ngắn", "gọn", "đơn", "giản", "đi",
     "nữa", "cụ", "thể", "thực", "tế", "tóm", "tắt", "em", "anh", "chị", "thầy", "cô",
     # Tiếng Anh
@@ -28,6 +28,9 @@ _RAG_STOPWORDS = {
     "meaning", "does", "do", "can", "you", "me", "please", "more", "detail", "details",
     "example", "examples", "give", "tell", "elaborate", "understand", "clear",
 }
+
+# Các gốc không dấu hay gặp trong Toán/Lý/Tin tuyệt đối KHÔNG loại khi fold_accents=True
+_POLYSEMOUS_STEM_PROTECTED = {"the", "co", "ma", "vi", "tu", "do", "to", "tinh"}
 
 _FOLLOWUP_PHRASES = (
     "giai thich ki hon",
@@ -98,15 +101,24 @@ def strip_accents(text: str) -> str:
     return "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
 
 
+_SAFE_FOLDED_STOPWORDS = {strip_accents(w) for w in _RAG_STOPWORDS} - _POLYSEMOUS_STEM_PROTECTED
+
+
 def tokenize_bilingual(text: str, *, fold_accents: bool = False) -> List[str]:
-    """Tách token tiếng Việt + tiếng Anh, bỏ ký tự LaTeX và stopwords."""
+    """Tách token tiếng Việt + tiếng Anh, lọc stopword TRƯỚC khi bỏ dấu để bảo toàn thuật ngữ Toán-Lý."""
     src = (text or "").lower()
-    if fold_accents:
-        src = strip_accents(src)
     cleaned = re.sub(r"[\\{}$^_*`~]", " ", src)
-    tokens = re.findall(r"[0-9a-zA-ZÀ-ỹ]+", cleaned)
-    stop_set = _RAG_STOPWORDS if not fold_accents else {strip_accents(w) for w in _RAG_STOPWORDS}
-    return [t for t in tokens if len(t) >= 2 and t not in stop_set]
+    raw_tokens = re.findall(r"[0-9a-zA-ZÀ-ỹ]+", cleaned)
+    # Lọc stopword chuẩn có dấu trước (khi từ có dấu chính xác như 'vì', 'mà', 'có')
+    kept = [t for t in raw_tokens if len(t) >= 2 and t not in _RAG_STOPWORDS]
+    if not fold_accents:
+        return kept
+    out: List[str] = []
+    for t in kept:
+        ft = strip_accents(t)
+        if len(ft) >= 2 and ft not in _SAFE_FOLDED_STOPWORDS:
+            out.append(ft)
+    return out
 
 
 def _make_bigrams(tokens: List[str]) -> List[str]:
