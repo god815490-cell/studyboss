@@ -184,6 +184,7 @@ from repositories.sqlite.starter_content import (
     STARTER_BOSSES,
     get_boss_rarity,
 )
+from repositories.sqlite.starter_flashcards import EXTRA_STARTER_FLASHCARDS
 
 
 def seed_account_world(cur: sqlite3.Cursor, acc_id: str, user_name: str, is_starter_hero: bool = False) -> None:
@@ -273,6 +274,12 @@ def _seed_account_world_inner(cur: sqlite3.Cursor, acc_id: str, user_name: str, 
                     r["ai_source"], "high", fc.get("source_excerpt", r.get("source_excerpt", "")),
                 ),
             )
+    for rid, fc_num, tag, front, prompt, back, excerpt in EXTRA_STARTER_FLASHCARDS:
+        cur.execute(
+            "INSERT OR IGNORE INTO flashcards (account_id, realm_id, fc_num, tag, front, prompt, back, ai_source, confidence_band, source_excerpt, next_review_date) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, 'Bộ Flashcard Chuẩn', 'high', ?, '')",
+            (acc_id, rid, fc_num, tag, front, prompt, back, excerpt),
+        )
 
     for b in STARTER_BOSSES:
         cur.execute(

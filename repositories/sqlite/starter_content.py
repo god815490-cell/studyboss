@@ -219,8 +219,9 @@ def ensure_vip_test_account(cur: sqlite3.Cursor) -> None:
 
 
 def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
-    """Đồng bộ cửa hàng, 22 Boss, tài khoản Test VIP, starter RAG chunks và bộ câu hỏi Bloom chuẩn (100% FK-safe, tối ưu Turso <1s)."""
+    """Đồng bộ cửa hàng, 22 Boss, tài khoản Test VIP, 36 Flashcard, starter RAG chunks và bộ câu hỏi Bloom chuẩn (100% FK-safe, tối ưu Turso <1s)."""
     from repositories.sqlite.seed_data import STARTER_REALMS, seed_account_world
+    from repositories.sqlite.starter_flashcards import EXTRA_STARTER_FLASHCARDS
 
     cur.executemany("INSERT OR REPLACE INTO shop_catalog VALUES (?,?,?,?,?,?,?,?)", SHOP_CATALOG_SEED)
     ensure_vip_test_account(cur)
@@ -235,6 +236,7 @@ def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
     chunked_realms = {(r["account_id"], r["realm_id"]) for r in cur.execute("SELECT DISTINCT account_id, realm_id FROM realm_chunks WHERE account_id NOT LIKE 'guest_%'").fetchall()}
     boss_counts = {r["account_id"]: int(r["c"]) for r in cur.execute("SELECT account_id, COUNT(*) AS c FROM boss_progress WHERE account_id NOT LIKE 'guest_%' GROUP BY account_id").fetchall()}
     bloom_counts = {r["account_id"]: int(r["c"]) for r in cur.execute("SELECT account_id, COUNT(*) AS c FROM questions WHERE account_id NOT LIKE 'guest_%' AND ai_source = 'Bộ Đề Chuẩn Bloom' GROUP BY account_id").fetchall()}
+    fc_counts = {r["account_id"]: int(r["c"]) for r in cur.execute("SELECT account_id, COUNT(*) AS c FROM flashcards WHERE account_id NOT LIKE 'guest_%' AND ai_source = 'Bộ Flashcard Chuẩn' GROUP BY account_id").fetchall()}
 
     starter_ids = {"guest", "peter", "linh", "minh", "an"}
     for row in acc_rows:
@@ -246,6 +248,7 @@ def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
                 chunked_realms.add((acc_id, rid))
             boss_counts[acc_id] = len(STARTER_BOSSES)
             bloom_counts[acc_id] = len(BLOOM_EXTRA_QUESTIONS)
+            fc_counts[acc_id] = len(EXTRA_STARTER_FLASHCARDS)
 
     for row in acc_rows:
         acc_id = row["id"]
@@ -279,6 +282,16 @@ def sync_existing_accounts_starter_content(cur: sqlite3.Cursor) -> None:
                     "confidence_score, confidence_level, ai_source, solved, wrong_attempts) "
                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 0, 0.95, 'high', 'Bộ Đề Chuẩn Bloom', 0, 0)",
                     (acc_id, rid, qnum, nnum, chap, diff, bloom, qtxt, json.dumps(opts, ensure_ascii=False), corr, expl),
+                )
+        if fc_counts.get(acc_id, 0) < len(EXTRA_STARTER_FLASHCARDS):
+            for rid, fc_num, tag, front, prompt, back, excerpt in EXTRA_STARTER_FLASHCARDS:
+                if (acc_id, rid) not in owned_realms:
+                    continue
+                cur.execute(
+                    "INSERT OR IGNORE INTO flashcards "
+                    "(account_id, realm_id, fc_num, tag, front, prompt, back, ai_source, confidence_band, source_excerpt, next_review_date) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, 'Bộ Flashcard Chuẩn', 'high', ?, '')",
+                    (acc_id, rid, fc_num, tag, front, prompt, back, excerpt),
                 )
 
     # Cập nhật chuẩn hóa nội dung & node_num cho bộ Bloom toàn cục trong 1 đợt batch duy nhất (23 lệnh)

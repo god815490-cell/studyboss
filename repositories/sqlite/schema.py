@@ -374,7 +374,7 @@ def init_sqlite_schema(repo, force_reset: bool = False) -> None:
             if not boot or boot["sv"] != SCHEMA_VERSION or not boot["has_guest"]:
                 needs_rebuild = True
             else:
-                sync_done = boot["ssv"] == "v7_superpowers_audit"
+                sync_done = boot["ssv"] == "v8_flashcards_36"
         except Exception as exc:
             if "no such table" in str(exc).lower():
                 logger.warning("Không đọc được app_meta.schema_version (%s); tiến hành khởi tạo mới schema.", exc)
@@ -429,13 +429,13 @@ def init_sqlite_schema(repo, force_reset: bool = False) -> None:
                 ensure_vip_test_account(cur)
                 ensure_gauss_studio_schema(cur)
                 cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
-                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v7_superpowers_audit')")
+                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v8_flashcards_36')")
                 conn.commit()
             elif not sync_done:
                 run_safe_migrations(cur)
                 from repositories.sqlite.starter_content import sync_existing_accounts_starter_content
                 sync_existing_accounts_starter_content(cur)
-                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v7_superpowers_audit')")
+                cur.execute("INSERT OR REPLACE INTO app_meta VALUES ('starter_sync_v', 'v8_flashcards_36')")
                 conn.commit()
             elif not is_turso:
                 run_safe_migrations(cur)
