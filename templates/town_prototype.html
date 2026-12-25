@@ -3940,9 +3940,10 @@
           const accTxt = ansCnt ? ` (tuần này đã giải ${ansCnt} câu · chính xác ${Number(st.accuracy_pct || 0)}%)` : '';
           showDialogue(
             'THỦ THƯ HỌC VIỆN',
-            `Chào ${gameData.user.name || 'em'}! Thư viện Học Viện đang lưu ${realmCnt} giáo trình${accTxt}. Em muốn ôn Sổ Tay Bài Giảng hay xem Thống Kê Quiz?`,
+            `Chào ${gameData.user.name || 'em'}! Thư viện Học Viện đang lưu ${realmCnt} giáo trình${accTxt}. Em muốn đọc Tóm tắt Bài giảng, lật thẻ Flashcard SRS hay xem Thống Kê Quiz?`,
             [
-              { label: '📖 Sổ Tay Bài Giảng & Flashcard', primary: true, fn: () => openLectureCodexScreen() },
+              { label: '📖 Tóm Tắt Bài Giảng', primary: true, fn: () => openLectureCodexScreen(undefined, undefined, 'summary') },
+              { label: '🃏 Ôn Thẻ Flashcard SRS', fn: () => openLectureCodexScreen(undefined, undefined, 'flashcard') },
               { label: '📊 Xem Thống Kê Quiz', fn: () => openStatsAndQuestsScreen('stats') },
               { label: 'Đóng', fn: () => hideDialogue() }
             ]
@@ -3972,10 +3973,9 @@
         palette: { hair: '#d8dee6', hat: null, shirt: '#f4f7fa', accent: '#3d82b8', pants: '#4b5a69', glasses: true },
         onTalk: () => showDialogue(
           'GIÁO SƯ AI (GAUSS)',
-          'Chào em! Em muốn xem Tóm tắt Bài giảng, hỏi bài trực tiếp với thầy, hay nạp file giáo trình (PDF/DOCX/TXT) mới?',
+          'Chào em! Em cần thầy giải đáp bài tập theo giáo trình (RAG) hay muốn nạp file PDF/DOCX/TXT để AI tự tạo chương học, Quiz & Boss mới?',
           [
-            { label: '📖 Tóm Tắt Bài Giảng', primary: true, fn: () => openLectureCodexScreen() },
-            { label: '🤖 Hỏi Giáo Sư AI', fn: () => openAiLabScreen('chat') },
+            { label: '🤖 Hỏi Giáo Sư AI (RAG)', primary: true, fn: () => openAiLabScreen('chat') },
             { label: '📄 Nạp File Giáo Trình', fn: () => openAiLabScreen('upload') },
             { label: 'Đóng', fn: () => hideDialogue() }
           ]
